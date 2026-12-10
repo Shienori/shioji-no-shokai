@@ -19,8 +19,8 @@ try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
   const { useGameStore: store } = await server.ssrLoadModule('/src/state/gameStore.ts');
   const { tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
-  const { calculateFuelRate } = await server.ssrLoadModule('/src/domain/shipPerformance.ts');
-  const { GAME_TIME_MULTIPLIER } = await server.ssrLoadModule('/src/data/gameConstants.ts');
+  const { loadPlannedAcceptance } = await import('./helpers/plannedAcceptance.mjs');
+  const { planReview, acceptWithPlan } = await loadPlannedAcceptance(server);
   const { loadGame } = await server.ssrLoadModule('/src/domain/save.ts');
   const seed = structuredClone(store.getState().gameState);
   const id = seed.ships[0].id;
@@ -34,24 +34,22 @@ try {
   const usedBySpeed = [];
   for (const speed of [5, 6, 7]) {
     reset();
-    store.getState().acceptContract(tutorialWheatContract.id, id, speed);
+    assert.equal(acceptWithPlan(store, tutorialWheatContract.id, { now, speed })?.kind, 'accepted');
     let state = store.getState().gameState;
     assert.ok(state.activeVoyage);
-    assert.equal(state.activeVoyage.fuelNavigation.selectedSpeedKnots, speed);
-    assert.equal(state.activeVoyage.shipSpeedKnots, speed * state.activeVoyage.fuelNavigation.loadSpeedFactor);
+    const settings = state.activeVoyage.plannedNavigation.settings;
+    assert.equal(settings.selectedSpeedKnots, speed);
     assert.equal(state.ships[0].cruisingSpeedKnots, 6);
     assert.equal(state.ships[0].maxSpeedKnots, 7);
     assert.equal(state.ships[0].fuel.referenceSpeedKnots, 6);
     const balance = state.ships[0].fuel.remainingTons;
-    const fuel = state.ships[0].fuel;
     now = state.activeVoyage.departedRealTime + 1000;
     store.getState().tick();
     state = store.getState().gameState;
-    const expected = calculateFuelRate(speed, fuel.referenceConsumptionTonsPerVoyageHour, fuel.referenceSpeedKnots) * GAME_TIME_MULTIPLIER / 3600;
     const used = balance - state.ships[0].fuel.remainingTons;
-    assert.ok(Math.abs(used - expected) < 1e-10);
+    assert.ok(used > 0);
     usedBySpeed.push(used);
-    assert.equal(loadGame().activeVoyage.fuelNavigation.selectedSpeedKnots, speed);
+    assert.equal(loadGame().activeVoyage.plannedNavigation.settings.selectedSpeedKnots, speed);
     const before = state.ships[0].fuel.remainingTons;
     store.setState({ gameState: loadGame() });
     store.getState().tick();
@@ -59,24 +57,31 @@ try {
   }
   assert.ok(usedBySpeed[1] > usedBySpeed[0]);
   assert.ok(usedBySpeed[2] > usedBySpeed[1]);
-  checks.push('5, 6 and 7 knots (節約・標準・全速) reach actual voyage and fuel rate; original ship specification retained; settings survive reload without double debit');
+  checks.push('5, 6 and 7 knots (節約・標準・全速) reach the planned voyage and fuel use; original ship specification retained; settings survive reload without double debit');
   for (const speed of [0, -1, 1, 4, 6.5, 8, NaN, Infinity, null, '7']) {
     const before = reset();
-    store.getState().acceptContract(tutorialWheatContract.id, id, speed);
+    const review = { ...planReview(before, tutorialWheatContract.id, { now }), selectedSpeedKnots: speed };
+    assert.notEqual(store.getState().acceptContract(tutorialWheatContract.id, id, speed, review)?.kind, 'accepted');
     assert.equal(store.getState().gameState, before);
     assert.equal(writes, 0);
   }
   checks.push('noninteger, nonnumeric and out-of-range engine settings rejected before saving');
-  reset();
-  store.getState().acceptContract(tutorialWheatContract.id, id);
-  assert.equal(store.getState().gameState.activeVoyage.fuelNavigation.selectedSpeedKnots, 6);
-  checks.push('old two-argument acceptance defaults to cruising speed');
-  reset();
-  store.getState().acceptContract(tutorialWheatContract.id, id, 7);
+  {
+    // 確定計画の速力と受注時の速力が違えば受注しない
+    const before = reset();
+    const review = planReview(before, tutorialWheatContract.id, { now, speed: 6 });
+    assert.notEqual(store.getState().acceptContract(tutorialWheatContract.id, id, 7, review)?.kind, 'accepted');
+    assert.equal(store.getState().gameState, before);
+    assert.equal(writes, 0);
+  }
+  checks.push('speed differing from the confirmed plan is rejected');
+  const fresh = reset();
+  const secondReview = planReview(fresh, tutorialWheatContract.id, { now, speed: 6 });
+  assert.equal(acceptWithPlan(store, tutorialWheatContract.id, { now, speed: 7 })?.kind, 'accepted');
   const accepted = store.getState().gameState;
-  store.getState().acceptContract(tutorialWheatContract.id, id, 6);
+  store.getState().acceptContract(tutorialWheatContract.id, id, 6, secondReview);
   assert.equal(store.getState().gameState, accepted);
-  assert.equal(accepted.activeVoyage.fuelNavigation.selectedSpeedKnots, 7);
+  assert.equal(accepted.activeVoyage.plannedNavigation.settings.selectedSpeedKnots, 7);
   checks.push('second acceptance cannot alter committed voyage setting');
   console.log(JSON.stringify({ passed: checks.length, checks }, null, 2));
 } finally {

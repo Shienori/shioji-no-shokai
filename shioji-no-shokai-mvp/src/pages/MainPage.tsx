@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useGameStore } from "../state/gameStore";
-import { debugSkipThirtyMinutes } from "../state/debugTimeSkip";
 import { NextVoyageBoundaryButton } from "../components/debug/NextVoyageBoundaryButton";
 import { AppHeader } from "../components/layout/AppHeader";
 import { TabBar } from "../components/layout/TabBar";
 import { ContractBoard } from "../components/contract/ContractBoard";
-import { ContractDetailScreen } from "../components/contract/ContractDetailScreen";
 import { PlannedContractDetailScreen } from "../components/contract/PlannedContractDetailScreen";
 import type { ConfirmedPlanReview } from "../domain/confirmedPlanReview";
 import { WorldMapTab } from "../components/map/WorldMapTab";
@@ -15,8 +13,7 @@ import { SettlementPage } from "../components/settlement/SettlementPage";
 import type { SettlementAmounts, SettlementDetail, SettlementReturnTarget } from "../components/settlement/SettlementPageTypes";
 import { getContractTemplateById, tutorialWheatContract } from "../data/contracts";
 import { getRouteById } from "../data/routes";
-import { getCargoById } from "../data/cargos";
-import { calculateCPlanOfferedReward } from "../domain/contractSchedule";
+import { calculateTemplateOfferedReward } from "../domain/contractSchedule";
 import { evaluateContractAcceptance } from "../domain/contractAcceptance";
 import { calculateVoyageProgress } from "../domain/voyage";
 import { settleContract } from "../domain/settlement";
@@ -56,11 +53,7 @@ export function MainPage() {
     || gameState.acceptedContract?.templateId === tutorialWheatContract.id
     || gameState.tutorialCompleted;
   const showTutorial = selectedPortId === "port_selene" && !tutorialAccepted;
-  const tutorialReward = showTutorial ? calculateCPlanOfferedReward(
-    tutorialWheatContract,
-    getCargoById(tutorialWheatContract.cargoId),
-    getRouteById(tutorialWheatContract.routeId),
-  ) : null;
+  const tutorialReward = showTutorial ? calculateTemplateOfferedReward(tutorialWheatContract) : null;
   const fixedContract = showTutorial && tutorialReward !== null ? { ...tutorialWheatContract, offeredReward: tutorialReward } : null;
   const selectedOffer = offeredContracts.find((offer) => offer.id === selectedContractId) ?? null;
   const selectedContract = selectedOffer ? getContractTemplateById(selectedOffer.templateId)
@@ -74,7 +67,7 @@ export function MainPage() {
     : acceptanceChecks.find((item) => !item.check.canAccept)?.check.reason ?? null;
   const voyage = gameState.activeVoyage;
   const progress = voyage && gameState.acceptedContract ? calculateVoyageProgress(voyage, gameState.acceptedContract, gameState.operationTime) : 0;
-  const planningOpen = selectedContract !== null && selectedContractId !== null && gameState.ships.length > 0 && gameState.ships.every(ship => ship.kind === "powered");
+  const planningOpen = selectedContract !== null && selectedContractId !== null && selectedRewardAmount !== null;
   const background = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -136,7 +129,7 @@ export function MainPage() {
         cargoLabel: memo?.cargoLabel ?? "積荷情報を確認できません",
         arrivedOnTime: voyage?.isOnTime ?? true,
         arrivalLateHours: voyage?.arrivalLateHours ?? 0,
-        fuelConsumedTons: voyage?.fuelNavigation?.fuelConsumedTons ?? null,
+        fuelConsumedTons: memo?.fuelConsumedTons ?? null,
         fuelRemainingTons: ship?.fuel?.remainingTons ?? null,
       },
     };
@@ -165,7 +158,7 @@ export function MainPage() {
     setActiveTab(settlementReturnTo);
   };
 
-  const handleAccept = (selectionId: string, shipId: string, selectedSpeedKnots: number, review?: ConfirmedPlanReview) => {
+  const handleAccept = (selectionId: string, shipId: string, selectedSpeedKnots: number, review: ConfirmedPlanReview) => {
     const before = useGameStore.getState().gameState;
     if (before.selectedPortId !== selectedPortId) { selectContract(null); return; }
     const result = acceptContract(selectionId, shipId, selectedSpeedKnots, review);
@@ -177,10 +170,6 @@ export function MainPage() {
     setActiveTab("fleet");
     return result;
   };
-
-  if (selectedContract && selectedContractId !== null && selectedRewardAmount !== null && !planningOpen) return <div className="phone">
-    <ContractDetailScreen key={selectedContractId} contract={{ ...selectedContract, offeredReward: selectedRewardAmount }} ships={gameState.ships} eligibleShips={eligibleShips} acceptReason={acceptReason} offeredDeadlineAt={selectedOffer?.deadlineAt ?? null} onAccept={(shipId, speed) => handleAccept(selectedContractId, shipId, speed)} onClose={() => selectContract(null)} />
-  </div>;
 
   if (selectedShip && !planningOpen) return <div className="phone">
     <ShipDetailScreen displayClock={displayClock} ship={selectedShip} voyage={voyage} contract={gameState.acceptedContract} operationTime={gameState.operationTime} voyageMemos={gameState.voyageMemos} onBack={() => selectShip(null)} />
@@ -197,7 +186,6 @@ export function MainPage() {
           : <FleetPanel displayClock={displayClock} ships={gameState.ships} voyage={voyage} contract={gameState.acceptedContract} operationTime={gameState.operationTime} onSelectShip={selectShip} onOpenSettlement={openSettlementFromFleet} />}
       </div></main>
       <NextVoyageBoundaryButton voyage={voyage} planningOpen={planningOpen} />
-      <button className="btn btn-secondary" type="button" disabled={voyage?.plannedNavigation !== undefined} title={voyage?.plannedNavigation !== undefined ? "確定計画の航海中は固定ETA・進行状態を保護するため旧スキップを無効にしています" : undefined} onClick={debugSkipThirtyMinutes}>デバッグ: 待ち時間を30分スキップ</button>
       <button className="btn btn-secondary" type="button" onClick={() => useGameStore.getState().resetGame()}>デバッグ: 初期化</button>
     </div>
     {planningOpen && selectedContract && selectedContractId !== null && selectedRewardAmount !== null && <PlannedContractDetailScreen key={selectedContractId} offerId={selectedContractId} contract={selectedContract} rewardAmount={selectedRewardAmount} ships={gameState.ships} eligibleShips={eligibleShips} acceptReason={acceptReason} offeredDeadlineAt={selectedOffer?.deadlineAt ?? null} onAccept={(shipId, speed, review) => handleAccept(selectedContractId, shipId, speed, review)} onClose={() => selectContract(null)} />}

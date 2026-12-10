@@ -17,13 +17,14 @@ try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
   const { useGameStore: store } = await server.ssrLoadModule('/src/state/gameStore.ts');
   const { tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
-  const { getCargoById } = await server.ssrLoadModule('/src/data/cargos.ts');
   const { getCargoLotById } = await server.ssrLoadModule('/src/data/cargoLots.ts');
   const { createCargoLotSnapshot } = await server.ssrLoadModule('/src/domain/cargoLotUnits.ts');
-  const { getCargoForContract, readCargoLotSnapshot, isLegacyCargoContract, getLotShipCapacity, cargoFitsLotShip } = await server.ssrLoadModule('/src/domain/lotContract.ts');
+  const { getContractCargoLot, readCargoLotSnapshot, getLotShipCapacity, cargoFitsLotShip } = await server.ssrLoadModule('/src/domain/lotContract.ts');
   const { evaluateContractAcceptance } = await server.ssrLoadModule('/src/domain/contractAcceptance.ts');
-  const { createVoyage, getHeavyLoadSpeedFactor, progressVoyage } = await server.ssrLoadModule('/src/domain/voyage.ts');
+  const { getHeavyLoadSpeedFactor, progressUnloading } = await server.ssrLoadModule('/src/domain/voyage.ts');
   const { loadGame } = await server.ssrLoadModule('/src/domain/save.ts');
+  const { loadPlannedAcceptance } = await import('./helpers/plannedAcceptance.mjs');
+  const { acceptWithPlan } = await loadPlannedAcceptance(server);
   const seed = structuredClone(store.getState().gameState);
   const ship = seed.ships[0];
   assert.deepEqual(getLotShipCapacity(ship), { maxCargoWeightTons: 10, maxCargoVolumeM3: 12 });
@@ -39,19 +40,22 @@ try {
   assert.equal(getHeavyLoadSpeedFactor({ cargoId: 'cargo_iron_ore', quantity: 8 }, ship), 1);
   assert.equal(getHeavyLoadSpeedFactor({ cargoId: 'cargo_iron_ore', quantity: 9 }, ship), 0.9);
   assert.equal(getHeavyLoadSpeedFactor({ cargoId: 'cargo_silk', quantity: 6 }, ship), 1);
+
+  // 受注（確定計画つき）で貨物ロットのスナップショットを保存する
   store.setState({ gameState: structuredClone(seed) });
-  store.getState().acceptContract(tutorialWheatContract.id, ship.id, 7);
-  let state = store.getState().gameState;
-  assert.ok(state.acceptedContract);
-  const coalState = structuredClone(state);
+  assert.equal(acceptWithPlan(store, tutorialWheatContract.id, { now, speed: 7 })?.kind, 'accepted');
+  const state = store.getState().gameState;
   const contract = state.acceptedContract;
   const snapshot = readCargoLotSnapshot(contract);
   assert.equal(snapshot.dataVersion, 'cargo-lot-v1');
   assert.equal(snapshot.quantityLots, tutorialWheatContract.quantity);
   assert.equal(snapshot.totalWeightTons, tutorialWheatContract.quantity * 0.5);
-  assert.equal(state.activeVoyage.fuelNavigation.selectedSpeedKnots, 7);
-  assert.equal(state.activeVoyage.fuelNavigation.loadSpeedFactor, getHeavyLoadSpeedFactor(contract, ship));
+  assert.equal(state.activeVoyage.plannedNavigation.settings.selectedSpeedKnots, 7);
+  assert.equal(state.activeVoyage.plannedNavigation.settings.loadSpeedFactor, getHeavyLoadSpeedFactor(contract, ship));
+  assert.equal(state.activeVoyage.loadingCompletedAt - state.activeVoyage.loadingStartedAt, snapshot.loadingDurationMs);
   assert.deepEqual(readCargoLotSnapshot(loadGame().acceptedContract), snapshot);
+
+  // 受注後にデータが変わっても、保存したロット条件（重量・荷役時間）を使う
   const held = structuredClone(contract);
   held.cargoLotSnapshot.weightTonsPerLot = 0.75;
   held.cargoLotSnapshot.totalWeightTons = 0.75 * held.quantity;
@@ -59,48 +63,25 @@ try {
   held.cargoLotSnapshot.loadingDurationMs = 123000 * held.quantity;
   held.cargoLotSnapshot.unloadingTimeMsPerLot = 234000;
   held.cargoLotSnapshot.unloadingDurationMs = 234000 * held.quantity;
-  assert.equal(getCargoForContract(held).weightPerUnit, 0.75);
-  const heldVoyage = createVoyage(held, ship, 0, now);
-  assert.equal(heldVoyage.loadingCompletedAt, 123000 * held.quantity);
-  const unloaded = progressVoyage({ ...heldVoyage, phase: 'unloading', unloadingStartedAt: 1000, arrivedAt: 1000 }, held, 1000 + 234000 * held.quantity, now);
+  assert.equal(getContractCargoLot(held).weightTonsPerLot, 0.75);
+  assert.equal(getContractCargoLot(held).loadingDurationMs, 123000 * held.quantity);
+  const unloaded = progressUnloading({ ...state.activeVoyage, phase: 'unloading', unloadingStartedAt: 1000, arrivedAt: 1000 }, held, 1000 + 234000 * held.quantity);
   assert.equal(unloaded.phase, 'completed');
   assert.equal(unloaded.unloadingCompletedAt, 1000 + 234000 * held.quantity);
+  const notYet = progressUnloading({ ...state.activeVoyage, phase: 'unloading', unloadingStartedAt: 1000, arrivedAt: 1000 }, held, 1000 + 234000 * held.quantity - 1);
+  assert.equal(notYet.phase, 'unloading');
+
+  // 旧単位の契約（受注済みなのにロット情報が無い）は扱わない。ロットへ自動換算しない
   const legacy = structuredClone(contract);
   delete legacy.cargoLotSnapshot;
-  assert.equal(isLegacyCargoContract(legacy), true);
-  assert.equal(getCargoForContract(legacy).weightPerUnit, getCargoById(legacy.cargoId).weightPerUnit);
-  assert.equal(createVoyage(legacy, ship, 0, now).loadingCompletedAt, getCargoById(legacy.cargoId).loadingTimeMsPerUnit * legacy.quantity);
-  const legacyBefore = JSON.stringify(legacy);
-  const legacyState = structuredClone(coalState);
-  legacyState.acceptedContract = legacy;
-  legacyState.ships[0].activeContractId = legacy.id;
-  legacyState.ships[0].status = 'loading';
-  legacyState.activeVoyage = createVoyage(legacy, legacyState.ships[0], legacyState.operationTime, now);
-  assert.equal(legacyState.activeVoyage.contractId, legacy.id);
-  assert.equal(legacyState.activeVoyage.shipId, legacyState.ships[0].id);
-  assert.equal(legacyState.activeVoyage.fuelNavigation, undefined);
-  const legacyFuel = legacyState.ships[0].fuel.remainingTons;
-  store.setState({ gameState: legacyState });
-  store.getState().tick();
-  state = store.getState().gameState;
-  assert.equal(JSON.stringify(state.acceptedContract), legacyBefore);
-  assert.equal(state.activeVoyage.fuelNavigation, undefined);
-  assert.equal(state.ships[0].fuel.remainingTons, legacyFuel);
-  assert.equal(readCargoLotSnapshot(loadGame().acceptedContract), null);
-  const broken = structuredClone(coalState);
-  broken.ships[0].activeContractId = null;
-  const brokenBefore = JSON.stringify(broken);
-  store.setState({ gameState: broken });
-  assert.throws(() => store.getState().tick(), /Invalid coal voyage references/);
-  assert.equal(store.getState().gameState, broken);
-  assert.equal(JSON.stringify(broken), brokenBefore);
+  assert.equal(readCargoLotSnapshot(legacy), null);
+  assert.throws(() => getContractCargoLot(legacy));
   for (const value of [null, {}, { ...snapshot, dataVersion: 'future' }, { ...snapshot, totalWeightTons: 999 }]) {
     assert.throws(() => readCargoLotSnapshot({ ...contract, cargoLotSnapshot: value }));
   }
-  assert.equal(readCargoLotSnapshot(legacy), null);
   assert.equal(evaluateContractAcceptance({ ...tutorialWheatContract, quantity: 0 }, ship, seed, now).canAccept, false);
   assert.equal(evaluateContractAcceptance(tutorialWheatContract, { ...ship, id: 'unconfigured_ship' }, seed, now).canAccept, false);
-  console.log(JSON.stringify({ result: 'passed', checks: ['10t and 12m3 acceptance boundaries', '9t heavy-load threshold independent of volume', 'store acceptance snapshots and speed navigation', 'save/load retains snapshot', 'frozen unit weight and handling times used', 'consistent legacy voyage stays unconverted without fuel debit', 'broken coal references still rejected without state mutation', 'invalid saved snapshots fail closed'] }, null, 2));
+  console.log(JSON.stringify({ result: 'passed', checks: ['10t and 12m3 acceptance boundaries', '9t heavy-load threshold independent of volume', 'planned acceptance snapshots cargo lots and speed', 'save/load retains snapshot', 'frozen unit weight and handling times used', 'legacy-unit contracts are rejected, not converted', 'invalid saved snapshots fail closed'] }, null, 2));
 } finally {
   if (server) await server.close();
   Date.now = originalNow;

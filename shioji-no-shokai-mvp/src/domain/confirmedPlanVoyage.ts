@@ -2,7 +2,7 @@ import type { AcceptedContract, Ship, Voyage } from "./types";
 import type { ConfirmedVoyageRoute } from "./voyagePlanTypes";
 import { getRouteById } from "../data/routes";
 import { GAME_TIME_MULTIPLIER } from "../data/gameConstants";
-import { getCargoForContract } from "./lotContract";
+import { getContractCargoLot } from "./lotContract";
 import { getHeavyLoadSpeedFactor } from "./voyage";
 import { buildVoyagePlanRoute } from "./voyagePlanRoute";
 import { predictVoyagePlan } from "./voyagePlanPrediction";
@@ -38,8 +38,8 @@ export function createConfirmedPlanVoyage(input: ConfirmedPlanVoyageInput): Voya
           section.refuelTargetPercent !== original.refuelTargetPercent || section.hexIds.length !== original.hexIds.length ||
           section.hexIds.some((id, position) => id !== original.hexIds[position]);
       })) throw new Error("Confirmed route differs from validated route");
-  const cargo = getCargoForContract(contract);
-  const loadingDurationOperationMs = cargo.loadingTimeMsPerUnit * contract.quantity;
+  const cargo = getContractCargoLot(contract);
+  const loadingDurationOperationMs = cargo.loadingDurationMs;
   const prediction = predictVoyagePlan({ route: rebuilt.route, ship, selectedSpeedKnots,
     baseRealTime: contract.acceptedAt, loadingDurationOperationMs });
   const prepayment = calculateFuelPrepaymentSummary(rebuilt.route, ship, prediction);

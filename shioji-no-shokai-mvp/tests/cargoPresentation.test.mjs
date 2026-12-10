@@ -27,9 +27,8 @@ try {
   snapshot.totalWeightTons = 3;
   assert.equal(getCargoPresentation(accepted).weightLabel, '3.00t');
   const legacy = { ...template, acceptedAt: 123 };
-  assert.ok(getCargoPresentation(legacy).label.includes('旧単位'));
-  assert.equal(getCargoPresentation(legacy).weightLabel, '4（旧重量単位）');
-  assert.equal(getCargoPresentation(legacy).volumeLabel, '4（旧容積単位）');
+  // 旧単位の契約（受注済みなのにロット情報が無い）は扱わない。ロットへ換算もしない
+  assert.equal(getCargoPresentation(legacy), null);
   assert.equal(getCargoPresentation({ ...accepted, cargoLotSnapshot: null }), null);
   assert.equal(getCargoPresentation({ ...template, quantity: 0 }), null);
   assert.equal(getCargoPresentation({ ...template, cargoId: 'missing' }), null);
@@ -46,7 +45,7 @@ try {
   assert.ok(card.includes('4ロット'));
   assert.ok(card.includes('2.00t'));
   assert.ok(card.includes('4.00m³'));
-  console.log(JSON.stringify({ result: 'passed', checks: ['new and frozen cargo quantities use correct units', 'legacy units remain explicit', 'invalid data does not fall back', 'capacity matches acceptance', 'rendered card and gauge contain physical units'] }, null, 2));
+  console.log(JSON.stringify({ result: 'passed', checks: ['new and frozen cargo quantities use correct units', 'legacy-unit contracts are not shown or converted', 'invalid data does not fall back', 'capacity matches acceptance', 'rendered card and gauge contain physical units'] }, null, 2));
 } finally {
   if (server) await server.close();
 }

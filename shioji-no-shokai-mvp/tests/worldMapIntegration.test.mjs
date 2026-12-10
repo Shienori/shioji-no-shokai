@@ -24,7 +24,9 @@ try {
   const { getHexNeighbors, HEX_DISTANCE_NM } = await server.ssrLoadModule('/src/domain/hexMap.ts');
   const { ports } = await server.ssrLoadModule('/src/data/ports.ts');
   const { routes, getRouteById } = await server.ssrLoadModule('/src/data/routes.ts');
-  const { getSeaConditionAt, getSeaConditionForecastAt, calculateEstimatedArrivalAt } = await server.ssrLoadModule('/src/domain/seaCondition.ts');
+  const { getShortestSailingDistanceNm } = await server.ssrLoadModule('/src/domain/routeDistance.ts');
+  const { loadPlannedAcceptance } = await import('./helpers/plannedAcceptance.mjs');
+  const { acceptWithPlan } = await loadPlannedAcceptance(server);
   const { SAVE_KEY, SAVE_VERSION } = await server.ssrLoadModule('/src/data/gameConstants.ts');
   const { saveGame, loadGame } = await server.ssrLoadModule('/src/domain/save.ts');
   const key = hex => `${hex.q},${hex.r}`;
@@ -78,10 +80,12 @@ try {
   for (const [a, b, distance] of expectedPairs) {
     verifyRoute(a, b, distance);
     verifyRoute(b, a, distance);
+    // 依頼の期限・標準所要時間に使う実航行距離（旧 routes.distance と同じ値）
+    assert.equal(getShortestSailingDistanceNm(a, b), distance);
+    assert.equal(getShortestSailingDistanceNm(b, a), distance);
   }
   for (const route of routes) {
-    verifyRoute(route.fromPortId, route.toPortId, route.distance);
-    assert.equal(route.baseVoyageHours, route.distance / 6);
+    verifyRoute(route.fromPortId, route.toPortId, getShortestSailingDistanceNm(route.fromPortId, route.toPortId));
   }
   checks.push('12 directed shortest routes; land and intermediate ports excluded; registered route distances agree');
   const approaches = [
@@ -99,15 +103,6 @@ try {
   }
   assert.notDeepEqual(approaches[0].at(-2), approaches[1].at(-2));
   checks.push('Mira has connected approaches from Aldera and Rigel sides');
-  const conditions = ['calm', 'followingWind', 'headwind'];
-  for (const hex of hexMap.filter(item => item.kind === 'sea')) {
-    for (const time of [now, now + 7200000]) {
-      assert.ok(conditions.includes(getSeaConditionAt(hex.id, time)));
-      assert.ok(conditions.includes(getSeaConditionForecastAt(hex.id, time)));
-      assert.ok(Number.isFinite(calculateEstimatedArrivalAt([hex.id], time, 6)));
-    }
-  }
-  checks.push('existing sea-condition and forecast functions cover every sea HEX');
   assert.equal(SAVE_VERSION, 9);
   assert.equal(SAVE_KEY, 'shioji-no-shokai:save:v9');
   const legacySaves = [6, 7].map(version => ({
@@ -134,7 +129,7 @@ try {
   assert.deepEqual(JSON.parse(JSON.stringify(loadGame())), JSON.parse(JSON.stringify(seed)));
   assertLegacyUntouched();
   const { tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
-  store.getState().acceptContract(tutorialWheatContract.id, seed.ships[0].id);
+  assert.equal(acceptWithPlan(store, tutorialWheatContract.id, { now })?.kind, 'accepted');
   const accepted = store.getState().gameState;
   assert.ok(accepted.acceptedContract);
   assert.ok(accepted.activeVoyage);

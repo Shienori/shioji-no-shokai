@@ -8,17 +8,16 @@ try {
   const {createConfirmedPlanVoyage} = await load('domain/confirmedPlanVoyage');
   const {buildVoyagePlanRoute} = await load('domain/voyagePlanRoute');
   const {predictVoyagePlan} = await load('domain/voyagePlanPrediction');
-  const {createAcceptedContract} = await load('domain/contractSchedule');
-  const {getCargoForContract} = await load('domain/lotContract');
+  const {createAcceptedContract,calculateTemplateOfferedReward}=await load('domain/contractSchedule');
+  const {getContractCargoLot} = await load('domain/lotContract');
   const {tutorialWheatContract:template} = await load('data/contracts');
   const {getRouteById} = await load('data/routes');
-  const {getCargoById} = await load('data/cargos');
   const {initialShip} = await load('data/ships');
   const {ports} = await load('data/ports');
   const {GAME_TIME_MULTIPLIER} = await load('data/gameConstants');
   const endpoints=getRouteById(template.routeId);
   const now=Date.UTC(2026,10,3);
-  const contract=createAcceptedContract(template,endpoints,getCargoById(template.cargoId),now,now+86400000);
+  const contract=createAcceptedContract(template,now,now+86400000,calculateTemplateOfferedReward(template));
   const ship=structuredClone(initialShip);
   const stop=ports.find(port=>port.id!==endpoints.fromPortId && port.id!==endpoints.toPortId);
   for (const stops of [[],[{portId:stop.id,refuelTargetPercent:80}]]) {
@@ -28,9 +27,9 @@ try {
     const input={contract,ship,route:built.route,selectedSpeedKnots:ship.cruisingSpeedKnots,operationTime:12000};
     const before=JSON.stringify(input);
     const voyage=createConfirmedPlanVoyage(input);
-    const cargo=getCargoForContract(contract);
+    const cargo=getContractCargoLot(contract);
     const prediction=predictVoyagePlan({route:built.route,ship,selectedSpeedKnots:input.selectedSpeedKnots,
-      baseRealTime:now,loadingDurationOperationMs:cargo.loadingTimeMsPerUnit*contract.quantity});
+      baseRealTime:now,loadingDurationOperationMs:cargo.loadingDurationMs});
     assert.equal(voyage.forecastEtaRealTime,prediction.plannedEtaRealTime);
     assert.equal(voyage.departedRealTime,prediction.departureRealTime);
     assert.equal(voyage.estimatedArrivalAt,input.operationTime+(prediction.plannedEtaRealTime-now)*GAME_TIME_MULTIPLIER);

@@ -2,9 +2,7 @@ import type { Wind } from "./coastalWind";
 import type { RouteWindLeg } from "./routeWind";
 import { calculateRouteLegPerformance } from "./routeWind";
 import { GAME_TIME_MULTIPLIER } from "../data/gameConstants";
-import { SEA_CONDITION_SLOT_MS } from "./seaCondition";
-import type { ContractWindForecastSnapshot } from "./contractWindForecast";
-import { getSavedWindForecastAt, isValidContractWindForecast } from "./contractWindForecast";
+import { WIND_SLOT_MS } from "./windTimeline";
 
 const HOUR_MS = 3_600_000;
 const MAX_STEPS = 100_000;
@@ -97,7 +95,7 @@ export function advanceWindNavigation(input: WindNavigationInput): WindNavigatio
       (leg.distanceNm - state.distanceIntoLegNm) / rates.speedKnots * realMsPerVoyageHour;
     const emptyAt = state.processedRealTime +
       state.fuelRemaining / rates.fuelPerVoyageHour * realMsPerVoyageHour;
-    const nextSlot = (Math.floor(state.processedRealTime / SEA_CONDITION_SLOT_MS) + 1) * SEA_CONDITION_SLOT_MS;
+    const nextSlot = (Math.floor(state.processedRealTime / WIND_SLOT_MS) + 1) * WIND_SLOT_MS;
     const target = Math.min(input.untilRealTime, sample.endsAt, nextSlot, exitAt, emptyAt);
     if (!(target > state.processedRealTime)) throw new RangeError("Interval below clock precision");
     const hours = (target - state.processedRealTime) / realMsPerVoyageHour;
@@ -118,33 +116,4 @@ export function advanceWindNavigation(input: WindNavigationInput): WindNavigatio
     if (state.fuelRemaining === 0) return finish("fuelDepleted");
   }
   return finish("timeReached");
-}
-
-/**
- * Arrival ETA and predicted fuel balance using ONLY a saved forecast edition.
- * No future actual wind, regeneration or latest-edition fallback.
- * Arrival excludes unloading; ETA is null unless arrival is reached with fuel.
- * This is a preview: input state and game fuel balances are not modified.
- */
-export function estimateSavedWindArrival(
-  input: Omit<WindNavigationInput, "readWind" | "untilRealTime">,
-  snapshot: ContractWindForecastSnapshot,
-): WindNavigationResult {
-  if (!isValidContractWindForecast(snapshot, snapshot.routeId, snapshot.capturedAt)) {
-    throw new Error("Invalid saved forecast");
-  }
-  if (snapshot.seaHexIds.length !== input.legs.length ||
-      snapshot.seaHexIds.some((id, index) => id !== input.legs[index].hexId)) {
-    throw new Error("Forecast route does not match navigation legs");
-  }
-  if (input.state.processedRealTime < snapshot.validFrom || input.state.processedRealTime > snapshot.validTo) {
-    throw new RangeError("Navigation time outside forecast coverage");
-  }
-  return advanceWindNavigation({
-    ...input, untilRealTime: snapshot.validTo,
-    readWind: (hexId, realTime) => {
-      const slot = getSavedWindForecastAt(snapshot, hexId, Math.floor(realTime));
-      return slot ? { wind: slot.forecastWind, startsAt: slot.startsAt, endsAt: Math.min(slot.endsAt, snapshot.validTo) } : null;
-    },
-  });
 }

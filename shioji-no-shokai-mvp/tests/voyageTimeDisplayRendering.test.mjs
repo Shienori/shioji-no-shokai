@@ -14,17 +14,16 @@ try {
   const { progressConfirmedPlanLifecycle } = await load('domain/confirmedPlanLifecycle');
   const { getPlannedShipPresentation } = await load('domain/plannedShipPresentation');
   const { buildVoyagePlanRoute } = await load('domain/voyagePlanRoute');
-  const { createAcceptedContract } = await load('domain/contractSchedule');
-  const { getCargoForContract } = await load('domain/lotContract');
+  const {createAcceptedContract,calculateTemplateOfferedReward}=await load('domain/contractSchedule');
+  const { getContractCargoLot } = await load('domain/lotContract');
   const { tutorialWheatContract: template } = await load('data/contracts');
   const { getRouteById } = await load('data/routes');
-  const { getCargoById } = await load('data/cargos');
   const { initialShip } = await load('data/ships');
   const { ports } = await load('data/ports');
   const { GAME_TIME_MULTIPLIER: multiplier } = await load('data/gameConstants');
   const start = Date.UTC(2026, 10, 4, 23, 59, 30);
   const endpoints = getRouteById(template.routeId);
-  const contract = createAcceptedContract(template, endpoints, getCargoById(template.cargoId), start, start + 86400000);
+  const contract = createAcceptedContract(template,start,start + 86400000,calculateTemplateOfferedReward(template));
   const stop = ports.find(p => p.id !== endpoints.fromPortId && p.id !== endpoints.toPortId);
   const built = buildVoyagePlanRoute({ departurePortId: endpoints.fromPortId, destinationPortId: endpoints.toPortId },
     { stops: [{ portId: stop.id, refuelTargetPercent: 100 }], legs: [{ waypointHexIds: [] }, { waypointHexIds: [] }] });
@@ -70,7 +69,7 @@ try {
   const fullModel = getPlannedShipPresentation(full.ships[0], full.activeVoyage, contract);
   const arrival = fullModel.actualArrivalRealTime;
   assert.ok(Number.isFinite(arrival));
-  const duration = getCargoForContract(contract).unloadingTimeMsPerUnit * contract.quantity / multiplier;
+  const duration = getContractCargoLot(contract).unloadingDurationMs / multiplier;
   assert.ok(duration > 1);
   const justBefore = at(arrival - 1);
   assert.equal(justBefore.activeVoyage.phase, 'sailing');

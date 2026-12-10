@@ -1,6 +1,3 @@
-import type { RouteSeaForecast } from "./seaCondition";
-import type { ContractWindForecastSnapshot } from "./contractWindForecast";
-import type { RouteWindLeg } from "./routeWind";
 import type { CargoLotSnapshot } from "./cargoLotUnits";
 import type { PlannedVoyageState } from "./plannedVoyageState";
 
@@ -21,7 +18,8 @@ export type CommodityId = "wheat" | "steel" | "silk" | "iron_ore" | "pottery" | 
 export type CargoPackaging = "bag" | "pallet" | "box";
 export type CargoCategory = "normal" | "perishable" | "valuable" | "dangerous";
 export type ShipRole = "general_cargo";
-export type ShipKind = "sailing" | "powered";
+/** 現在は動力船のみ。帆船は将来の船種候補（コードは持たない）。 */
+export type ShipKind = "powered";
 export type ShipStatus = "docked" | "loading" | "sailing" | "unloading";
 export type VoyagePhase = "loading" | "sailing" | "unloading" | "completed";
 export type ContractDifficulty = "easy" | "normal" | "hard";
@@ -35,20 +33,6 @@ export interface ShipFuelState {
   remainingTons: FuelTons;
   referenceSpeedKnots: number;
   referenceConsumptionTonsPerVoyageHour: FuelTons;
-}
-
-export interface VoyageFuelNavigation {
-  modelVersion: "coal-fuel-v1";
-  shipPerformanceModelVersion: string;
-  windModelVersion: string;
-  fuelType: FuelType;
-  selectedSpeedKnots: number;
-  loadSpeedFactor: number;
-  referenceSpeedKnots: number;
-  referenceConsumptionTonsPerVoyageHour: FuelTons;
-  routeLegs: RouteWindLeg[];
-  fuelConsumedTons: FuelTons;
-  fuelCostGold?: Gold;
 }
 
 export interface FuelDepletionReturn {
@@ -71,8 +55,7 @@ export interface FuelPrepayment {
 }
 
 export interface Port { id: PortId; name: string; description: string; }
-export interface Route { id: RouteId; fromPortId: PortId; toPortId: PortId; distance: NauticalMiles; baseVoyageHours: number; }
-export interface Cargo { id: CargoId; name: string; commodity: CommodityId; packaging: CargoPackaging; category: CargoCategory; unitPrice: Gold; unitVolume: CargoVolume; weightPerUnit: number; loadingTimeMsPerUnit: number; unloadingTimeMsPerUnit: number; rewardMultiplier?: number; }
+export interface Route { id: RouteId; fromPortId: PortId; toPortId: PortId; }
 export interface Shipper {
   id: ShipperId;
   name: string;
@@ -85,9 +68,9 @@ export interface Shipper {
 export interface ContractTemplate { id: ContractId; shipperId: ShipperId; routeId: RouteId; cargoId: CargoId; quantity: number; offeredReward: Gold; deadlineHours: number; difficulty: ContractDifficulty; }
 export interface ContractRewardBreakdown { cargoValue: Gold; voyageDistanceAllowance: Gold; otherAdjustment: Gold; offeredReward: Gold; }
 export interface OfferedContract { id: string; templateId: ContractId; generatedAt: RealTimeMs; deadlineAt: RealTimeMs; timeAllowanceRatio: number; offeredReward: Gold; }
-export interface AcceptedContract { id: ContractId; templateId: ContractId; shipperId: ShipperId; routeId: RouteId; cargoId: CargoId; quantity: number; reward: ContractRewardBreakdown; acceptedAt: RealTimeMs; deadlineAt: RealTimeMs; seaForecast?: RouteSeaForecast; windForecastSnapshot?: ContractWindForecastSnapshot; windForecastSnapshotIssue?: "invalid"; cargoLotSnapshot?: CargoLotSnapshot; }
-export interface Ship { id: ShipId; name: string; kind: ShipKind; role: ShipRole; maxCargoVolume: CargoVolume; maxCargoWeight: CargoWeight; economicalSpeedKnots: number; standardSpeedKnots: number; cruisingSpeedKnots: number; maxSpeedKnots: number; engineType: string; engineOutput: string; currentPortId: PortId; currentHexId: string; status: ShipStatus; activeContractId: ContractId | null; fuel?: ShipFuelState; }
-export interface Voyage { id: string; shipId: ShipId; contractId: ContractId; phase: VoyagePhase; loadingStartedAt: OperationTimeMs; loadingCompletedAt: OperationTimeMs; departedAt: OperationTimeMs; departedRealTime: RealTimeMs; lastProcessedRealTime: RealTimeMs; currentSeaHexIndex: number; distanceIntoHexNm: number; shipSpeedKnots: number; forecastEtaRealTime: RealTimeMs; estimatedArrivalAt: OperationTimeMs; arrivalDeadlineAt: OperationTimeMs; arrivedAt: OperationTimeMs | null; arrivalLateHours: number; isOnTime: boolean; unloadingStartedAt: OperationTimeMs | null; unloadingCompletedAt: OperationTimeMs | null; completedAtWorldTime: RealTimeMs | null; settled: boolean; fuelNavigation?: VoyageFuelNavigation; fuelPrepayment?: FuelPrepayment;
+export interface AcceptedContract { id: ContractId; templateId: ContractId; shipperId: ShipperId; routeId: RouteId; cargoId: CargoId; quantity: number; reward: ContractRewardBreakdown; acceptedAt: RealTimeMs; deadlineAt: RealTimeMs; cargoLotSnapshot?: CargoLotSnapshot; }
+export interface Ship { id: ShipId; name: string; kind: ShipKind; role: ShipRole; economicalSpeedKnots: number; standardSpeedKnots: number; cruisingSpeedKnots: number; maxSpeedKnots: number; engineType: string; engineOutput: string; currentPortId: PortId; currentHexId: string; status: ShipStatus; activeContractId: ContractId | null; fuel?: ShipFuelState; }
+export interface Voyage { id: string; shipId: ShipId; contractId: ContractId; phase: VoyagePhase; loadingStartedAt: OperationTimeMs; loadingCompletedAt: OperationTimeMs; departedAt: OperationTimeMs; departedRealTime: RealTimeMs; lastProcessedRealTime: RealTimeMs; currentSeaHexIndex: number; distanceIntoHexNm: number; shipSpeedKnots: number; forecastEtaRealTime: RealTimeMs; estimatedArrivalAt: OperationTimeMs; arrivalDeadlineAt: OperationTimeMs; arrivedAt: OperationTimeMs | null; arrivalLateHours: number; isOnTime: boolean; unloadingStartedAt: OperationTimeMs | null; unloadingCompletedAt: OperationTimeMs | null; completedAtWorldTime: RealTimeMs | null; settled: boolean; fuelPrepayment?: FuelPrepayment;
   plannedNavigation?: PlannedVoyageState;
 }
 export interface VoyageMemoSettlement { offeredReward: Gold; latePenalty: Gold; receivedReward: Gold; expense: Gold; fuelCost: Gold; guaranteeAmount: Gold; finalPayout: Gold; }

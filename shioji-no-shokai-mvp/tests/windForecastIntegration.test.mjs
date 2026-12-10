@@ -6,7 +6,6 @@ await runSuite('integration', async ({ load, check }) => {
   const {createWindForecast}=f;
   const {isWindForecastHit}=await load('/src/domain/windForecastAccuracy.ts');
   const {getWindAt}=await load('/src/domain/windTimeline.ts');
-  const {getSeaConditionAt}=await load('/src/domain/seaCondition.ts');
   const {hexMap}=await load('/src/data/hexMap.ts');
   const cells=hexMap.filter(h=>h.kind==='sea');assert.ok(cells.length>0);
   const issue=Date.parse('2026-11-02T06:00:00+08:00');
@@ -24,15 +23,13 @@ await runSuite('integration', async ({ load, check }) => {
       assert.ok(Number.isFinite(value.forecastWind.speedMps) && value.forecastWind.speedMps>=0);
     }
   });
-  check('new editions leave actual weather and legacy API unchanged', () => {
+  check('new editions leave actual weather unchanged', () => {
     const numeric=cells.map(h=>getWindAt(h.id,target));
-    const legacy=cells.map(h=>getSeaConditionAt(h.id,target));
     for(const h of cells) {
       f.getWindForecastAt(h.id,target,issue);
       f.getWindForecastAt(h.id,target,issue-86400000);
     }
     assert.deepEqual(cells.map(h=>getWindAt(h.id,target)),numeric);
-    assert.deepEqual(cells.map(h=>getSeaConditionAt(h.id,target)),legacy);
   });
   check('same world forecast shared across callers and retrieval order', () => {
     const id=cells[0].id, expected=f.getWindForecastAt(id,target,issue);

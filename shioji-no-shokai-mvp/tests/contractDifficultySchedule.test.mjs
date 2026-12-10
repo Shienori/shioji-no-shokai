@@ -7,10 +7,10 @@ const originalRandom = Math.random;
 let server;
 try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
-  const { createOfferedContract, createAcceptedContract, calculateContractSchedule, calculateCPlanOfferedReward } = await server.ssrLoadModule('/src/domain/contractSchedule.ts');
+  const { createOfferedContract, createAcceptedContract, calculateContractSchedule, calculateTemplateOfferedReward } = await server.ssrLoadModule('/src/domain/contractSchedule.ts');
   const { contractTemplates, tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
   const { getRouteById } = await server.ssrLoadModule('/src/data/routes.ts');
-  const { getCargoById } = await server.ssrLoadModule('/src/data/cargos.ts');
+  const { getShortestSailingDistanceNm } = await server.ssrLoadModule('/src/domain/routeDistance.ts');
   const { GAME_TIME_MULTIPLIER } = await server.ssrLoadModule('/src/data/gameConstants.ts');
   const generatedAt = 1792599200000;
   const hour = 3600000;
@@ -21,7 +21,7 @@ try {
     const template = { ...contractTemplates[1], difficulty };
     const snapshot = structuredClone(template);
     const route = getRouteById(template.routeId);
-    const cargo = getCargoById(template.cargoId);
+    const sailingNm = getShortestSailingDistanceNm(route.fromPortId, route.toPortId);
     const [minimum, maximum] = ranges[difficulty ?? 'normal'];
     for (const random of [0, 0.25, 0.5, 0.999999, 1 - Number.EPSILON / 2]) {
       Math.random = () => random;
@@ -29,13 +29,14 @@ try {
       assert.ok(offer.timeAllowanceRatio >= minimum);
       assert.ok(difficulty === 'easy' ? offer.timeAllowanceRatio <= maximum : offer.timeAllowanceRatio < maximum);
       if (random === 0) assert.equal(offer.timeAllowanceRatio, minimum);
-      assert.equal(offer.deadlineAt, roundUp(generatedAt + (route.distance / 6 * offer.timeAllowanceRatio + 1) * hour / GAME_TIME_MULTIPLIER));
+      assert.equal(offer.deadlineAt, roundUp(generatedAt + (sailingNm / 6 * offer.timeAllowanceRatio + 1) * hour / GAME_TIME_MULTIPLIER));
       assert.equal(offer.generatedAt, generatedAt);
       assert.equal(offer.templateId, template.id);
-      const accepted = createAcceptedContract(template, route, cargo, generatedAt + 600000, offer.deadlineAt);
+      const accepted = createAcceptedContract(template, generatedAt + 600000, offer.deadlineAt, offer.offeredReward);
       assert.equal(accepted.deadlineAt, offer.deadlineAt, 'accepting later must not extend the deadline');
       // 報酬はテンプレートの固定値ではなく貨物・距離から算定する
-      assert.equal(accepted.reward.offeredReward, calculateCPlanOfferedReward(template, cargo, route));
+      assert.equal(offer.offeredReward, calculateTemplateOfferedReward(template));
+      assert.equal(accepted.reward.offeredReward, offer.offeredReward);
       assert.deepEqual(template, snapshot);
       passed += 1;
     }
@@ -44,6 +45,10 @@ try {
   const route = getRouteById(tutorialWheatContract.routeId);
   const schedule = calculateContractSchedule(tutorialWheatContract, route, generatedAt);
   assert.equal(schedule.deadlineAt, roundUp(generatedAt + tutorialWheatContract.deadlineHours * hour / GAME_TIME_MULTIPLIER));
+  // 標準所要時間＝最短経路の実航行距離（海HEX数×15海里）を6ノットで走る時間
+  assert.equal(schedule.voyageDurationMs, getShortestSailingDistanceNm(route.fromPortId, route.toPortId) / 6 * hour / GAME_TIME_MULTIPLIER);
+  // チュートリアル依頼も通常依頼と同じ式（ロット貨物量×最短経路距離）で報酬を出す（2026-12-10 決定）
+  assert.equal(calculateTemplateOfferedReward(tutorialWheatContract), 3275);
   passed += 1;
   for (const template of contractTemplates.filter(item => item.id !== tutorialWheatContract.id)) {
     const route = getRouteById(template.routeId);

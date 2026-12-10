@@ -2,7 +2,7 @@ import type { ContractTemplate, Ship } from "./types";
 import type { ConfirmedVoyageRoute } from "./voyagePlanTypes";
 import type { VoyagePlanPrediction } from "./voyagePlanPrediction";
 import { predictVoyagePlan } from "./voyagePlanPrediction";
-import { getCargoForContract } from "./lotContract";
+import { getContractCargoLot } from "./lotContract";
 import { getRouteById } from "../data/routes";
 import { ceilTo1Minute } from "./time";
 
@@ -35,9 +35,9 @@ export function createConfirmedPlanReview(
     sections: route.sections.map(section => ({ fromPortId: section.fromPortId, toPortId: section.toPortId,
       hexIds: [...section.hexIds], waypointHexIds: [...section.waypointHexIds],
       ...(section.refuelTargetPercent === undefined ? {} : { refuelTargetPercent: section.refuelTargetPercent }) })) };
-  const cargo = getCargoForContract(contract);
+  const cargo = getContractCargoLot(contract);
   const prediction = predictVoyagePlan({ route: ownedRoute, ship, selectedSpeedKnots, baseRealTime,
-    loadingDurationOperationMs: cargo.loadingTimeMsPerUnit * contract.quantity });
+    loadingDurationOperationMs: cargo.loadingDurationMs });
   const signature = JSON.stringify({ offerId, contract, ship, route: ownedRoute, cargo, selectedSpeedKnots,
     deadlineDisplay: ceilTo1Minute(deadlineAt), departureDisplay: ceilTo1Minute(prediction.departureRealTime),
     etaDisplay: ceilTo1Minute(prediction.plannedEtaRealTime),

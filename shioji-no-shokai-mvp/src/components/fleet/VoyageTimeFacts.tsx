@@ -1,7 +1,7 @@
 import type { AcceptedContract, Voyage } from "../../domain/types";
 import type { VoyageDisplayClock, VoyageTimePresentation } from "../../domain/voyageTimePresentation";
 import { getVoyageTimePresentation } from "../../domain/voyageTimePresentation";
-import { getCargoForContract } from "../../domain/lotContract";
+import { getContractCargoLot } from "../../domain/lotContract";
 
 interface Props {
   voyage: Voyage;
@@ -19,8 +19,8 @@ export function VoyageTimeFacts({ voyage, contract, clock }: Props) {
     let duration: number | null = null;
     if (voyage.phase === "unloading" && contract && voyage.contractId === contract.id) {
       try {
-        const cargo = getCargoForContract(contract);
-        duration = cargo.unloadingTimeMsPerUnit * contract.quantity;
+        const cargo = getContractCargoLot(contract);
+        duration = cargo.unloadingDurationMs;
       } catch {
         // Invalid saved cargo must not fall back to a newly generated specification.
       }

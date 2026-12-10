@@ -1,7 +1,6 @@
 import { worldMap } from "../../data/worldMap";
 import { hexMap } from "../../data/hexMap";
 import { getPortById } from "../../data/ports";
-import type { SeaCondition } from "../../domain/hexMap";
 import {
   MAP_HEX_SIZE,
   getMapCenter as getCenter,
@@ -13,7 +12,6 @@ interface HexMapProps {
   ships?: ShipMarker[];
   routeHexIds?: string[];
   currentHexId?: string;
-  conditions?: ReadonlyMap<string, SeaCondition>;
   focusHexId?: string;
   ariaLabel?: string;
 }
@@ -21,18 +19,13 @@ export const MAP_COLORS = {
   land: "#C7D5AC", sea: "#D6EBF2", port: "#EDB65C", border: "#FFFFFF",
   route: "#B78019", current: "#C2410C", text: "#254B5C",
 } as const;
-const CONDITION_MARKERS: Record<SeaCondition, { color: string; icon: string; label: string }> = {
-  calm: { color: "#DBE7EF", icon: "◌", label: "無風" },
-  followingWind: { color: "#BBF7D0", icon: "➤", label: "追風" },
-  headwind: { color: "#FECACA", icon: "⇦", label: "向かい風" },
-};
 function getPoints(center: { x: number; y: number }) {
   return Array.from({ length: 6 }, (_, index) => {
     const angle = ((60 * index - 30) * Math.PI) / 180;
     return [center.x + MAP_HEX_SIZE * Math.cos(angle), center.y + MAP_HEX_SIZE * Math.sin(angle)].join(",");
   }).join(" ");
 }
-export function HexMap({ ships = [], routeHexIds = [], currentHexId, conditions, focusHexId, ariaLabel = "海図" }: HexMapProps) {
+export function HexMap({ ships = [], routeHexIds = [], currentHexId, focusHexId, ariaLabel = "海図" }: HexMapProps) {
   const cells = worldMap.terrain.map((cell) => ({ cell, center: getCenter(cell) }));
   if (cells.length === 0) return <p>海図データがありません。</p>;
   const byId = new Map(hexMap.map((hex) => [hex.id, hex]));
@@ -60,17 +53,6 @@ export function HexMap({ ships = [], routeHexIds = [], currentHexId, conditions,
           <polyline points={routeCenters.map((center) => `${center.x},${center.y}`).join(" ")} fill="none" stroke={MAP_COLORS.route} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" opacity={0.9} />
         )}
         {currentHex && <polygon points={getPoints(getCenter(currentHex))} fill="none" stroke={MAP_COLORS.current} strokeWidth={3} />}
-        {Array.from(conditions?.entries() ?? []).map(([id, condition]) => {
-          const hex = byId.get(id);
-          if (!hex || hex.kind !== "sea") return null;
-          const center = getCenter(hex);
-          const marker = CONDITION_MARKERS[condition];
-          return <g key={id}>
-            <title>{marker.label}</title>
-            <circle cx={center.x} cy={center.y} r={10} fill={marker.color} stroke="#64748B" strokeWidth={0.8} />
-            <text x={center.x} y={center.y + 4} textAnchor="middle" fontSize={13} fill={MAP_COLORS.text}>{marker.icon}</text>
-          </g>;
-        })}
         {portHexes.map((hex) => {
           const center = getCenter(hex);
           const name = getPortById(hex.portId!).name;

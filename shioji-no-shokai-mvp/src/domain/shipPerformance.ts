@@ -44,7 +44,6 @@ export function calculateWindSpeedFactor(headingDeg: number, wind: Wind): number
 /**
  * Sailing speed in knots. selectedSpeedKnots is the unloaded calm-water setting.
  * Apply the load factor exactly once; do not pass a load-adjusted speed.
- * Do not additionally apply the legacy seaConditionSpeedMultiplier.
  * Engine setting limits are enforced by the caller, not by this function.
  */
 export function calculateEffectiveSpeedKnots(

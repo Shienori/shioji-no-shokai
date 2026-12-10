@@ -3,14 +3,10 @@ import "../../styles/shipDetail.css";
 import type { AcceptedContract, Ship, Voyage, VoyageMemo } from "../../domain/types";
 import { getPortById } from "../../data/ports";
 import { getRouteById } from "../../data/routes";
-import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
 import { getCargoPresentation, getLotCapacityForDisplay, formatCargoMeasure } from "../../domain/cargoPresentation";
 import { getMemoCargoPresentation, getVoyageMemoStatus } from "../../domain/memoCargoPresentation";
 import { getHexById } from "../../data/hexMap";
-import { ceilTo1Minute, formatDateTime } from "../../domain/time";
-import { calculateVoyageProgress } from "../../domain/voyage";
-import { getRouteHexIds } from "../../domain/routePath";
-import { getSeaConditionAt } from "../../domain/seaCondition";
+import { formatDateTime } from "../../domain/time";
 import { HexMap } from "../map/HexMap";
 import { PortRefuelPanel } from "./PortRefuelPanel";
 import { ShipDesignPanel } from "./ShipDesignPanel";
@@ -28,12 +24,6 @@ interface ShipDetailScreenProps {
   onBack: () => void;
   onBackToContract?: () => void;
 }
-
-const CONDITION_LABELS = {
-  calm: "無風",
-  followingWind: "追風",
-  headwind: "向かい風",
-} as const;
 
 const STATUS_LABELS = {
   docked: "待機中",
@@ -57,7 +47,7 @@ function portName(portId: string): string {
   catch { return "確認不可"; }
 }
 
-export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeContract, operationTime, displayClock, voyageMemos, onBack, onBackToContract }: ShipDetailScreenProps) {
+export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeContract, displayClock, voyageMemos, onBack, onBackToContract }: ShipDetailScreenProps) {
   const [showVoyageMemo, setShowVoyageMemo] = useState(false);
   const [selectedVoyageNumber, setSelectedVoyageNumber] = useState<number | null>(null);
   const voyage = activeVoyage?.shipId === ship.id ? activeVoyage : null;
@@ -68,10 +58,6 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
   const capacity = getLotCapacityForDisplay(ship);
   const fromPort = route ? getPortById(route.fromPortId) : null;
   const toPort = route ? getPortById(route.toPortId) : null;
-  const routeHexIds = !hasPlannedVoyage && route ? getRouteHexIds(route.fromPortId, route.toPortId) ?? [] : [];
-  const progress = !hasPlannedVoyage && voyage && contract
-    ? calculateVoyageProgress(voyage, contract, operationTime)
-    : 0;
   const shipMemos = voyageMemos
     .filter((memo) => memo.shipId === ship.id)
     .sort((a, b) => b.voyageNumber - a.voyageNumber);
@@ -84,16 +70,6 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
   const currentLocation = currentHexData?.kind === "port"
     ? getPortById(currentHexData.portId!).name
     : currentHexData ? `海域 ${getSeaLabel(currentHexData.id)}` : "確認不可";
-  const currentCondition = voyage?.phase === "sailing" && currentHexData?.kind === "sea"
-    ? getSeaConditionAt(ship.currentHexId, Date.now())
-    : null;
-
-  const remainingOperationMs = voyage ? Math.max(0, voyage.estimatedArrivalAt - operationTime) : 0;
-  const remainingMs = remainingOperationMs / GAME_TIME_MULTIPLIER;
-  const etaLabel = !hasPlannedVoyage && voyage?.phase === "sailing"
-    ? formatDateTime(ceilTo1Minute(Date.now() + remainingMs))
-    : "-";
-  const deadlineLabel = contract ? formatDateTime(contract.deadlineAt) : "-";
 
   return (
     <div className="ship-detail-screen">
@@ -108,19 +84,11 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
         </div>
       </header>
 
-      <div className="ship-photo" aria-hidden="true">{ship.kind === "powered" ? "🚢" : "⛵"}</div>
+      <div className="ship-photo" aria-hidden="true">🚢</div>
 
       {hasPlannedVoyage && voyage ? <PlannedShipVoyageStatus clock={displayClock} ship={ship} voyage={voyage} contract={contract} /> : <section className="contract-card fleet-card">
         <h3>現在状況</h3>
         <div className="contract-card-route"><span>現在位置</span><span className="contract-route-arrow">→</span><span>{currentLocation}</span></div>
-        <div className="progress-block">
-          <div className="progress-heading"><span>進捗状況</span><span>{Math.round(progress * 100)}%</span></div>
-          <div className="progress"><div style={{ width: `${Math.round(progress * 100)}%` }} /></div>
-        </div>
-        <div className="contract-facts">
-          <div><span className="contract-fact-label">ETA</span><span className="contract-fact-value">{etaLabel}</span></div>
-          <div><span className="contract-fact-label">期限</span><span className="contract-fact-value">{deadlineLabel}</span></div>
-        </div>
       </section>}
 
       <details className="ship-detail-fold">
@@ -133,11 +101,9 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
               <div><span className="contract-fact-label">貨物容積</span><span className="contract-fact-value">{cargo?.volumeLabel ?? "確認不可"}</span></div>
             </div>
           </>}
-          <div className="contract-card-route"><span>海況</span><span className="contract-route-arrow">→</span><span>{currentCondition ? CONDITION_LABELS[currentCondition] : "-"}</span></div>
           <div className="voyage-route-map">
             <HexMap
               ships={[{ name: ship.name, hexId: ship.currentHexId }]}
-              routeHexIds={routeHexIds}
               currentHexId={ship.currentHexId}
             />
           </div>
@@ -159,7 +125,7 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
         <section className="contract-card fleet-card">
           <h3>現在の運用データ</h3>
           <div className="contract-facts">
-            <div><span className="contract-fact-label">船種</span><span className="contract-fact-value">{ship.kind === "sailing" ? "帆船" : "動力船"}</span></div>
+            <div><span className="contract-fact-label">船種</span><span className="contract-fact-value">動力船</span></div>
             <div><span className="contract-fact-label">用途</span><span className="contract-fact-value">一般貨物船</span></div>
             <div><span className="contract-fact-label">新規受注の貨物容積上限</span><span className="contract-fact-value">{capacity ? formatCargoMeasure(capacity.maxCargoVolumeM3, "m³") : "未設定"}</span></div>
             <div><span className="contract-fact-label">新規受注の貨物重量上限</span><span className="contract-fact-value">{capacity ? formatCargoMeasure(capacity.maxCargoWeightTons, "t") : "未設定"}</span></div>
@@ -167,12 +133,6 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
             <div><span className="contract-fact-label">最大速度</span><span className="contract-fact-value">{ship.maxSpeedKnots}ノット</span></div>
             <div><span className="contract-fact-label">機関</span><span className="contract-fact-value">{ship.engineType}／{ship.engineOutput}</span></div>
           </div>
-          {cargo?.legacy && <details>
-            <summary>進行中の旧契約の上限</summary>
-            <div className="kv"><span>貨物重量上限</span><span>{ship.maxCargoWeight}（旧重量単位）</span></div>
-            <div className="kv"><span>貨物容積上限</span><span>{ship.maxCargoVolume}（旧容積単位）</span></div>
-            <p className="contract-card-detail">この契約は旧単位の条件を維持します。t・m³へ自動換算しません。</p>
-          </details>}
         </section>
       </details>
 

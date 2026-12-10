@@ -8,17 +8,16 @@ try {
   const {progressConfirmedPlanLifecycle:progress}=await load('domain/confirmedPlanLifecycle');
   const {createConfirmedPlanVoyage}=await load('domain/confirmedPlanVoyage');
   const {buildVoyagePlanRoute}=await load('domain/voyagePlanRoute');
-  const {createAcceptedContract}=await load('domain/contractSchedule');
+  const {createAcceptedContract,calculateTemplateOfferedReward}=await load('domain/contractSchedule');
   const {tutorialWheatContract:template}=await load('data/contracts');
   const {getRouteById}=await load('data/routes');
-  const {getCargoById}=await load('data/cargos');
   const {initialShip}=await load('data/ships');
   const {ports}=await load('data/ports');
   const {getPortHexId}=await load('data/hexMap');
   const {GAME_TIME_MULTIPLIER}=await load('data/gameConstants');
   const start=Date.UTC(2026,10,3),operationStart=12000;
   const endpoints=getRouteById(template.routeId);
-  const contract=createAcceptedContract(template,endpoints,getCargoById(template.cargoId),start,start+86400000);
+  const contract=createAcceptedContract(template,start,start+86400000,calculateTemplateOfferedReward(template));
   const stop=ports.find(port=>port.id!==endpoints.fromPortId && port.id!==endpoints.toPortId);
   const built=buildVoyagePlanRoute({departurePortId:endpoints.fromPortId,destinationPortId:endpoints.toPortId},
     {stops:[{portId:stop.id,refuelTargetPercent:100}],legs:[{waypointHexIds:[]},{waypointHexIds:[]}]});
