@@ -38,14 +38,16 @@ try {
   function rejected(speed, change = () => {}) {
     const state = reset(change);
     const before = structuredClone(state);
-    store.getState().acceptContract(contract.id, state.ships[0].id, speed);
+    // 不正な船仕様は例外で止まる場合がある。いずれの場合も状態は変わらず保存もしない
+    try { store.getState().acceptContract(contract.id, state.ships[0].id, speed); } catch {}
     assert.equal(store.getState().gameState, state);
     assert.deepEqual(store.getState().gameState, before);
     assert.equal(writes, 0);
     assert.equal(storage.size, 0);
   }
 
-  for (const speed of [0, -1, 5, 6.5, 8, NaN, Infinity, -Infinity, null, '7', Number.MAX_SAFE_INTEGER + 1]) rejected(speed);
+  // 節約5ノットは現行仕様で選択可能なため、範囲外の例として4ノットを使う
+  for (const speed of [0, -1, 4, 6.5, 8, NaN, Infinity, -Infinity, null, '7', Number.MAX_SAFE_INTEGER + 1]) rejected(speed);
   for (const cruisingSpeedKnots of [0, -1, 6.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
     rejected(7, ship => { ship.cruisingSpeedKnots = cruisingSpeedKnots; });
   }

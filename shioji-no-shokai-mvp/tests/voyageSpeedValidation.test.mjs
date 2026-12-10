@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
+// 現行仕様：選択できる速力は船の節約・標準・巡航・最大のいずれかに一致する整数のみ。
 const server = await createServer({
   root: fileURLToPath(new URL('../', import.meta.url)),
   server: { middlewareMode: true },
@@ -9,86 +10,20 @@ const server = await createServer({
 });
 
 try {
-  const {
-    isSelectedSpeedWithinLimits,
-  } = await server.ssrLoadModule(
-    '/src/domain/voyageSpeedValidation.ts',
-  );
-
-  const values = [
-    -Infinity, -1, 0, 5, 6, 6.5, 7, 7.5, 8,
-    NaN, Infinity,
-    Number.MAX_SAFE_INTEGER,
-    Number.MAX_SAFE_INTEGER + 1,
-  ];
-
-  const originalRange = (ship, speed) =>
-    Number.isSafeInteger(speed) &&
-    speed >= ship.cruisingSpeedKnots &&
-    speed <= ship.maxSpeedKnots;
-
-  const originalStoreAllowed = (ship, speed) => !(
-    !Number.isSafeInteger(ship.cruisingSpeedKnots) ||
-    ship.cruisingSpeedKnots <= 0 ||
-    !Number.isSafeInteger(ship.maxSpeedKnots) ||
-    !Number.isSafeInteger(speed) ||
-    speed < ship.cruisingSpeedKnots ||
-    speed > ship.maxSpeedKnots ||
-    (ship.kind !== 'powered' && speed !== ship.cruisingSpeedKnots)
-  );
-
-  const proposedStoreAllowed = (ship, speed) => !(
-    !Number.isSafeInteger(ship.cruisingSpeedKnots) ||
-    ship.cruisingSpeedKnots <= 0 ||
-    !Number.isSafeInteger(ship.maxSpeedKnots) ||
-    !isSelectedSpeedWithinLimits(ship, speed) ||
-    (ship.kind !== 'powered' && speed !== ship.cruisingSpeedKnots)
-  );
-
+  const { isSelectedSpeedWithinLimits } = await server.ssrLoadModule('/src/domain/voyageSpeedValidation.ts');
+  const ship = { economicalSpeedKnots: 5, standardSpeedKnots: 6, cruisingSpeedKnots: 6, maxSpeedKnots: 7 };
+  const allowed = new Set([5, 6, 7]);
   let checked = 0;
-
-  for (const cruisingSpeedKnots of values) {
-    for (const maxSpeedKnots of values) {
-      for (const speed of [
-        ...values, undefined, null, '7',
-      ]) {
-        for (const kind of ['powered', 'sailing']) {
-          const ship = {
-            kind,
-            cruisingSpeedKnots,
-            maxSpeedKnots,
-          };
-
-          assert.equal(
-            isSelectedSpeedWithinLimits(ship, speed),
-            originalRange(ship, speed),
-          );
-
-          assert.equal(
-            proposedStoreAllowed(ship, speed),
-            originalStoreAllowed(ship, speed),
-          );
-
-          checked++;
-        }
-      }
-    }
+  for (const speed of [-Infinity, -1, 0, 4, 5, 5.5, 6, 6.5, 7, 7.5, 8, NaN, Infinity,
+    Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER + 1, undefined, null, '6']) {
+    assert.equal(isSelectedSpeedWithinLimits(ship, speed), allowed.has(speed), String(speed));
+    checked++;
   }
-
-  const ship = {
-    cruisingSpeedKnots: 6,
-    maxSpeedKnots: 7,
-  };
-
-  assert.equal(isSelectedSpeedWithinLimits(ship, 6), true);
-  assert.equal(isSelectedSpeedWithinLimits(ship, 7), true);
-  assert.equal(isSelectedSpeedWithinLimits(ship, 5), false);
-  assert.equal(isSelectedSpeedWithinLimits(ship, 8), false);
-  assert.equal(isSelectedSpeedWithinLimits(ship, 6.5), false);
-
-  console.log(
-    `PASS ${checked} validation combinations match existing predicates`,
-  );
+  // 巡航速力が標準と異なる船では巡航も選択可能
+  const other = { economicalSpeedKnots: 8, standardSpeedKnots: 9, cruisingSpeedKnots: 10, maxSpeedKnots: 12 };
+  for (const speed of [8, 9, 10, 12]) assert.equal(isSelectedSpeedWithinLimits(other, speed), true);
+  for (const speed of [7, 11, 13]) assert.equal(isSelectedSpeedWithinLimits(other, speed), false);
+  console.log(`PASS ${checked + 7} discrete speed validation cases`);
 } finally {
   await server.close();
 }

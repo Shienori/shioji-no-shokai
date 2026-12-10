@@ -6,7 +6,7 @@ const base=Date.parse('2026-11-02T14:00:00+08:00');let now=base;Date.now=()=>now
 try {
   await runSuite('contract snapshot',async({load,check})=>{
     const s=await load('/src/domain/contractWindForecast.ts');
-    const {createAcceptedContract}=await load('/src/domain/contractSchedule.ts');
+    const {createAcceptedContract,calculateCPlanOfferedReward}=await load('/src/domain/contractSchedule.ts');
     const {getContractPoolByPort,tutorialWheatContract}=await load('/src/data/contracts.ts');
     const {getRouteById}=await load('/src/data/routes.ts'), {getCargoById}=await load('/src/data/cargos.ts');
     const {hexMap}=await load('/src/data/hexMap.ts'), {getWindForecastAt}=await load('/src/domain/windForecast.ts');
@@ -24,7 +24,7 @@ try {
       for(const [id,rows] of Object.entries(x.forecastsByHex)){assert.equal(hexMap.find(h=>h.id===id).kind,'sea');assert.equal(rows.length,96);for(const r of rows){assert.equal(r.issuedAt,x.issuedAt);assert.equal(r.hexId,id);assert.equal(r.modelVersion,x.forecastModelVersion);assert.ok(!('actualWind'in r)&&!('isHit'in r));}}
     });
     check('06:00 boundary preserves contract metadata',()=>{
-      const issue=Date.parse('2026-11-03T06:00:00+08:00');for(const [at,expected] of [[issue-1,issue-86400000],[issue,issue]]){const x=createAcceptedContract(t,route,cargo,at,at+123456);assert.equal(x.windForecastSnapshot.issuedAt,expected);assert.equal(x.windForecastSnapshot.capturedAt,x.acceptedAt);assert.equal(x.deadlineAt,at+123456);assert.equal(x.reward.offeredReward,t.offeredReward);}
+      const issue=Date.parse('2026-11-03T06:00:00+08:00');for(const [at,expected] of [[issue-1,issue-86400000],[issue,issue]]){const x=createAcceptedContract(t,route,cargo,at,at+123456);assert.equal(x.windForecastSnapshot.issuedAt,expected);assert.equal(x.windForecastSnapshot.capturedAt,x.acceptedAt);assert.equal(x.deadlineAt,at+123456);assert.equal(x.reward.offeredReward,calculateCPlanOfferedReward(t,cargo,route));}
     });
     check('actual acceptance and JSON save/load retain snapshot and voyage',()=>{const x=accept(),y=loadGame();retained(x,y);assert.deepEqual(y.acceptedContract,x.acceptedContract);assert.equal(x.activeVoyage.contractId,x.acceptedContract.id);assert.equal(x.money,seed.money);assert.equal(x.acceptedContract.deadlineAt,offer.deadlineAt);});
     check('daily forecast update does not replace saved values',()=>{const x=accept(),a=x.acceptedContract.windForecastSnapshot;now+=86400000;getWindForecastAt(a.seaHexIds[0],a.issuedAt+2*86400000,a.issuedAt+86400000);assert.deepEqual(loadGame().acceptedContract.windForecastSnapshot,a);});

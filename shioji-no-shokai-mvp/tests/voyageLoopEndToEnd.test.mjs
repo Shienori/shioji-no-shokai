@@ -1,0 +1,73 @@
+// 受注 → 航海 → 精算 → 次の依頼を受注、までを通常UIと同じ確定計画の経路で通す。
+import assert from 'node:assert/strict';
+import {createServer} from 'vite';
+import {fileURLToPath} from 'node:url';
+const previousStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage'),storage=new Map();
+Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>storage.get(key)??null,
+  setItem:(key,value)=>storage.set(key,String(value)),removeItem:key=>storage.delete(key)}});
+const originalNow=Date.now;let now=Date.UTC(2026,11,9,1,0,0);Date.now=()=>now;let server;
+try {
+  server=await createServer({root:fileURLToPath(new URL('../',import.meta.url)),server:{middlewareMode:true},appType:'custom',logLevel:'error'});
+  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
+  const {useGameStore:store}=await load('state/gameStore');
+  const {tutorialWheatContract,getContractTemplateById}=await load('data/contracts');
+  const {getRouteById}=await load('data/routes');
+  const {buildVoyagePlanRoute}=await load('domain/voyagePlanRoute');
+  const {createConfirmedPlanReview}=await load('domain/confirmedPlanReview');
+  const {calculateContractSchedule}=await load('domain/contractSchedule');
+  const {evaluateContractAcceptance}=await load('domain/contractAcceptance');
+  const {loadGame}=await load('domain/save');
+  const g=()=>store.getState().gameState;
+
+  function planAndAccept(offerId,template,deadlineAt) {
+    const endpoints=getRouteById(template.routeId),ship=g().ships[0];
+    const built=buildVoyagePlanRoute({departurePortId:endpoints.fromPortId,destinationPortId:endpoints.toPortId},{stops:[],legs:[{waypointHexIds:[]}]});
+    assert.equal(built.ok,true);
+    const review=createConfirmedPlanReview(offerId,template,ship,built.route,ship.cruisingSpeedKnots,now,
+      deadlineAt??calculateContractSchedule(template,endpoints,now).deadlineAt);
+    const result=store.getState().acceptContract(offerId,ship.id,ship.cruisingSpeedKnots,review);
+    assert.equal(result?.kind,'accepted');
+    assert.ok(g().activeVoyage?.plannedNavigation);assert.ok(g().acceptedContract);
+    return endpoints;
+  }
+  function sailUntilCompleted() {
+    for(let i=0;i<2000&&g().activeVoyage?.phase!=='completed';i++){now+=60000;store.getState().tick();}
+    assert.equal(g().activeVoyage?.phase,'completed');
+  }
+
+  // 1航海目：チュートリアル依頼
+  const startMoney=g().money;
+  const first=planAndAccept(tutorialWheatContract.id,tutorialWheatContract);
+  sailUntilCompleted();
+  const beforeSettle=g().money;
+  store.getState().settleContract();
+  let state=g();
+  assert.ok(state.money>beforeSettle,'精算で所持金が増える');
+  assert.equal(state.activeVoyage,null);assert.equal(state.acceptedContract,null);
+  assert.equal(state.ships[0].status,'docked');assert.equal(state.ships[0].currentPortId,first.toPortId);
+  assert.ok(state.voyageMemos[0].settlement);
+  // 二重精算しない
+  const settledMoney=state.money;store.getState().settleContract();assert.equal(g().money,settledMoney);
+  // 精算後の保存を読み込める
+  const reloaded=loadGame();assert.equal(reloaded.activeVoyage,null);assert.equal(reloaded.money,settledMoney);
+
+  // 2航海目：着港先の依頼
+  store.getState().selectPort(first.toPortId);
+  const offer=g().portOffers[first.toPortId].find(item=>{
+    const template=getContractTemplateById(item.templateId);
+    return evaluateContractAcceptance(template,g().ships[0],g(),now,item.id).canAccept;
+  });
+  assert.ok(offer,'着港先で受注可能な依頼がある');
+  const secondTemplate=getContractTemplateById(offer.templateId);
+  planAndAccept(offer.id,secondTemplate,offer.deadlineAt);
+  assert.equal(g().voyageMemos.length,2);
+  sailUntilCompleted();
+  store.getState().settleContract();
+  state=g();
+  assert.equal(state.activeVoyage,null);assert.ok(state.money>settledMoney);
+  assert.ok(state.voyageMemos.every(memo=>memo.settlement));
+  console.log(`Voyage loop passed: ${startMoney}G -> ${settledMoney}G -> ${state.money}G`);
+} finally {
+  if(server)await server.close();Date.now=originalNow;
+  if(previousStorage)Object.defineProperty(globalThis,'localStorage',previousStorage);else delete globalThis.localStorage;
+}

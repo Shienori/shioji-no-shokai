@@ -4,6 +4,8 @@ import { createServer } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+// 画面部品がストアを読み込むため、保存領域のスタブを用意する
+if (!globalThis.localStorage) { const storage = new Map(); globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)), removeItem: key => storage.delete(key) }; }
 let server;
 try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
@@ -25,7 +27,7 @@ try {
   assert.equal(html.includes('aria-label="編集内容の破棄確認"'), false);
   assert.equal(accepted, 0); assert.equal(closed, 0); assert.equal(JSON.stringify({ contract: props.contract, ships: props.ships }), before);
   const source = await readFile(new URL('../src/components/contract/PlannedContractDetailScreen.tsx', import.meta.url), 'utf8');
-  assert.ok(source.includes('<VoyageRouteEditor ')); assert.ok(source.includes('<VoyagePlanCalculationPanel ')); assert.ok(source.includes('<PlanSpeedSelector '));
+  assert.ok(source.includes('<VoyageRouteEditor ')); assert.ok(source.includes('<SpeedSelectionPanel ')); assert.ok(source.includes('<FuelCalculationPanel '));
   assert.equal(source.includes('type="range"'), false);
   for (const marker of ['<RouteWeatherEditor ', '<PlanWeatherChart ', 'createWorldPlanForecast', '<VoyagePlanConfirmation ']) assert.equal(source.includes(marker), false);
   assert.ok(source.includes('step !== 3 || !confirmation || locked.current'));

@@ -7,7 +7,7 @@ const originalRandom = Math.random;
 let server;
 try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
-  const { createOfferedContract, createAcceptedContract, calculateContractSchedule } = await server.ssrLoadModule('/src/domain/contractSchedule.ts');
+  const { createOfferedContract, createAcceptedContract, calculateContractSchedule, calculateCPlanOfferedReward } = await server.ssrLoadModule('/src/domain/contractSchedule.ts');
   const { contractTemplates, tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
   const { getRouteById } = await server.ssrLoadModule('/src/data/routes.ts');
   const { getCargoById } = await server.ssrLoadModule('/src/data/cargos.ts');
@@ -34,7 +34,8 @@ try {
       assert.equal(offer.templateId, template.id);
       const accepted = createAcceptedContract(template, route, cargo, generatedAt + 600000, offer.deadlineAt);
       assert.equal(accepted.deadlineAt, offer.deadlineAt, 'accepting later must not extend the deadline');
-      assert.equal(accepted.reward.offeredReward, template.offeredReward);
+      // 報酬はテンプレートの固定値ではなく貨物・距離から算定する
+      assert.equal(accepted.reward.offeredReward, calculateCPlanOfferedReward(template, cargo, route));
       assert.deepEqual(template, snapshot);
       passed += 1;
     }

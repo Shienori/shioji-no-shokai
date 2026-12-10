@@ -7,7 +7,7 @@ let server;
 try {
  server=await createServer({root:fileURLToPath(new URL('../',import.meta.url)),server:{middlewareMode:true},appType:'custom'});
  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
- const {FleetPanel}=await server.ssrLoadModule('/src/components/fleet/FleetPanel.tsx');
+ const {PlannedShipVoyageStatus}=await server.ssrLoadModule('/src/components/fleet/PlannedShipVoyageStatus.tsx');
  const {getPlannedShipPresentation}=await load('domain/plannedShipPresentation');
  const {createConfirmedPlanVoyage}=await load('domain/confirmedPlanVoyage');
  const {progressConfirmedPlanLifecycle}=await load('domain/confirmedPlanLifecycle');
@@ -31,26 +31,23 @@ try {
  const at=time=>progressConfirmedPlanLifecycle({...initial,operationTime:(time-start)*GAME_TIME_MULTIPLIER},time,calm);
  const idle={...structuredClone(initialShip),id:'idle-other',name:'停泊テスト船',activeContractId:null,status:'docked'};
  let selected=0;
- const render=(state,changes={})=>renderToStaticMarkup(createElement(FleetPanel,{ships:[state.ships[0],idle],voyage:state.activeVoyage,
- contract:state.acceptedContract,operationTime:state.operationTime,
- displayClock:{realTimeMs:start+state.operationTime/GAME_TIME_MULTIPLIER,operationTimeMs:state.operationTime},onSelectShip:()=>{selected++;},...changes}));
+ // 現行仕様：計画航海の詳細は船団カードではなく船詳細画面の PlannedShipVoyageStatus に表示する
+ const render=(state,changes={})=>renderToStaticMarkup(createElement(PlannedShipVoyageStatus,{ship:state.ships[0],voyage:state.activeVoyage,
+ contract:state.acceptedContract,clock:{realTimeMs:start+state.operationTime/GAME_TIME_MULTIPLIER,operationTimeMs:state.operationTime},...changes}));
  const before=JSON.stringify(initial);
  const loading=render(initial);assert.ok(loading.includes('航路距離の進捗'));assert.ok(loading.includes('data-distance-progress="0"'));
  const sailing=at(voyage.departedRealTime+1000),model=getPlannedShipPresentation(sailing.ships[0],sailing.activeVoyage,contract);
  const html=render(sailing);assert.ok(html.includes(`data-plan-eta="${model.plannedEtaRealTime}"`));
  assert.ok(html.includes(`data-distance-progress="${model.progress}"`));
- for(const label of ['計画ETA（受注時固定）','現在区間','次の到着先','実燃料残量','途中補油処理済み','実到着（荷卸し前）','海里'])assert.ok(html.includes(label),label);
- const idlePart=html.slice(html.indexOf('停泊テスト船'));
- assert.equal(idlePart.includes('計画ETA（受注時固定）'),false);assert.equal(idlePart.includes('途中補油処理済み'),false);
- assert.ok(idlePart.includes('<span>なし</span>'));
+ for(const label of ['計画ETA（受注時固定）','現在区間','次の到着先','実燃料残量','途中寄港と補油','実到着（荷卸し前）','海里'])assert.ok(html.includes(label),label);
  const full=at(voyage.departedRealTime+86400000),done=render(full);
- assert.ok(done.includes('精算待ち'));assert.ok(done.includes('data-distance-progress="1"'));assert.ok(done.includes('最終目的港へ到着済み'));
+ assert.ok(done.includes('data-distance-progress="1"'));assert.ok(done.includes('最終目的港へ到着済み'));
  const record=full.activeVoyage.plannedNavigation.checkpoint.portCalls[0],afterStop=at(record.arrivedAtRealTime);
- assert.ok(render(afterStop).includes('1/1港'));
+ assert.ok(render(afterStop).includes('補油処理済み'));assert.ok(render(sailing).includes('未到達'));
  assert.equal(render(JSON.parse(JSON.stringify(afterStop))),render(afterStop));
- assert.equal(JSON.stringify(initial),before);assert.equal(selected,0);
+ assert.equal(JSON.stringify(initial),before);
  const broken={...sailing,activeVoyage:{...sailing.activeVoyage,plannedNavigation:null}};
- const invalid=render(broken);assert.ok(invalid.includes('従来の航路・ETAで代用しません'));assert.equal(invalid.includes('data-plan-eta='),false);
+ const invalid=render(broken);assert.ok(invalid.includes('従来の最短航路へ置き換えて表示しません'));assert.equal(invalid.includes('data-plan-eta='),false);
  const mismatch=render(sailing,{contract:{...contract,id:'wrong-contract'}});assert.ok(mismatch.includes('確認できません'));
  console.log('Planned fleet ETA, distance progress, port calls and per-ship isolation rendering assertions passed; browser interactions not verified');
 } finally {if(server)await server.close();}

@@ -3,11 +3,13 @@ import { createServer } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+// 画面部品がストアを読み込むため、保存領域のスタブを用意する
+if (!globalThis.localStorage) { const storage = new Map(); globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)), removeItem: key => storage.delete(key) }; }
 let server;
 try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
   const load = path => server.ssrLoadModule('/src/' + path);
-  const { VoyagePlanCalculationPanel } = await load('components/contract/PlannedContractDetailScreen.tsx');
+  const { SpeedSelectionPanel, FuelCalculationPanel } = await load('components/contract/VoyagePlanCalculationPanel.tsx');
   const { VoyagePlanReviewDetails } = await load('components/contract/VoyagePlanConfirmation.tsx');
   const { createConfirmedPlanReview } = await load('domain/confirmedPlanReview.ts');
   const { buildVoyagePlanRoute } = await load('domain/voyagePlanRoute.ts');
@@ -23,7 +25,10 @@ try {
   const start = Date.UTC(2026, 10, 5), deadline = start + 86400000;
   const before = JSON.stringify({ ship, contract, route: built.route });
   let callbacks = 0;
-  const render = (review, speed = review.selectedSpeedKnots, selectedShip = review.ship) => renderToStaticMarkup(createElement(VoyagePlanCalculationPanel, { ship: selectedShip, speed, review, onSpeedChange: () => { callbacks++; }, onRefresh: () => { callbacks++; } }));
+  // 計画画面2段目は速力パネルと燃料パネルの2部品で構成される
+  const render = (review, speed = review.selectedSpeedKnots, selectedShip = review.ship) =>
+    renderToStaticMarkup(createElement(SpeedSelectionPanel, { ship: selectedShip, speed, onSpeedChange: () => { callbacks++; } })) +
+    renderToStaticMarkup(createElement(FuelCalculationPanel, { ship: selectedShip, speed, review, onRefresh: () => { callbacks++; } }));
   const eco = createConfirmedPlanReview(contract.id, contract, ship, built.route, ship.cruisingSpeedKnots, start, deadline);
   const max = createConfirmedPlanReview(contract.id, contract, ship, built.route, ship.maxSpeedKnots, start, deadline);
   assert.ok(max.prediction.totalVoyageHours < eco.prediction.totalVoyageHours);
@@ -33,15 +38,15 @@ try {
     const html = render(review);
     assert.ok(html.includes(`data-plan-eta="${review.prediction.plannedEtaRealTime}"`));
     assert.ok(html.includes(formatFuelTons(review.prediction.totalRequiredFuelTons)));
-    assert.ok(html.includes('補油は現在無料です'));
+    assert.ok(html.includes('途中補油は120G/tで有料です'));
     assert.equal(html.includes('type="range"'), false);
     assert.match(html, /<details><summary>計算の詳細/);
     assert.equal(html.includes('<details open'), false);
     const confirmation = renderToStaticMarkup(createElement(VoyagePlanReviewDetails, { review }));
     assert.ok(confirmation.includes(formatDateTime(ceilTo1Minute(review.prediction.plannedEtaRealTime))));
   }
-  assert.match(render(eco), /aria-pressed="true"[^>]*>ECO/);
-  assert.match(render(max), /aria-pressed="true"[^>]*>MAX/);
+  assert.match(render(eco), /aria-pressed="true"[^>]*>標準/);
+  assert.match(render(max), /aria-pressed="true"[^>]*>全速/);
   const poor = { ...ship, fuel: { ...ship.fuel, remainingTons: 0 } };
   const shortage = createConfirmedPlanReview(contract.id, contract, poor, built.route, poor.cruisingSpeedKnots, start, deadline);
   assert.equal(shortage.prediction.hasFuelShortage, true);
@@ -51,7 +56,7 @@ try {
   assert.equal(refilled.refuel.costGold, 0);
   const refilledReview = createConfirmedPlanReview(contract.id, contract, refilled.ship, built.route, ship.cruisingSpeedKnots, start, deadline);
   assert.ok(refilledReview.prediction.finalFuelTons !== null || refilledReview.prediction.hasFuelShortage);
-  assert.ok(render(refilledReview).includes('補油は現在無料です'));
+  assert.ok(render(refilledReview).includes('途中補油は120G/tで有料です'));
   assert.equal(poor.fuel.remainingTons, 0);
   const mismatch = render(eco, max.selectedSpeedKnots);
   assert.equal(mismatch.includes('data-plan-eta='), false);

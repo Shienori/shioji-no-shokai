@@ -1377,11 +1377,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
           voyage,
         );
 
-        const settledVoyage: Voyage = {
-          ...voyage,
-          settled: true,
-        };
-
         const settledShip = state.ships.find(
           (item) => item.id === voyage.shipId,
         );
@@ -1430,7 +1425,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         const next: GameState = {
           ...state,
           money: state.money + settlement.finalPayout,
-          activeVoyage: settledVoyage,
+          // 精算後は航海を終了し、船を着港先で待機させて次の依頼を受注可能にする。
+          activeVoyage: null,
           acceptedContract: null,
           ships: state.ships.map((item) =>
             item.id === updatedShip.id ? updatedShip : item,

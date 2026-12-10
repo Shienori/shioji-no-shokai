@@ -58,7 +58,8 @@ try {
     const html = render(contract);
     assert.ok(html.includes("<span>依頼主</span>"));
     assert.ok(html.includes(requester.name));
-    assert.ok(html.includes(requester.description));
+    // 現行仕様：詳細画面は依頼主名のみ表示し、説明文は表示しない
+    assert.equal(html.includes(requester.description), false);
     assert.ok(!html.includes("<span>荷主</span>"));
     const plannedConfirmation = renderConfirmation(contract);
     for (const label of ["最終受注確認", "使用船", "提示報酬", "計画到着（荷卸し前）", "到着期限", "燃料", "計画の詳細"]) {
