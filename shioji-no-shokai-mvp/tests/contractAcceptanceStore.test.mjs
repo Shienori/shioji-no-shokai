@@ -18,19 +18,26 @@ try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
   const { useGameStore: store } = await server.ssrLoadModule('/src/state/gameStore.ts');
   const { getContractPoolByPort, tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
-  const { getCargoById } = await server.ssrLoadModule('/src/data/cargos.ts');
+  const { getCargoLotById } = await server.ssrLoadModule('/src/data/cargoLots.ts');
+  const { createCargoLotSnapshot } = await server.ssrLoadModule('/src/domain/cargoLotUnits.ts');
+  const { cargoFitsLotShip } = await server.ssrLoadModule('/src/domain/lotContract.ts');
+  const { getRouteById } = await server.ssrLoadModule('/src/data/routes.ts');
+  const { buildVoyagePlanRoute } = await server.ssrLoadModule('/src/domain/voyagePlanRoute.ts');
+  const { createConfirmedPlanReview } = await server.ssrLoadModule('/src/domain/confirmedPlanReview.ts');
+  const { loadPlannedAcceptance } = await import('./helpers/plannedAcceptance.mjs');
+  const { planReview } = await loadPlannedAcceptance(server);
   const { loadGame } = await server.ssrLoadModule('/src/domain/save.ts');
   const { evaluateContractAcceptance } = await server.ssrLoadModule('/src/domain/contractAcceptance.ts');
   const seed = structuredClone(store.getState().gameState);
   const ship = seed.ships[0];
   const portId = ship.currentPortId;
-  const template = getContractPoolByPort(portId).find(item => {
-    const cargo = getCargoById(item.cargoId);
-    return item.id !== tutorialWheatContract.id && cargo.unitVolume * item.quantity <= ship.maxCargoVolume && cargo.weightPerUnit * item.quantity <= ship.maxCargoWeight;
-  });
+  const fits = item => cargoFitsLotShip(createCargoLotSnapshot(getCargoLotById(item.cargoId), item.quantity), ship);
+  const template = getContractPoolByPort(portId).find(item => item.id !== tutorialWheatContract.id && fits(item));
   assert.ok(template, 'fixture needs an initial-ship-compatible normal offer');
-  const a = { id: 'offer_test_a', templateId: template.id, generatedAt: now, deadlineAt: now + 3600000, timeAllowanceRatio: 1 };
-  const b = { ...a, id: 'offer_test_b', deadlineAt: now + 7200000 };
+  const oversized = getContractPoolByPort(portId).find(item => item.id !== tutorialWheatContract.id && !fits(item));
+  assert.ok(oversized, 'fixture needs an offer that exceeds the ship capacity');
+  const a = { id: 'offer_test_a', templateId: template.id, generatedAt: now, deadlineAt: now + 86400000, timeAllowanceRatio: 1, offeredReward: 500 };
+  const b = { ...a, id: 'offer_test_b', deadlineAt: now + 2 * 86400000 };
   const checks = [];
   function reset(offers = [a, b]) {
     storage.clear();
@@ -43,15 +50,25 @@ try {
     store.setState({ gameState: state, selectedContractId: null, selectedShipId: null });
     return state;
   }
+  // 画面で作った計画（offer a 相当）を持ったまま、状態が変わってから受注を押した場合を再現する
+  function staleReview(id) {
+    const endpoints = getRouteById(template.routeId);
+    const built = buildVoyagePlanRoute({ departurePortId: endpoints.fromPortId, destinationPortId: endpoints.toPortId }, { stops: [], legs: [{ waypointHexIds: [] }] });
+    return createConfirmedPlanReview(id, template, ship, built.route, ship.cruisingSpeedKnots, now, a.deadlineAt);
+  }
+  const accept = id => { const review = planReview(store.getState().gameState, id, { now }); return store.getState().acceptContract(id, ship.id, review.selectedSpeedKnots, review); };
   function reject(id, change = () => {}) {
     const state = reset(); change(state);
     const snapshot = JSON.stringify(state);
-    store.getState().acceptContract(id, ship.id);
+    let review;
+    try { review = planReview(state, id, { now }); } catch { review = staleReview(id); }
+    const result = store.getState().acceptContract(id, ship.id, review.selectedSpeedKnots, review);
+    assert.notEqual(result?.kind, 'accepted');
     assert.equal(JSON.stringify(store.getState().gameState), snapshot);
     assert.equal(storage.size, 0, 'rejection must not save');
   }
   reset();
-  store.getState().acceptContract(b.id, ship.id);
+  assert.equal(accept(b.id)?.kind, 'accepted');
   let state = store.getState().gameState;
   assert.equal(state.acceptedContract.templateId, template.id);
   assert.equal(state.acceptedContract.deadlineAt, b.deadlineAt);
@@ -68,7 +85,8 @@ try {
   assert.equal(loaded.acceptedContract.deadlineAt, b.deadlineAt);
   checks.push('save/load retains accepted identity, deadline and voyage reference');
   const acceptedSnapshot = JSON.stringify(state);
-  store.getState().acceptContract(b.id, ship.id);
+  const second = staleReview(b.id);
+  store.getState().acceptContract(b.id, ship.id, second.selectedSpeedKnots, second);
   assert.equal(JSON.stringify(store.getState().gameState), acceptedSnapshot);
   checks.push('double acceptance blocked');
   reject(template.id); checks.push('normal template ID rejected');
@@ -81,15 +99,15 @@ try {
     assert.ok(otherPort); state.selectedPortId = otherPort;
   }); checks.push('offer in another port rejected');
   reject(a.id, state => { state.ships[0].status = 'sailing'; }); checks.push('busy ship rejected');
-  reject(a.id, state => { state.ships[0].maxCargoVolume = 0; }); checks.push('capacity restriction retained');
+  reject(a.id, state => { state.portOffers[portId][0].templateId = oversized.id; }); checks.push('capacity restriction retained');
   reject(a.id, state => { state.portOffers[portId][0].templateId = 'missing_template'; }); checks.push('invalid template rejected');
   const fixture = reset([{ ...a, deadlineAt: now }, b]);
   assert.equal(evaluateContractAcceptance(template, fixture.ships[0], fixture, now, b.id).canAccept, true);
-  store.getState().acceptContract(b.id, ship.id);
+  assert.equal(accept(b.id)?.kind, 'accepted');
   assert.equal(store.getState().gameState.acceptedContract.deadlineAt, b.deadlineAt);
   checks.push('expired sibling does not block valid selected duplicate');
   reset([]);
-  store.getState().acceptContract(tutorialWheatContract.id, ship.id);
+  assert.equal(accept(tutorialWheatContract.id)?.kind, 'accepted');
   state = store.getState().gameState;
   assert.equal(state.acceptedContract.templateId, tutorialWheatContract.id);
   assert.equal(state.tutorialCompleted, true);

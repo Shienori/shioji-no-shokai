@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
+// 画面部品がストアを読み込むため、保存領域のスタブを用意する
+if (!globalThis.localStorage) { const storage = new Map(); globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)), removeItem: key => storage.delete(key) }; }
 let server;
 try {
   server = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true }, appType: "custom" });
   const { shippers, miraSaltGuild, findShipperById, ensureMiraReputation } = await server.ssrLoadModule("/src/data/shippers.ts");
   const { contractTemplates, tutorialWheatContract } = await server.ssrLoadModule("/src/data/contracts.ts");
-  const { ContractDetailScreen } = await server.ssrLoadModule("/src/components/contract/ContractDetailScreen.tsx");
-  const { VoyagePlanConfirmation } = await server.ssrLoadModule("/src/components/contract/VoyagePlanConfirmation.tsx");
+  const { PlannedContractDetailScreen } = await server.ssrLoadModule("/src/components/contract/PlannedContractDetailScreen.tsx");
+  const { VoyagePlanReviewDetails } = await server.ssrLoadModule("/src/components/contract/VoyagePlanReviewDetails.tsx");
   const { createConfirmedPlanReview } = await server.ssrLoadModule("/src/domain/confirmedPlanReview.ts");
   const { buildVoyagePlanRoute } = await server.ssrLoadModule("/src/domain/voyagePlanRoute.ts");
   const { getRouteById } = await server.ssrLoadModule("/src/data/routes.ts");
@@ -31,9 +32,10 @@ try {
   assert.strictEqual(findShipperById(miraSaltGuild.id), miraSaltGuild);
   assert.equal(findShipperById("unknown"), undefined);
   assert.equal(findShipperById(tutorialWheatContract.shipperId)?.name, "セレネ農業組合");
-  const render = contract => renderToStaticMarkup(createElement(ContractDetailScreen, {
-    contract, ships: [], eligibleShips: [], acceptReason: null,
-    offeredDeadlineAt: Date.now() + 3600000, onAccept: () => {}, onClose: () => {},
+  // 受注計画ダイアログ（1段目）に依頼主を表示する
+  const render = contract => renderToStaticMarkup(createElement(PlannedContractDetailScreen, {
+    offerId: contract.id, contract, rewardAmount: 1000, ships: [initialShip], eligibleShips: [initialShip], acceptReason: null,
+    offeredDeadlineAt: Date.now() + 86400000, onAccept: () => {}, onClose: () => {},
   }));
   let submitted = 0;
   const renderConfirmation = contract => {
@@ -46,9 +48,7 @@ try {
     const now = Date.UTC(2026, 10, 3);
     const review = createConfirmedPlanReview(`test-offer-${contract.id}`, contract, ship, built.route,
       ship.cruisingSpeedKnots, now, now + 86400000);
-    return renderToStaticMarkup(createElement(VoyagePlanConfirmation, {
-      initialReview: review, onConfirm: () => { submitted += 1; }, onCancel: () => {},
-    }));
+    return renderToStaticMarkup(createElement(VoyagePlanReviewDetails, { review }));
   };
   const allContracts = [...contractTemplates];
   if (!allContracts.some(contract => contract.id === tutorialWheatContract.id)) allContracts.push(tutorialWheatContract);
@@ -62,7 +62,7 @@ try {
     assert.equal(html.includes(requester.description), false);
     assert.ok(!html.includes("<span>荷主</span>"));
     const plannedConfirmation = renderConfirmation(contract);
-    for (const label of ["最終受注確認", "使用船", "提示報酬", "計画到着（荷卸し前）", "到着期限", "燃料", "計画の詳細"]) {
+    for (const label of ["使用船", "提示報酬", "計画到着（荷卸し前）", "到着期限", "燃料", "計画の詳細"]) {
       assert.ok(plannedConfirmation.includes(label), `Missing compact confirmation field ${label} for ${contract.id}`);
     }
     assert.equal(plannedConfirmation.includes("<span>依頼主</span>"), false);
@@ -79,18 +79,12 @@ try {
   const unknownConfirmation = renderConfirmation(unknownContract);
   assert.equal(unknownConfirmation.includes("<span>依頼主</span>"), false);
   assert.equal(unknownConfirmation.includes("セレネ農業組合"), false);
-  for (const label of ["最終受注確認", "使用船", "到着期限"]) assert.ok(unknownConfirmation.includes(label), label);
+  for (const label of ["使用船", "到着期限"]) assert.ok(unknownConfirmation.includes(label), label);
   assert.equal(submitted, 0, "Rendering must not accept a contract");
   const reputations = [{ shipperId: "shipper_selene_farmers", value: 1 }, { shipperId: miraSaltGuild.id, value: 1.25 }];
   assert.strictEqual(ensureMiraReputation(reputations), reputations);
-  const source = await readFile(new URL("../src/components/contract/ContractDetailScreen.tsx", import.meta.url), "utf8");
-  const confirmationStart = source.indexOf("<h3>受注内容の確認</h3>");
-  assert.ok(confirmationStart >= 0, "Legacy confirmation heading must exist before slicing");
-  const confirmation = source.slice(confirmationStart);
-  assert.ok(confirmation.includes("<span>依頼主</span><span>{requesterName}</span>"));
-  assert.ok(!confirmation.includes("<span>荷主</span>"));
   console.log(JSON.stringify({ requesterCount: shippers.length, renderedContracts: allContracts.length,
-    confirmationSourceCheck: "passed", compactConfirmationRendering: "passed", unknownRequesterDetail: "passed",
+    compactConfirmationRendering: "passed", unknownRequesterDetail: "passed",
     noAcceptanceOnRender: "passed", browserInteraction: "not tested" }));
 } finally {
   if (server) await server.close();

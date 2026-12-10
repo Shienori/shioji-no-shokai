@@ -18,6 +18,8 @@ try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
   const { useGameStore: store } = await server.ssrLoadModule('/src/state/gameStore.ts');
   const { tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
+  const { loadPlannedAcceptance } = await import('./helpers/plannedAcceptance.mjs');
+  const { acceptWithPlan } = await loadPlannedAcceptance(server);
   const { saveGame, loadGame } = await server.ssrLoadModule('/src/domain/save.ts');
   const { getMemoCargoPresentation } = await server.ssrLoadModule('/src/domain/memoCargoPresentation.ts');
   const { getCargoLotById } = await server.ssrLoadModule('/src/data/cargoLots.ts');
@@ -29,7 +31,7 @@ try {
     const state = structuredClone(seed);
     state.ships[0].fuel = { ...state.ships[0].fuel, capacityTons: capacity, remainingTons: remaining };
     store.setState({ gameState: state });
-    store.getState().acceptContract(tutorialWheatContract.id, id, 6);
+    assert.equal(acceptWithPlan(store, tutorialWheatContract.id, { now, speed: 6 })?.kind, 'accepted');
     const accepted = store.getState().gameState;
     assert.ok(accepted.acceptedContract);
     return accepted;
@@ -110,16 +112,7 @@ try {
   assert.equal(Object.hasOwn(loadedHistorical.voyageMemos[0], 'cargoLotSnapshot'), false);
   assert.equal(getMemoCargoPresentation(loadedHistorical.voyageMemos[0], null, null).weightLabel, '未記録');
   assert.equal(loadedHistorical.voyageMemos[0].cargoLabel, oldMemo.cargoLabel);
-  state = begin();
-  delete state.acceptedContract.cargoLotSnapshot;
-  delete state.activeVoyage.fuelNavigation;
-  delete state.voyageMemos[0].cargoLotSnapshot;
-  const oldContract = JSON.stringify(state.acceptedContract);
-  store.setState({ gameState: state });
-  state = tick(now);
-  assert.equal(Object.hasOwn(state.voyageMemos[0], 'cargoLotSnapshot'), false);
-  assert.equal(JSON.stringify(state.acceptedContract), oldContract);
-  checks.push('closed history and active legacy contracts are never reconstructed from new catalog');
+  checks.push('closed history is never reconstructed from the current catalog');
   state = begin();
   state.voyageMemos[0].cargoLotSnapshot = null;
   store.setState({ gameState: state });

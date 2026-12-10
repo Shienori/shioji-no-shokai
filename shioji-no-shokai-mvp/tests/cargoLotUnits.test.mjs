@@ -6,9 +6,7 @@ let server;
 try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
   const { cargoLots, getCargoLotById } = await server.ssrLoadModule('/src/data/cargoLots.ts');
-  const { cargos, getCargoById } = await server.ssrLoadModule('/src/data/cargos.ts');
   const { CARGO_LOT_DATA_VERSION, calculateCargoLotRequirements, createCargoLotSnapshot } = await server.ssrLoadModule('/src/domain/cargoLotUnits.ts');
-  const legacyBefore = JSON.stringify(cargos);
   const expected = [
     ['cargo_wheat', 0.5, 1, 2, 4, 8, 3, 30000],
     ['cargo_steel', 2, 0.5, 1, 2, 4, 7, 45000],
@@ -33,8 +31,6 @@ try {
     assert.equal(lot.unitPrice, price);
     assert.equal(lot.loadingTimeMsPerLot, time);
     assert.equal(lot.unloadingTimeMsPerLot, time);
-    assert.equal(getCargoById(id).unitPrice, price);
-    assert.equal(getCargoById(id).loadingTimeMsPerUnit, time);
     for (const quantity of [small, standard, large]) {
       const totals = calculateCargoLotRequirements(lot, quantity);
       assert.equal(totals.totalWeightTons, weight * quantity);
@@ -67,10 +63,8 @@ try {
   assert.throws(() => calculateCargoLotRequirements({ ...getCargoLotById('cargo_wheat'), unitPrice: -1 }, 1));
   assert.throws(() => calculateCargoLotRequirements({ ...getCargoLotById('cargo_wheat'), weightTonsPerLot: Number.MAX_VALUE }, 2));
   assert.throws(() => getCargoLotById('unknown'));
-  assert.equal(JSON.stringify(cargos), legacyBefore);
-  assert.equal(getCargoById('cargo_wheat').weightPerUnit, 1);
   assert.equal(getCargoLotById('cargo_wheat').weightTonsPerLot, 0.5);
-  console.log(JSON.stringify({ result: 'passed', checks: ['all nine approved cargo definitions and quantity presets', 'weight volume value and handling totals', 'snapshot independence and JSON serialization', 'invalid quantity version and overflow rejection', 'legacy catalog remains distinct and unchanged'] }, null, 2));
+  console.log(JSON.stringify({ result: 'passed', checks: ['all nine approved cargo definitions and quantity presets', 'weight volume value and handling totals', 'snapshot independence and JSON serialization', 'invalid quantity version and overflow rejection'] }, null, 2));
 } finally {
   if (server) await server.close();
 }

@@ -1,8 +1,14 @@
 import { hexMap } from "../data/hexMap";
 import { worldMap } from "../data/worldMap";
-import { SEA_CONDITION_SLOT_MS, FORECAST_HORIZON_MS, getSeaConditionSlotIndex } from "./seaCondition";
 import { buildCoastalProfile, combineCoastalWind } from "./coastalWind";
 import type { Wind, CoastalProfile } from "./coastalWind";
+
+/** 風・風予報の時間刻み（2時間）。 */
+export const WIND_SLOT_MS = 2 * 60 * 60 * 1000;
+const WIND_TIMELINE_MAX_MS = 7 * 24 * 60 * 60 * 1000;
+export function getWindSlotIndex(timeMs: number): number {
+  return Math.floor(timeMs / WIND_SLOT_MS);
+}
 
 export const WIND_MODEL_VERSION = "wind-v2-coastal-1";
 export const WORLD_UTC_OFFSET_MINUTES = 480;
@@ -35,8 +41,8 @@ export function getWindAt(hexId: string, timeMs: number): WindSlot {
   if (!Number.isFinite(timeMs) || Math.abs(timeMs) > 8.64e15) throw new Error("Invalid time");
   let profile = profiles.get(hexId);
   if (!profile) { profile = buildCoastalProfile(hex, land); profiles.set(hexId, profile); }
-  const slotIndex = getSeaConditionSlotIndex(timeMs);
-  const startsAt = slotIndex * SEA_CONDITION_SLOT_MS, endsAt = startsAt + SEA_CONDITION_SLOT_MS;
+  const slotIndex = getWindSlotIndex(timeMs);
+  const startsAt = slotIndex * WIND_SLOT_MS, endsAt = startsAt + WIND_SLOT_MS;
   const shifted = (startsAt + endsAt) / 2 + WORLD_UTC_OFFSET_MINUTES * 60_000;
   const hour = ((shifted % 86_400_000) + 86_400_000) % 86_400_000 / 3_600_000;
   const backgroundWind = generateBackgroundWind(hexId, slotIndex);
@@ -44,10 +50,10 @@ export function getWindAt(hexId: string, timeMs: number): WindSlot {
     ...combineCoastalWind(backgroundWind, profile, hour) };
 }
 // Returns complete slots intersecting [fromMs,toMs); a non-aligned 7-day range has 85 slots.
-export function getWindTimeline(hexId: string, fromMs: number, toMs: number = fromMs + FORECAST_HORIZON_MS): WindSlot[] {
+export function getWindTimeline(hexId: string, fromMs: number, toMs: number = fromMs + WIND_TIMELINE_MAX_MS): WindSlot[] {
   requireSea(hexId);
-  if (![fromMs, toMs].every(Number.isFinite) || Math.max(Math.abs(fromMs), Math.abs(toMs)) > 8.64e15 || toMs <= fromMs || toMs - fromMs > FORECAST_HORIZON_MS) throw new Error("Invalid timeline range");
+  if (![fromMs, toMs].every(Number.isFinite) || Math.max(Math.abs(fromMs), Math.abs(toMs)) > 8.64e15 || toMs <= fromMs || toMs - fromMs > WIND_TIMELINE_MAX_MS) throw new Error("Invalid timeline range");
   const result: WindSlot[] = [];
-  for (let time = getSeaConditionSlotIndex(fromMs) * SEA_CONDITION_SLOT_MS; time < toMs; time += SEA_CONDITION_SLOT_MS) result.push(getWindAt(hexId, time));
+  for (let time = getWindSlotIndex(fromMs) * WIND_SLOT_MS; time < toMs; time += WIND_SLOT_MS) result.push(getWindAt(hexId, time));
   return result;
 }

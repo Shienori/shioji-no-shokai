@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import type {
-  AcceptedContract,
   ContractTemplate,
   ContractId,
   GameState,
@@ -8,10 +7,8 @@ import type {
   PortId,
   Ship,
   ShipId,
-  ShipStatus,
   Voyage,
   VoyageMemo,
-  VoyagePhase,
 } from "../domain/types";
 import { initialShip } from "../data/ships";
 import { ensureMiraReputation } from "../data/shippers";
@@ -23,17 +20,6 @@ import {
 } from "../data/contracts";
 import { ports, getPortById } from "../data/ports";
 import { getRouteById } from "../data/routes";
-import { getCargoById } from "../data/cargos";
-import {
-  createVoyage,
-  progressVoyage,
-  getHeavyLoadSpeedFactor,
-  calculateArrivalLateHours,
-} from "../domain/voyage";
-import {
-  advanceCoalVoyage,
-  createCoalVoyageNavigation,
-} from "../domain/coalVoyage";
 import { progressConfirmedPlanLifecycle } from "../domain/confirmedPlanLifecycle";
 import { createConfirmedPlanVoyage } from "../domain/confirmedPlanVoyage";
 import { createConfirmedPlanReview } from "../domain/confirmedPlanReview";
@@ -41,27 +27,24 @@ import type {
   ConfirmedPlanReview,
   PlanAcceptanceResult,
 } from "../domain/confirmedPlanReview";
-import { isValidShipFuel } from "../domain/coalFuel";
 import { isSelectedSpeedWithinLimits } from "../domain/voyageSpeedValidation";
 import { readCargoLotSnapshot } from "../domain/lotContract";
 import { settleContract } from "../domain/settlement";
 import { advanceOperationTime } from "../domain/time";
 import {
   calculateContractSchedule,
+  calculateTemplateOfferedReward,
   createAcceptedContract,
   createOfferedContract,
 } from "../domain/contractSchedule";
-import { calculateManualRefuel } from "../domain/fuelRefuel";
 import { evaluateContractAcceptance } from "../domain/contractAcceptance";
 import { loadGame, saveGame } from "../domain/save";
 import {
-  GAME_TIME_MULTIPLIER,
   FUEL_PRICE_GOLD_PER_TON,
   SAVE_VERSION,
   STARTING_MONEY,
 } from "../data/gameConstants";
-import { getHexById, getPortHexId } from "../data/hexMap";
-import { getRouteHexIds } from "../domain/routePath";
+import { getPortHexId } from "../data/hexMap";
 import {
   logDebug,
   logError,
@@ -83,12 +66,11 @@ interface GameStore {
   selectShip: (shipId: ShipId | null) => void;
   setActiveTab: (tab: "contracts" | "fleet" | "chart") => void;
   selectPort: (portId: PortId) => void;
-  refuelShip: (shipId: ShipId, requestedTons: number) => void;
   acceptContract: (
     offerId: string,
     shipId: string,
-    selectedSpeedKnots?: number,
-    reviewedPlan?: ConfirmedPlanReview,
+    selectedSpeedKnots: number,
+    reviewedPlan: ConfirmedPlanReview,
   ) => PlanAcceptanceResult | void;
   settleContract: () => void;
   resetGame: () => void;
@@ -266,85 +248,6 @@ function createInitialGameState(): GameState {
   };
 }
 
-function getShipStatusForVoyage(
-  phase: VoyagePhase,
-): ShipStatus {
-  if (phase === "loading") return "loading";
-  if (phase === "sailing") return "sailing";
-  return "unloading";
-}
-
-function getShipCurrentHexId(
-  contract: AcceptedContract,
-  voyage: {
-    phase: VoyagePhase;
-    currentSeaHexIndex: number;
-  },
-): string | null {
-  const route = getRouteById(contract.routeId);
-  const startHexId = getPortHexId(route.fromPortId);
-  const goalHexId = getPortHexId(route.toPortId);
-
-  if (voyage.phase === "loading") return startHexId;
-
-  if (
-    voyage.phase === "unloading" ||
-    voyage.phase === "completed"
-  ) {
-    return goalHexId;
-  }
-
-  const routeHexIds = getRouteHexIds(
-    route.fromPortId,
-    route.toPortId,
-  );
-
-  if (!routeHexIds || routeHexIds.length < 2) {
-    return startHexId;
-  }
-
-  const seaHexIds = routeHexIds.filter(
-    (hexId) => getHexById(hexId).kind === "sea",
-  );
-
-  if (seaHexIds.length === 0) return goalHexId;
-
-  return seaHexIds[
-    Math.min(
-      seaHexIds.length - 1,
-      Math.max(0, voyage.currentSeaHexIndex),
-    )
-  ];
-}
-
-function syncActiveShipPosition(state: GameState): GameState {
-  const voyage = state.activeVoyage;
-  const contract = state.acceptedContract;
-
-  if (!voyage || !contract) return state;
-
-  // 計画航海の位置は専用の進行処理が更新する。
-  if (voyage.plannedNavigation !== undefined) return state;
-
-  const currentHexId = getShipCurrentHexId(contract, voyage);
-  if (!currentHexId) return state;
-
-  let changed = false;
-  const ships = state.ships.map((ship): Ship => {
-    if (
-      ship.activeContractId !== voyage.contractId ||
-      ship.currentHexId === currentHexId
-    ) {
-      return ship;
-    }
-
-    changed = true;
-    return { ...ship, currentHexId };
-  });
-
-  return changed ? { ...state, ships } : state;
-}
-
 function findLatestMemoIndex(
   memos: VoyageMemo[],
   matches: (memo: VoyageMemo) => boolean,
@@ -470,253 +373,12 @@ function progressVoyageIfActive(
   state: GameState,
   currentRealTime: number,
 ): GameState {
-  // 計画航海の進行・実費確定・返金は専用処理へ渡す。
-  if (state.activeVoyage?.plannedNavigation !== undefined) {
-    return progressConfirmedPlanLifecycle(
-      preserveActiveMemoCargo(state),
-      currentRealTime,
-    );
-  }
-
-  if (!state.activeVoyage || !state.acceptedContract) {
-    return state;
-  }
-
-  state = preserveActiveMemoCargo(state);
-  const contract = state.acceptedContract!;
-  let voyage = state.activeVoyage!;
-
-  if (voyage.fuelNavigation === undefined) {
-    voyage = progressVoyage(
-      voyage,
-      contract,
-      state.operationTime,
-      currentRealTime,
-    );
-
-    const ships = state.ships.map((ship) =>
-      ship.activeContractId === voyage.contractId
-        ? {
-            ...ship,
-            status: getShipStatusForVoyage(voyage.phase),
-          }
-        : ship,
-    );
-
-    return { ...state, activeVoyage: voyage, ships };
-  }
-
-  let ship = state.ships.find(
-    (item) => item.id === voyage.shipId,
+  // 航海は確定計画航海のみ。進行・実費確定・返金は専用処理へ渡す。
+  if (state.activeVoyage?.plannedNavigation === undefined) return state;
+  return progressConfirmedPlanLifecycle(
+    preserveActiveMemoCargo(state),
+    currentRealTime,
   );
-
-  if (
-    !ship ||
-    ship.activeContractId !== contract.id ||
-    voyage.contractId !== contract.id
-  ) {
-    throw new Error("Invalid coal voyage references");
-  }
-
-  const memoShipId = ship.id;
-  const memoIndex = findLatestMemoIndex(
-    state.voyageMemos,
-    (memo) =>
-      memo.contractId === contract.id &&
-      memo.shipId === memoShipId &&
-      memo.settlement === null &&
-      !memo.fuelDepletionReturn,
-  );
-
-  if (memoIndex < 0) {
-    throw new Error("Missing active coal voyage memo");
-  }
-
-  if (
-    voyage.phase === "loading" &&
-    state.operationTime >= voyage.loadingCompletedAt &&
-    currentRealTime >= voyage.departedRealTime
-  ) {
-    voyage = {
-      ...voyage,
-      phase: "sailing",
-      departedAt: voyage.loadingCompletedAt,
-    };
-  }
-
-  if (voyage.phase === "sailing") {
-    const advanced = advanceCoalVoyage(
-      voyage,
-      ship,
-      currentRealTime,
-    );
-
-    voyage = advanced.voyage;
-    ship = advanced.ship;
-
-    if (advanced.navigation?.status === "fuelDepleted") {
-      const fuel = ship.fuel;
-      const navigation = voyage.fuelNavigation!;
-
-      if (!isValidShipFuel(fuel)) {
-        throw new Error("Invalid depleted fuel balance");
-      }
-
-      const route = getRouteById(contract.routeId);
-      const stoppedLeg =
-        navigation.routeLegs[voyage.currentSeaHexIndex];
-
-      if (!stoppedLeg) {
-        throw new Error("Invalid depletion position");
-      }
-
-      const returnedShip: Ship = {
-        ...ship,
-        status: "docked",
-        activeContractId: null,
-        currentPortId: route.fromPortId,
-        currentHexId: getPortHexId(route.fromPortId),
-        fuel: {
-          ...fuel,
-          remainingTons: fuel.capacityTons,
-        },
-      };
-
-      // 非計画航海にはこのストアから前払金を作成しない。
-      // 既存データにpendingがある場合は未使用残額だけ戻す。
-      const prepayment = voyage.fuelPrepayment;
-      let refundGold = 0;
-
-      if (prepayment?.status === "pending") {
-        const {
-          prepaidGold,
-          consumedGold,
-          refundedGold,
-        } = prepayment;
-
-        if (
-          !Number.isSafeInteger(prepaidGold) ||
-          !Number.isSafeInteger(consumedGold) ||
-          !Number.isSafeInteger(refundedGold) ||
-          prepaidGold < 0 ||
-          consumedGold < 0 ||
-          refundedGold < 0 ||
-          consumedGold + refundedGold > prepaidGold
-        ) {
-          throw new Error("Invalid legacy fuel prepayment");
-        }
-
-        refundGold =
-          prepaidGold - consumedGold - refundedGold;
-      }
-
-      const fuelDepletionReturn = {
-        reason: "fuel_depleted" as const,
-        occurredAtRealTime:
-          advanced.navigation.state.processedRealTime,
-        stoppedHexId: stoppedLeg.hexId,
-        distanceIntoHexNm: voyage.distanceIntoHexNm,
-        returnedToPortId: route.fromPortId,
-        fuelConsumedTons: navigation.fuelConsumedTons,
-        fuelRefilledTons:
-          fuel.capacityTons - fuel.remainingTons,
-      };
-
-      return {
-        ...state,
-        money: state.money + refundGold,
-        activeVoyage: null,
-        acceptedContract: null,
-        ships: state.ships.map((item) =>
-          item.id === returnedShip.id ? returnedShip : item,
-        ),
-        voyageMemos: state.voyageMemos.map((memo, index) =>
-          index === memoIndex
-            ? {
-                ...memo,
-                fuelConsumedTons: navigation.fuelConsumedTons,
-                fuelDepletionReturn,
-              }
-            : memo,
-        ),
-      };
-    }
-
-    if (advanced.navigation?.status === "arrived") {
-      const arrivalRealTime =
-        advanced.navigation.arrivalRealTime;
-
-      if (
-        arrivalRealTime === undefined ||
-        arrivalRealTime === null ||
-        !Number.isFinite(arrivalRealTime)
-      ) {
-        throw new Error("Missing coal voyage arrival time");
-      }
-
-      const arrivedAt =
-        voyage.departedAt +
-        (arrivalRealTime - voyage.departedRealTime) *
-          GAME_TIME_MULTIPLIER;
-      const arrivalLateHours = calculateArrivalLateHours(
-        arrivedAt,
-        voyage.arrivalDeadlineAt,
-      );
-
-      const fuelNavigation = voyage.fuelNavigation!;
-
-      voyage = {
-        ...voyage,
-        phase: "unloading",
-        arrivedAt,
-        estimatedArrivalAt: arrivedAt,
-        arrivalLateHours,
-        isOnTime: arrivalLateHours <= 0,
-        unloadingStartedAt: arrivedAt,
-        fuelNavigation: {
-          ...fuelNavigation,
-          fuelCostGold: Math.ceil(
-            fuelNavigation.fuelConsumedTons *
-              FUEL_PRICE_GOLD_PER_TON,
-          ),
-        },
-      };
-    }
-  }
-
-  if (
-    voyage.phase === "unloading" ||
-    voyage.phase === "completed"
-  ) {
-    voyage = progressVoyage(
-      voyage,
-      contract,
-      state.operationTime,
-      currentRealTime,
-    );
-  }
-
-  const updatedShip: Ship = {
-    ...ship,
-    status: getShipStatusForVoyage(voyage.phase),
-  };
-
-  return {
-    ...state,
-    activeVoyage: voyage,
-    ships: state.ships.map((item) =>
-      item.id === updatedShip.id ? updatedShip : item,
-    ),
-    voyageMemos: state.voyageMemos.map((memo, index) =>
-      index === memoIndex
-        ? {
-            ...memo,
-            fuelConsumedTons:
-              voyage.fuelNavigation!.fuelConsumedTons,
-          }
-        : memo,
-    ),
-  };
 }
 
 function refreshContractsIfDue(
@@ -799,16 +461,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         lastRealTimeSyncedAt: currentRealTime,
       };
 
-      if (
-        next.activeVoyage &&
-        (
-          next.acceptedContract ||
-          next.activeVoyage.plannedNavigation !== undefined
-        )
-      ) {
-        next = progressVoyageIfActive(next, currentRealTime);
-        next = syncActiveShipPosition(next);
-      }
+      next = progressVoyageIfActive(next, currentRealTime);
 
       next = refreshContractsIfDue(next, currentRealTime);
 
@@ -856,65 +509,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
       },
     }),
 
-  refuelShip: (shipId, requestedTons) => {
-    const current = get().gameState;
-    const ship = current.ships.find(
-      (item) => item.id === shipId,
-    );
-
-    if (!ship) {
-      logWarn("refuelShip", "対象の船が見つかりません", {
-        shipId,
-      });
-      return;
-    }
-
-    logInfo("refuelShip", "補油を開始", {
-      shipId,
-      requestedTons,
-    });
-
-    try {
-      const result = calculateManualRefuel(
-        ship,
-        requestedTons,
-      );
-
-      if (result.cost > current.money) {
-        logWarn("refuelShip", "資金不足で補油できません", {
-          cost: result.cost,
-          money: current.money,
-        });
-        return;
-      }
-
-      const next: GameState = {
-        ...current,
-        money: current.money - result.cost,
-        ships: current.ships.map((item) =>
-          item.id === shipId ? result.ship : item,
-        ),
-      };
-
-      persist(next, "refuelShip");
-      set({ gameState: next });
-
-      logInfo("refuelShip", "補油成功", {
-        shipId,
-        cost: result.cost,
-      });
-    } catch (error) {
-      logError(
-        "refuelShip",
-        "補油エラー",
-        error,
-        {
-          requestedTons,
-          ...diagnosticState(current),
-        },
-      );
-    }
-  },
   acceptContract: (
     offerId,
     shipId,
@@ -928,7 +522,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
       offerId,
       shipId,
       selectedSpeedKnots,
-      hasReview: reviewedPlan !== undefined,
     });
 
     try {
@@ -1007,20 +600,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
         return;
       }
 
-      const speed =
-        selectedSpeedKnots === undefined
-          ? ship.standardSpeedKnots ?? ship.cruisingSpeedKnots
-          : selectedSpeedKnots;
+      const speed = selectedSpeedKnots;
 
       if (
         !Number.isSafeInteger(ship.cruisingSpeedKnots) ||
         ship.cruisingSpeedKnots <= 0 ||
         !Number.isSafeInteger(ship.maxSpeedKnots) ||
-        !isSelectedSpeedWithinLimits(ship, speed) ||
-        (
-          ship.kind !== "powered" &&
-          speed !== ship.cruisingSpeedKnots
-        )
+        !isSelectedSpeedWithinLimits(ship, speed)
       ) {
         logWarn(
           "acceptContract",
@@ -1065,76 +651,71 @@ export const useGameStore = create<GameStore>((set, get) => ({
           ).deadlineAt
         : offeredContract!.deadlineAt;
 
-      if (reviewedPlan !== undefined) {
-        if (
-          !reviewedPlan ||
-          SAVE_VERSION !== 9 ||
-          ship.kind !== "powered" ||
-          reviewedPlan.offerId !== offerId ||
-          reviewedPlan.templateId !== template.id ||
-          reviewedPlan.shipId !== shipId ||
-          reviewedPlan.selectedSpeedKnots !== speed ||
-          !Number.isSafeInteger(reviewedPlan.baseRealTime) ||
-          reviewedPlan.baseRealTime > currentRealTime
-        ) {
-          logWarn(
-            "acceptContract",
-            "計画の検証に失敗しました",
-            {
-              offerId,
-              shipId,
-              speed,
-            },
-          );
-          return;
-        }
-
-        logDebug(
-          "createConfirmedPlanReview",
-          "計画を再検証",
+      if (
+        !reviewedPlan ||
+        SAVE_VERSION !== 9 ||
+        ship.kind !== "powered" ||
+        reviewedPlan.offerId !== offerId ||
+        reviewedPlan.templateId !== template.id ||
+        reviewedPlan.shipId !== shipId ||
+        reviewedPlan.selectedSpeedKnots !== speed ||
+        !Number.isSafeInteger(reviewedPlan.baseRealTime) ||
+        reviewedPlan.baseRealTime > currentRealTime
+      ) {
+        logWarn(
+          "acceptContract",
+          "計画の検証に失敗しました",
+          {
+            offerId,
+            shipId,
+            speed,
+          },
         );
-
-        const fresh = createConfirmedPlanReview(
-          offerId,
-          template,
-          ship,
-          reviewedPlan.route,
-          speed,
-          currentRealTime,
-          deadlineAt,
-        );
-
-        if (
-          fresh.signature !== reviewedPlan.signature ||
-          (
-            !isTutorial &&
-            reviewedPlan.deadlineAt !== deadlineAt
-          )
-        ) {
-          logWarn(
-            "acceptContract",
-            "計画の再確認が必要です",
-            {
-              offerId,
-              shipId,
-            },
-          );
-
-          return {
-            kind: "reviewRequired",
-            review: fresh,
-          };
-        }
+        return;
       }
 
-      const cargo = getCargoById(template.cargoId);
-      const acceptedContract = createAcceptedContract(
+      logDebug(
+        "createConfirmedPlanReview",
+        "計画を再検証",
+      );
+
+      const fresh = createConfirmedPlanReview(
+        offerId,
         template,
-        route,
-        cargo,
+        ship,
+        reviewedPlan.route,
+        speed,
         currentRealTime,
         deadlineAt,
-        offeredContract?.offeredReward,
+      );
+
+      if (
+        fresh.signature !== reviewedPlan.signature ||
+        (
+          !isTutorial &&
+          reviewedPlan.deadlineAt !== deadlineAt
+        )
+      ) {
+        logWarn(
+          "acceptContract",
+          "計画の再確認が必要です",
+          {
+            offerId,
+            shipId,
+          },
+        );
+
+        return {
+          kind: "reviewRequired",
+          review: fresh,
+        };
+      }
+
+      const acceptedContract = createAcceptedContract(
+        template,
+        currentRealTime,
+        deadlineAt,
+        offeredContract?.offeredReward ?? calculateTemplateOfferedReward(template),
       );
 
       const cargoSnapshot =
@@ -1153,49 +734,20 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }
 
       // 出発港での補給は港の補給操作（有料）で行う。受注時に無料補給はしない。
-      const plannedShip = ship;
-      const voyageShip: Ship = {
-        ...plannedShip,
-        cruisingSpeedKnots: speed,
-      };
+      logDebug(
+        "createConfirmedPlanVoyage",
+        "計画航海作成",
+      );
 
-      let voyage: Voyage;
+      let voyage: Voyage = createConfirmedPlanVoyage({
+        contract: acceptedContract,
+        ship,
+        route: reviewedPlan.route,
+        selectedSpeedKnots: speed,
+        operationTime: current.operationTime,
+      });
 
-      if (reviewedPlan !== undefined) {
-        logDebug(
-          "createConfirmedPlanVoyage",
-          "計画航海作成",
-        );
-
-        voyage = createConfirmedPlanVoyage({
-          contract: acceptedContract,
-          ship: plannedShip,
-          route: reviewedPlan.route,
-          selectedSpeedKnots: speed,
-          operationTime: current.operationTime,
-        });
-      } else {
-        voyage = createVoyage(
-          acceptedContract,
-          voyageShip,
-          current.operationTime,
-          currentRealTime,
-        );
-
-        if (ship.kind === "powered") {
-          voyage.fuelNavigation = createCoalVoyageNavigation(
-            ship,
-            route,
-            getHeavyLoadSpeedFactor(acceptedContract, ship),
-            speed,
-          );
-        }
-      }
-
-      const fuelPrepaidGold =
-        ship.kind === "powered"
-          ? calculatePlannedFuelPrepayment(voyage)
-          : 0;
+      const fuelPrepaidGold = calculatePlannedFuelPrepayment(voyage);
 
       if (
         !Number.isFinite(current.money) ||
@@ -1226,7 +778,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }
 
       const updatedShip: Ship = {
-        ...plannedShip,
+        ...ship,
         status: "loading",
         currentHexId: getPortHexId(route.fromPortId),
         activeContractId: acceptedContract.id,

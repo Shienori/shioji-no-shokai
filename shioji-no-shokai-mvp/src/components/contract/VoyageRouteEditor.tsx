@@ -4,7 +4,7 @@ import { hexMap } from "../../data/hexMap";
 import { worldMap } from "../../data/worldMap";
 import { getPortById } from "../../data/ports";
 import { buildVoyagePlanRoute } from "../../domain/voyagePlanRoute";
-import { suggestAutoRefuelPlan, suggestAutoRoute } from "../../domain/autoRefuelPlan";
+import { suggestAutoRoute } from "../../domain/autoRefuelPlan";
 import type { ConfirmedVoyageRoute, VoyagePlanRouteDraft } from "../../domain/voyagePlanTypes";
 import type { Ship } from "../../domain/types";
 import { getMapCenter, getMapViewBox, MAP_HEX_SIZE } from "../map/mapGeometry";

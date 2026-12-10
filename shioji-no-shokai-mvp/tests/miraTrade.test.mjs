@@ -13,29 +13,29 @@ try {
   server = await createServer({ root: fileURLToPath(new URL("../", import.meta.url)), server: { middlewareMode: true }, appType: "custom" });
   const load = path => server.ssrLoadModule(path);
   const { miraSaltGuild, findShipperById, ensureMiraReputation } = await load("/src/data/shippers.ts");
-  const { getCargoById } = await load("/src/data/cargos.ts");
+  const { getCargoLotById } = await load("/src/data/cargoLots.ts");
+  const { createCargoLotSnapshot } = await load("/src/domain/cargoLotUnits.ts");
+  const { cargoFitsLotShip } = await load("/src/domain/lotContract.ts");
+  const { loadPlannedAcceptance } = await import("./helpers/plannedAcceptance.mjs");
+  const { acceptWithPlan } = await loadPlannedAcceptance(server);
   const { contractTemplates, getContractTemplateById, getContractDifficulty } = await load("/src/data/contracts.ts");
   const { getRouteById } = await load("/src/data/routes.ts");
   const { initialShip } = await load("/src/data/ships.ts");
-  const { calculateCargoValue, calculateVoyageDistanceAllowance } = await load("/src/domain/reward.ts");
   const { useGameStore: store } = await load("/src/state/gameStore.ts");
   assert.equal(miraSaltGuild.name, "ミラ塩商組合");
   assert.equal(miraSaltGuild.homePortId, "port_mira");
   assert.equal(findShipperById(miraSaltGuild.id), miraSaltGuild);
   assert.equal(findShipperById("unknown"), undefined);
-  for (const id of [...miraSaltGuild.primaryCargoIds, ...miraSaltGuild.secondaryCargoIds]) assert.equal(getCargoById(id).id, id);
-  const salt = getCargoById("cargo_salt"), spices = getCargoById("cargo_spices");
-  assert.deepEqual([salt.unitPrice, salt.unitVolume, salt.weightPerUnit], [3, 1, 2]);
-  assert.deepEqual([spices.unitPrice, spices.unitVolume, spices.weightPerUnit], [12, 1, 1]);
+  for (const id of [...miraSaltGuild.primaryCargoIds, ...miraSaltGuild.secondaryCargoIds]) assert.equal(getCargoLotById(id).id, id);
+  const salt = getCargoLotById("cargo_salt"), spices = getCargoLotById("cargo_spices");
+  assert.deepEqual([salt.unitPrice, salt.volumeM3PerLot, salt.weightTonsPerLot], [3, 0.8, 0.5]);
+  assert.deepEqual([spices.unitPrice, spices.volumeM3PerLot, spices.weightTonsPerLot], [12, 1, 0.2]);
   const outbound = contractTemplates.filter(t => getRouteById(t.routeId).fromPortId === "port_mira");
   const inbound = contractTemplates.filter(t => getRouteById(t.routeId).toPortId === "port_mira");
   assert.equal(outbound.length, 5);
   assert.equal(inbound.length, 3);
   for (const t of [...outbound, ...inbound]) {
-    const cargo = getCargoById(t.cargoId), route = getRouteById(t.routeId);
-    assert.ok(cargo.unitVolume * t.quantity <= initialShip.maxCargoVolume);
-    assert.ok(cargo.weightPerUnit * t.quantity <= initialShip.maxCargoWeight);
-    assert.equal(t.offeredReward, calculateCargoValue(cargo.unitPrice, t.quantity) + calculateVoyageDistanceAllowance(route.distance));
+    assert.ok(cargoFitsLotShip(createCargoLotSnapshot(getCargoLotById(t.cargoId), t.quantity), initialShip), t.id);
   }
   for (const t of outbound) assert.equal(t.shipperId, miraSaltGuild.id);
   assert.deepEqual(ensureMiraReputation([]), [{ shipperId: miraSaltGuild.id, value: 0 }]);
@@ -49,7 +49,7 @@ try {
   assert.ok(offers.filter(o => getContractDifficulty(getContractTemplateById(o.templateId)) === "normal").length >= 2);
   store.setState({ gameState: { ...state, selectedPortId: "port_mira", ships: state.ships.map(s => ({ ...s, currentPortId: "port_mira", currentHexId: "hex_port_mira" })) }});
   const offer = offers[0], retained = offers.slice(1);
-  store.getState().acceptContract(offer.id, state.ships[0].id);
+  assert.equal(acceptWithPlan(store, offer.id)?.kind, "accepted");
   const accepted = store.getState().gameState;
   assert.equal(accepted.acceptedContract?.shipperId, miraSaltGuild.id);
   assert.equal(accepted.acceptedContract?.deadlineAt, offer.deadlineAt);
@@ -58,7 +58,7 @@ try {
   assert.equal(accepted.portOffers.port_mira.length, 3);
   for (const item of retained) assert.deepEqual(accepted.portOffers.port_mira.find(o => o.id === item.id), item);
   assert.equal(accepted.voyageMemos.at(-1)?.contractId, accepted.acceptedContract.id);
-  console.log(JSON.stringify({ result: "success", verified: ["shipper", "cargo", "8 templates", "capacity", "rewards", "reputation initialization", "offer generation", "acceptance", "deadline retention", "replenishment", "memo reference"] }));
+  console.log(JSON.stringify({ result: "success", verified: ["shipper", "cargo", "8 templates", "capacity", "reputation initialization", "offer generation", "acceptance", "deadline retention", "replenishment", "memo reference"] }));
 } finally {
   if (server) await server.close();
   if (previousStorage) Object.defineProperty(globalThis, "localStorage", previousStorage);

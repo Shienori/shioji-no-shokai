@@ -16,7 +16,10 @@ try {
   const {ports}=await load('data/ports');
   const {getPortHexId}=await load('data/hexMap');
   const {buildRouteWindLegs}=await load('domain/routeWind');
-  const {createConfirmedPlanVoyage}=await load('domain/confirmedPlanVoyage');
+  const {advanceWindNavigation}=await load('domain/windNavigation');
+  const {GAME_TIME_MULTIPLIER}=await load('data/gameConstants');
+  const {loadPlannedAcceptance}=await import('./helpers/plannedAcceptance.mjs');
+  const {acceptWithPlan}=await loadPlannedAcceptance(server);
   const {buildVoyagePlanRoute}=await load('domain/voyagePlanRoute');
   const {loadGame}=await load('domain/save');
   const {SAVE_KEY}=await load('data/gameConstants');
@@ -26,17 +29,15 @@ try {
   const built=buildVoyagePlanRoute({departurePortId:endpoints.fromPortId,destinationPortId:endpoints.toPortId},
     {stops:[{portId:stop.id,refuelTargetPercent:100}],legs:[{waypointHexIds:[]},{waypointHexIds:[]}]});
   assert.equal(built.ok,true);
-  // Inject only in the test: production acceptance remains on the old path until the new save is ready.
+  // 通常UIと同じく、途中寄港（補油目標100%）付きの確定計画で受注する。
   function begin(remaining=100) {
     now=start;storage.clear();failSave=false;
-    const initial=structuredClone(seed);initial.ships[0].fuel.capacityTons=100;initial.ships[0].fuel.remainingTons=remaining;
-    const docked=structuredClone(initial.ships[0]);store.setState({gameState:initial});
-    store.getState().acceptContract(template.id,docked.id);
-    const accepted=store.getState().gameState;assert.ok(accepted.acceptedContract);
-    const voyage=createConfirmedPlanVoyage({contract:accepted.acceptedContract,ship:docked,route:built.route,
-      selectedSpeedKnots:docked.cruisingSpeedKnots,operationTime:initial.operationTime});
-    const state={...accepted,activeVoyage:voyage,voyageMemos:accepted.voyageMemos.map(memo=>({...memo,plannedEtaRealTime:voyage.forecastEtaRealTime}))};
-    store.setState({gameState:state});return state;
+    const initial=structuredClone(seed);initial.ships[0].fuel.capacityTons=100;initial.ships[0].fuel.remainingTons=remaining;initial.money=20000;
+    store.setState({gameState:initial});
+    const result=acceptWithPlan(store,template.id,{now,stops:[{portId:stop.id,refuelTargetPercent:100}]});
+    assert.equal(result?.kind,'accepted');
+    const state=store.getState().gameState;assert.ok(state.activeVoyage.plannedNavigation);assert.deepEqual(state.activeVoyage.plannedNavigation.route,built.route);
+    return state;
   }
   const tick=time=>{now=time;store.getState().tick();return store.getState().gameState;};
   let initial=begin(),departure=initial.activeVoyage.departedRealTime;
@@ -74,14 +75,29 @@ try {
   failSave=true;now=initial.activeVoyage.departedRealTime+1000;
   assert.throws(()=>store.getState().tick(),/Simulated save failure/);
   assert.equal(store.getState().gameState,original);assert.equal(storage.get(SAVE_KEY),raw);failSave=false;
-  for(const change of [{plannedNavigation:null},{fuelNavigation:{}},{plannedNavigation:{...initial.activeVoyage.plannedNavigation,windModelVersion:'unsupported'}}]) {
+  for(const change of [{plannedNavigation:null},{plannedNavigation:{...initial.activeVoyage.plannedNavigation,windModelVersion:'unsupported'}}]) {
     const broken={...initial,activeVoyage:{...initial.activeVoyage,...change}};store.setState({gameState:broken});
     const previous=storage.get(SAVE_KEY);assert.throws(()=>store.getState().tick());
     assert.equal(store.getState().gameState,broken);assert.equal(storage.get(SAVE_KEY),previous);
   }
   const orphan={...initial,acceptedContract:null};store.setState({gameState:orphan});assert.throws(()=>store.getState().tick());
   assert.equal(store.getState().gameState,orphan);
-  console.log('Confirmed plan store tick, settlement and save-failure assertions passed; UI acceptance remains disabled');
+  // 燃料0・不正な残量では受注できず、保存もしない（自動補給もしない）
+  for(const remaining of [0,-1,NaN]){
+    now=start;storage.clear();const bad=structuredClone(seed);bad.ships[0].fuel.remainingTons=remaining;bad.money=20000;store.setState({gameState:bad});
+    let result;try{result=acceptWithPlan(store,template.id,{now});}catch{result=undefined;}
+    assert.notEqual(result?.kind,'accepted');assert.equal(store.getState().gameState.activeVoyage,null);assert.equal(storage.size,0);
+  }
+  // 最終区間の到着と燃料切れが同時なら、到着として扱う
+  const tie=advanceWindNavigation({
+    legs:[{...buildRouteWindLegs(built.route.sections[0].hexIds)[0],distanceNm:6}],
+    state:{processedRealTime:start,legIndex:0,distanceIntoLegNm:0,fuelRemaining:0.2,totalFuelUsed:0},
+    selectedSpeedKnots:6,loadSpeedFactor:1,referenceFuelPerVoyageHour:0.2,referenceSpeedKnots:6,
+    untilRealTime:start+3600000/GAME_TIME_MULTIPLIER,
+    readWind:()=>({wind:{speedMps:0,fromDeg:null},startsAt:start,endsAt:start+86400000}),
+  });
+  assert.equal(tie.status,'arrived');assert.ok(tie.state.fuelRemaining<1e-10);
+  console.log('Confirmed plan store tick, settlement and save-failure assertions passed');
 } finally {
   if(server)await server.close();Date.now=originalNow;
   if(previousStorage)Object.defineProperty(globalThis,'localStorage',previousStorage);else delete globalThis.localStorage;

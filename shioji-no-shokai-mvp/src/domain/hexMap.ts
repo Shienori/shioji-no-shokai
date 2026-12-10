@@ -2,8 +2,6 @@ export type AxialHex = { q: number; r: number };
 
 export type HexKind = "sea" | "port";
 
-export type SeaCondition = "calm" | "followingWind" | "headwind";
-
 export interface MapHex {
   id: string;
   q: number;
@@ -14,14 +12,6 @@ export interface MapHex {
 }
 
 export const HEX_DISTANCE_NM = 15;
-
-export const BASE_SHIP_SPEED_KNOTS = 6;
-
-export const seaConditionSpeedMultiplier: Record<SeaCondition, number> = {
-  calm: 0.6,
-  followingWind: 1.3,
-  headwind: 0.8
-};
 
 export function getHexKey(hex: AxialHex): string {
   return `${hex.q},${hex.r}`;

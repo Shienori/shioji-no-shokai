@@ -1,7 +1,6 @@
 import type { Wind } from "./coastalWind";
 import { assertValidWind, isWindForecastHit } from "./windForecastAccuracy";
-import { getWindAt, WIND_MODEL_VERSION, WORLD_UTC_OFFSET_MINUTES } from "./windTimeline";
-import { SEA_CONDITION_SLOT_MS } from "./seaCondition";
+import { getWindAt, WIND_MODEL_VERSION, WIND_SLOT_MS, WORLD_UTC_OFFSET_MINUTES } from "./windTimeline";
 
 export const WIND_FORECAST_MODEL_VERSION = "wind-forecast-v1";
 export const WIND_FORECAST_ACCURACY = 0.8;
@@ -82,7 +81,7 @@ export function getWindForecastTimeline(hexId: string, issuedAt: number, fromMs 
   assertIssue(issuedAt); assertTime(fromMs); assertTime(toMs);
   if (fromMs < issuedAt || toMs > issuedAt + WIND_FORECAST_HORIZON_MS || toMs <= fromMs) throw new Error("Invalid forecast range");
   const result: WindForecastSlot[] = [];
-  for (let time = Math.floor(fromMs / SEA_CONDITION_SLOT_MS) * SEA_CONDITION_SLOT_MS; time < toMs; time += SEA_CONDITION_SLOT_MS) {
+  for (let time = Math.floor(fromMs / WIND_SLOT_MS) * WIND_SLOT_MS; time < toMs; time += WIND_SLOT_MS) {
     result.push(getWindForecastAt(hexId, time, issuedAt));
   }
   return result;

@@ -6,8 +6,6 @@ export const initialShip: Ship = {
   name: "潮鳴号",
   kind: "powered",
   role: "general_cargo",
-  maxCargoVolume: 10,
-  maxCargoWeight: 20,
   economicalSpeedKnots: 5,
   standardSpeedKnots: 6,
   cruisingSpeedKnots: 6,

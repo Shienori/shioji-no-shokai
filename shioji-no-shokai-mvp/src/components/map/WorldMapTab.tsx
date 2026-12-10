@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { AcceptedContract, Ship, Voyage } from "../../domain/types";
 import { useGameStore } from "../../state/gameStore";
 import { MapViewport } from "./MapViewport";
-import { ForecastMap } from "./ForecastMap";
 import { PlannedVoyageForecastMap } from "./PlannedVoyageForecastMap";
 import "../../styles/worldMap.css";
 
@@ -22,6 +21,6 @@ export function WorldMapTab({ ships, voyage, contract }: WorldMapTabProps) {
     </div>
     {mode === "current" ? <MapViewport /> : voyage?.plannedNavigation !== undefined
       ? <PlannedVoyageForecastMap key={voyage.id} ships={ships} voyage={voyage} contract={contract} currentRealTime={currentRealTime} />
-      : <ForecastMap key={voyage?.id ?? "no-voyage"} ships={ships} voyage={voyage} contract={contract} currentRealTime={currentRealTime} />}
+      : <p role="status">受注後、確定した航路の計画船位と予報を表示します。</p>}
   </section>;
 }

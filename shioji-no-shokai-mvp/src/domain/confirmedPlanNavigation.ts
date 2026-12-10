@@ -19,7 +19,7 @@ const readActualModelWind: WindNavigationInput["readWind"] = (hexId, time) => {
   return { wind: slot.wind, startsAt: slot.startsAt, endsAt: slot.endsAt };
 };
 /** Pure sailing adapter. Caller handles loading, arrival, depletion return and atomic saving.
- * Never send a planned voyage through legacy sailing. Section-local progress lives in checkpoint.
+ * Section-local progress lives in checkpoint.
  */
 export function advanceConfirmedPlanNavigation(
   voyage: Voyage, ship: Ship, currentRealTime: number,
@@ -27,7 +27,7 @@ export function advanceConfirmedPlanNavigation(
 ): ConfirmedPlanNavigationResult {
   const plan = voyage.plannedNavigation;
   if (plan === undefined) return { ship, voyage, navigation: null };
-  if (plan === null || voyage.fuelNavigation !== undefined || plan.modelVersion !== "planned-voyage-v1" ||
+  if (plan === null || plan.modelVersion !== "planned-voyage-v1" ||
       plan.shipPerformanceModelVersion !== SHIP_PERFORMANCE_MODEL_VERSION || plan.windModelVersion !== WIND_MODEL_VERSION) {
     throw new Error("Invalid or conflicting planned navigation model");
   }

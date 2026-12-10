@@ -19,6 +19,8 @@ try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
   const { useGameStore: store } = await server.ssrLoadModule('/src/state/gameStore.ts');
   const { tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
+  const { loadPlannedAcceptance } = await import('./helpers/plannedAcceptance.mjs');
+  const { acceptWithPlan } = await loadPlannedAcceptance(server);
   const seed = structuredClone(store.getState().gameState);
 
   function begin() {
@@ -28,7 +30,7 @@ try {
     state.ships[0].fuel.capacityTons = 100;
     state.ships[0].fuel.remainingTons = 100;
     store.setState({ gameState: state });
-    store.getState().acceptContract(tutorialWheatContract.id, state.ships[0].id, 6);
+    assert.equal(acceptWithPlan(store, tutorialWheatContract.id, { now, speed: 6 })?.kind, 'accepted');
     const accepted = store.getState().gameState;
     assert.ok(accepted.activeVoyage);
     assert.ok(accepted.acceptedContract);
@@ -45,20 +47,23 @@ try {
   let state = begin();
   let base = state.voyageMemos[0];
   const cargo = structuredClone(state.acceptedContract.cargoLotSnapshot);
+  // 進行中の航海メモは「契約・船・受注時刻が一致し、未精算・燃料切れなし」の1件だけ
   state.voyageMemos = [
-    copyMemo(base, 1),
+    copyMemo(base, 1, { acceptedAt: base.acceptedAt - 1 }),
     copyMemo(base, 2),
-    copyMemo(base, 3, { acceptedAt: base.acceptedAt - 1 }),
-    copyMemo(base, 4, { shipId: 'other_ship' }),
+    copyMemo(base, 3, { shipId: 'other_ship' }),
   ];
   store.setState({ gameState: state });
+  now = state.activeVoyage.departedRealTime + 1000;
   store.getState().tick();
   state = store.getState().gameState;
   assert.deepEqual(state.voyageMemos[1].cargoLotSnapshot, cargo);
-  for (const index of [0, 2, 3]) assert.equal(Object.hasOwn(state.voyageMemos[index], 'cargoLotSnapshot'), false);
-  assert.equal(state.voyageMemos[2].fuelConsumedTons, 0);
-  for (const index of [0, 1, 3]) assert.equal(Object.hasOwn(state.voyageMemos[index], 'fuelConsumedTons'), false);
-  console.log('PASS latest cargo match requires accepted time; fuel match deliberately retains its different predicate');
+  assert.ok(state.voyageMemos[1].fuelConsumedTons > 0);
+  for (const index of [0, 2]) {
+    assert.equal(Object.hasOwn(state.voyageMemos[index], 'cargoLotSnapshot'), false);
+    assert.equal(Object.hasOwn(state.voyageMemos[index], 'fuelConsumedTons'), false);
+  }
+  console.log('PASS active memo match requires contract, ship and accepted time for cargo and fuel');
 
   state = begin();
   now += 2 * 86400000;
@@ -92,7 +97,7 @@ try {
   const before = structuredClone(state);
   const savedBefore = new Map(storage);
   writes = 0;
-  assert.throws(() => store.getState().tick(), /Missing active coal voyage memo/);
+  assert.throws(() => store.getState().tick());
   assert.equal(store.getState().gameState, state);
   assert.deepEqual(store.getState().gameState, before);
   assert.deepEqual(storage, savedBefore);

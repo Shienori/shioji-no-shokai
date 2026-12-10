@@ -7,11 +7,6 @@ export function advanceOperationTime(lastOperationTime: number, lastRealTime: nu
   return lastOperationTime + realElapsed * GAME_TIME_MULTIPLIER;
 }
 
-export function floorTo30Minutes(realTimeMs: number): number {
-  const intervalMs = 30 * 60 * 1000;
-  return Math.floor(realTimeMs / intervalMs) * intervalMs;
-}
-
 export function ceilTo30Minutes(realTimeMs: number): number {
   const intervalMs = 30 * 60 * 1000;
   return Math.ceil(realTimeMs / intervalMs) * intervalMs;

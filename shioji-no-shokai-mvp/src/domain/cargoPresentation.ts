@@ -1,7 +1,6 @@
 import type { Ship } from "./types";
 import type { CargoRequest } from "./lotContract";
-import { getCargoForContract, getLotShipCapacity, isLegacyCargoContract, readCargoLotSnapshot } from "./lotContract";
-import { getCargoLotById } from "../data/cargoLots";
+import { getContractCargoLot, getLotShipCapacity } from "./lotContract";
 
 export function formatCargoMeasure(value: number, unit: "t" | "m³"): string {
   if (!Number.isFinite(value) || value < 0) return "—";
@@ -9,23 +8,21 @@ export function formatCargoMeasure(value: number, unit: "t" | "m³"): string {
   return `${value.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${unit}`;
 }
 
-/** Read-only presentation; old abstract quantities are never relabeled as physical units. */
+/** Read-only presentation of a contract's cargo lots. */
 export function getCargoPresentation(contract: CargoRequest) {
   try {
-    const cargo = getCargoForContract(contract);
-    const legacy = isLegacyCargoContract(contract);
     const quantity = contract.quantity;
     if (!Number.isSafeInteger(quantity) || quantity <= 0) return null;
-    const snapshot = readCargoLotSnapshot(contract);
-    const requiredCargoWeight = snapshot?.totalWeightTons ?? cargo.weightPerUnit * quantity;
-    const requiredCargoVolume = snapshot?.totalVolumeM3 ?? cargo.unitVolume * quantity;
+    const lot = getContractCargoLot(contract);
+    const requiredCargoWeight = lot.totalWeightTons;
+    const requiredCargoVolume = lot.totalVolumeM3;
     if (![requiredCargoWeight, requiredCargoVolume].every(n => Number.isFinite(n) && n >= 0)) return null;
     return {
-      cargo, legacy, requiredCargoWeight, requiredCargoVolume,
-      label: legacy ? `${cargo.name} ×${quantity}（旧単位）` : `${cargo.name} ${quantity}ロット`,
-      packagingLabel: legacy ? "旧契約の記録" : snapshot?.packagingLabel ?? getCargoLotById(contract.cargoId).packagingLabel,
-      weightLabel: legacy ? `${requiredCargoWeight}（旧重量単位）` : formatCargoMeasure(requiredCargoWeight, "t"),
-      volumeLabel: legacy ? `${requiredCargoVolume}（旧容積単位）` : formatCargoMeasure(requiredCargoVolume, "m³"),
+      cargoName: lot.cargoName, requiredCargoWeight, requiredCargoVolume,
+      label: `${lot.cargoName} ${quantity}ロット`,
+      packagingLabel: lot.packagingLabel,
+      weightLabel: formatCargoMeasure(requiredCargoWeight, "t"),
+      volumeLabel: formatCargoMeasure(requiredCargoVolume, "m³"),
     };
   } catch { return null; }
 }

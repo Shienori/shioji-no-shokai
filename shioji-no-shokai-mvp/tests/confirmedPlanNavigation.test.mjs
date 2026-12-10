@@ -51,7 +51,6 @@ try {
   }
   assert.equal(advance({...voyage,plannedNavigation:undefined},ship,start,calm).navigation,null);
   assert.throws(()=>advance({...voyage,plannedNavigation:null},ship,start,calm));
-  assert.throws(()=>advance({...voyage,fuelNavigation:{}},ship,start,calm));
   assert.throws(()=>advance(voyage,{...ship,activeContractId:'wrong'},start,calm));
   assert.throws(()=>advance({...voyage,plannedNavigation:{...plan,windModelVersion:'unsupported'}},ship,start,calm));
   assert.throws(()=>advance(voyage,ship,NaN,calm));

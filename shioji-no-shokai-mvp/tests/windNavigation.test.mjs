@@ -11,13 +11,12 @@ const test = (name, run) => {
 };
 try {
   const { getHexHeadingDeg: heading, buildRouteWindLegs, getRouteWindLegs, calculateRouteLegPerformance } = await server.ssrLoadModule('/src/domain/routeWind.ts');
-  const { advanceWindNavigation: advance, estimateSavedWindArrival: estimate } = await server.ssrLoadModule('/src/domain/windNavigation.ts');
+  const { advanceWindNavigation: advance } = await server.ssrLoadModule('/src/domain/windNavigation.ts');
   const { routes } = await server.ssrLoadModule('/src/data/routes.ts');
   const { getHexById } = await server.ssrLoadModule('/src/data/hexMap.ts');
   const { getRouteHexIds } = await server.ssrLoadModule('/src/domain/routePath.ts');
   const { HEX_DISTANCE_NM } = await server.ssrLoadModule('/src/domain/hexMap.ts');
   const { GAME_TIME_MULTIPLIER: acceleration } = await server.ssrLoadModule('/src/data/gameConstants.ts');
-  const { createContractWindForecast } = await server.ssrLoadModule('/src/domain/contractWindForecast.ts');
   const { getWindForecastIssueTime } = await server.ssrLoadModule('/src/domain/windForecast.ts');
   const HOUR = 3600000, SLOT = 2 * HOUR;
   const T = getWindForecastIssueTime(Date.UTC(2026, 10, 2));
@@ -140,41 +139,6 @@ try {
   });
   test('invalid times checkpoints legs settings and uncovered wind are rejected', () => {
     for (const overrides of [{untilRealTime:T-1},{untilRealTime:NaN},{state:{...initial(),fuelRemaining:-1}},{state:{...initial(),totalFuelUsed:Infinity}},{state:{...initial(),legIndex:0.5}},{state:{...initial(),distanceIntoLegNm:15}},{legs:[]},{legs:[{...leg(),distanceNm:0}]},{selectedSpeedKnots:0},{readWind:()=>({wind:calm,startsAt:T+1,endsAt:T+2})},{readWind:()=>({wind:calm,startsAt:T,endsAt:T})}]) assert.throws(() => advance(options(overrides)));
-  });
-  const route = routes[0];
-  const realLegs = getRouteWindLegs(route);
-  const snapshot = createContractWindForecast(route, T);
-  for (const rows of Object.values(snapshot.forecastsByHex)) for (const row of rows) row.forecastWind = {...calm};
-  const preview = (overrides = {}, edition = snapshot) => estimate(options({legs:realLegs,...overrides}), edition);
-  test('saved forecast ETA and fuel match independent all-calm calculation', () => {
-    const before = JSON.stringify(snapshot); const result = preview();
-    const distance = realLegs.reduce((sum,x)=>sum+x.distanceNm,0);
-    assert.equal(result.status, 'arrived');
-    near(result.arrivalRealTime, T + distance / 6 / acceleration * HOUR, 0.01);
-    near(result.state.totalFuelUsed, distance / 6 * 2);
-    assert.equal(JSON.stringify(snapshot), before);
-  });
-  test('saved forecast supports fractional processing times', () => {
-    const result = preview({state:{...initial(),processedRealTime:T + 0.5}});
-    assert.equal(result.status, 'arrived');
-    near(result.arrivalRealTime, T + 0.5 + realLegs.length * 15 / 6 / acceleration * HOUR, 0.01);
-  });
-  test('saved forecast honors insufficient fuel', () => {
-    const result = preview({state:initial(1)});
-    assert.equal(result.status, 'fuelDepleted'); assert.equal(result.arrivalRealTime, null); near(result.state.fuelRemaining,0);
-  });
-  test('forecast horizon returns no arrival instead of using future actual wind', () => {
-    const result = preview({legs:realLegs.map(x=>({...x,distanceNm:1000000}))});
-    assert.equal(result.status, 'timeReached'); assert.equal(result.arrivalRealTime,null);
-    near(result.state.processedRealTime, snapshot.validTo, 0.01);
-  });
-  test('invalid edition mismatched route and time outside coverage are rejected', () => {
-    assert.throws(() => preview({}, {...snapshot,schemaVersion:999}));
-    assert.throws(() => preview({legs:realLegs.map(x=>({...x,hexId:'missing'}))}));
-    assert.throws(() => preview({state:{...initial(),processedRealTime:snapshot.validFrom-1}}));
-    assert.throws(() => preview({state:{...initial(),processedRealTime:snapshot.validTo+1}}));
-    const broken = JSON.parse(JSON.stringify(snapshot)); broken.forecastsByHex[realLegs[0].hexId].pop();
-    assert.throws(() => preview({},broken));
   });
 } finally { await server.close(); }
 console.log(JSON.stringify({passed,failed}));

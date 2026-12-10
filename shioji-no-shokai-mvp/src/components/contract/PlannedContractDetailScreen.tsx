@@ -5,7 +5,7 @@ import type { ConfirmedPlanReview, PlanAcceptanceResult } from "../../domain/con
 import { createConfirmedPlanReview } from "../../domain/confirmedPlanReview";
 import { calculateContractSchedule } from "../../domain/contractSchedule";
 import { getCargoPresentation, getLotCapacityForDisplay } from "../../domain/cargoPresentation";
-import { getCargoForContract } from "../../domain/lotContract";
+import { getContractCargoLot } from "../../domain/lotContract";
 import { getShortestRouteDistanceNm } from "../../domain/routeDistance";
 import { isSelectedSpeedWithinLimits } from "../../domain/voyageSpeedValidation";
 import { getRouteById } from "../../data/routes";
@@ -15,7 +15,7 @@ import { ceilTo1Minute, formatDateTime } from "../../domain/time";
 import { useGameStore } from "../../state/gameStore";
 import { VoyageRouteEditor } from "./VoyageRouteEditor";
 import { CapacityGauge } from "./CapacityGauge";
-import { VoyagePlanReviewDetails } from "./VoyagePlanConfirmation";
+import { VoyagePlanReviewDetails } from "./VoyagePlanReviewDetails";
 import { SpeedSelectionPanel, FuelCalculationPanel } from "./VoyagePlanCalculationPanel";
 import { PortRefuelPanel } from "../fleet/PortRefuelPanel";
 import "../../styles/voyagePlanFlow.css";
@@ -66,7 +66,7 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
     ship,
     speed,
     baseRealTime: baseTime,
-    loadingDurationOperationMs: (getCargoForContract(contract)?.loadingTimeMsPerUnit ?? 0) * contract.quantity,
+    loadingDurationOperationMs: getContractCargoLot(contract).loadingDurationMs,
   } : undefined;
   const preview = useMemo(() => {
     if (!ship || !route || speed === undefined) return null;
@@ -142,7 +142,7 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
       }
     }}>
       <header className="voyage-flow-header">
-        <div><h2 id={titleId}>{discardOpen ? "計画を閉じますか" : steps[step - 1]}</h2><p>{cargo?.cargo.name ?? "貨物情報確認不可"}の輸送依頼 ／ {step} / 3</p></div>
+        <div><h2 id={titleId}>{discardOpen ? "計画を閉じますか" : steps[step - 1]}</h2><p>{cargo?.cargoName ?? "貨物情報確認不可"}の輸送依頼 ／ {step} / 3</p></div>
         <button type="button" className="btn btn-secondary" disabled={finished} onClick={requestClose}>閉じる</button>
         <ol aria-label="受注計画の3段階">{steps.map((label, index) => <li key={label} aria-current={step === index + 1 ? "step" : undefined}>{index + 1}. {label}</li>)}</ol>
       </header>
@@ -152,7 +152,7 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
           <div className="card contract-detail-overview">
             <div className="contract-offer-main">
               <span className="contract-offer-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4 9 16 3 28 9v14l-12 6-12-6V9Z" /><path d="m4 9 12 6 12-6M16 15v14M10 6l12 6v6" /></svg></span>
-              <div className="contract-offer-content"><h3>{cargo?.cargo.name ?? "貨物情報確認不可"}の輸送</h3><p className="contract-offer-meta">{getPortById(endpoints.fromPortId).name} → {getPortById(endpoints.toPortId).name}</p></div>
+              <div className="contract-offer-content"><h3>{cargo?.cargoName ?? "貨物情報確認不可"}の輸送</h3><p className="contract-offer-meta">{getPortById(endpoints.fromPortId).name} → {getPortById(endpoints.toPortId).name}</p></div>
             </div>
             <span className={`contract-acceptance-badge ${overviewCanAccept ? "is-available" : "is-unavailable"}`}>{overviewCanAccept ? "受注可能" : "受注不可"}{!overviewCanAccept && `：${overviewReason}`}</span>
             <div className="kv"><span>依頼主</span><span>{findShipperById(contract.shipperId)?.name ?? "不明な依頼主"}</span></div>

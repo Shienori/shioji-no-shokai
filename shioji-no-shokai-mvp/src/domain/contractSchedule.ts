@@ -1,11 +1,10 @@
-import type { AcceptedContract, Cargo, ContractTemplate, ContractRewardBreakdown, OfferedContract, Route } from "./types";
+import type { ContractTemplate, ContractRewardBreakdown, OfferedContract, Route } from "./types";
 import { GAME_TIME_MULTIPLIER } from "../data/gameConstants";
 import { ceilTo30Minutes } from "./time";
-import { calculateCargoQ, calculateCPlanReward } from "./reward";
 import { calculateOfferedReward } from "./offeredReward";
-import { getShortestRouteDistanceNm } from "./routeDistance";
+import { getShortestRouteDistanceNm, getShortestSailingDistanceNm } from "./routeDistance";
+import { getRouteById } from "../data/routes";
 import { createContractInstanceId } from "./contractIdentity";
-import { createContractWindForecast } from "./contractWindForecast";
 import { getCargoLotById } from "../data/cargoLots";
 import { createCargoLotSnapshot } from "./cargoLotUnits";
 import type { LotAcceptedContract } from "./lotContract";
@@ -25,20 +24,14 @@ export interface ContractSchedule {
   deadlineAt: number;
 }
 
-// Transitional legacy entry point for tutorial and older callers only.
-// Normal offer generation uses calculateOfferedReward below.
-export function calculateCPlanOfferedReward(
-  template: ContractTemplate,
-  cargo: Cargo,
-  route: Route,
-): number {
-  const cargoQ = calculateCargoQ(
-    template.quantity * cargo.weightPerUnit,
-    template.quantity * cargo.unitVolume,
-    cargo.rewardMultiplier ?? 1,
-  );
-
-  return calculateCPlanReward(cargoQ, route.distance);
+/** 依頼テンプレートの提示報酬（C案：ロット貨物量×最短経路距離）。新規提示とチュートリアル依頼で共通。 */
+export function calculateTemplateOfferedReward(template: Pick<ContractTemplate, "cargoId" | "quantity" | "routeId">): number {
+  const route = getRouteById(template.routeId);
+  return calculateOfferedReward({
+    cargoId: template.cargoId,
+    quantityLots: template.quantity,
+    baseDistanceNm: getShortestRouteDistanceNm(route.fromPortId, route.toPortId),
+  });
 }
 
 export function createOfferedContract(
@@ -50,13 +43,9 @@ export function createOfferedContract(
   const [minimum, maximum] = TIME_ALLOWANCE_RANGES[template.difficulty ?? "normal"];
   const upperBound = template.difficulty === "easy" ? maximum : maximum - Number.EPSILON * maximum;
   const timeAllowanceRatio = Math.min(upperBound, minimum + Math.random() * (maximum - minimum));
-  const baseVoyageHours = route.distance / BASE_SPEED_KNOTS;
+  const baseVoyageHours = getShortestSailingDistanceNm(route.fromPortId, route.toPortId) / BASE_SPEED_KNOTS;
   const deadlineHours = baseVoyageHours * timeAllowanceRatio + OFFER_BUFFER_HOURS;
-  const offeredReward = calculateOfferedReward({
-    cargoId: template.cargoId,
-    quantityLots: template.quantity,
-    baseDistanceNm: getShortestRouteDistanceNm(route.fromPortId, route.toPortId),
-  });
+  const offeredReward = calculateTemplateOfferedReward(template);
 
   return {
     id: createContractInstanceId("offer"),
@@ -70,11 +59,12 @@ export function createOfferedContract(
 
 export function calculateContractSchedule(
   contract: Pick<ContractTemplate, "deadlineHours">,
-  route: Route,
+  route: Pick<Route, "fromPortId" | "toPortId">,
   now: number,
 ): ContractSchedule {
+  // 標準所要時間＝最短経路の実航行距離を基準速力6ノットで走った時間
   const voyageDurationMs =
-    route.baseVoyageHours * HOUR_MS / GAME_TIME_MULTIPLIER;
+    getShortestSailingDistanceNm(route.fromPortId, route.toPortId) / BASE_SPEED_KNOTS * HOUR_MS / GAME_TIME_MULTIPLIER;
   const deadlineDurationMs =
     contract.deadlineHours * HOUR_MS / GAME_TIME_MULTIPLIER;
 
@@ -85,12 +75,7 @@ export function calculateContractSchedule(
   };
 }
 
-export function createContractReward(
-  contract: ContractTemplate,
-  cargo: Cargo,
-  route: Route,
-  offeredReward: number,
-): ContractRewardBreakdown {
+function createContractReward(offeredReward: number): ContractRewardBreakdown {
   return {
     cargoValue: offeredReward,
     voyageDistanceAllowance: 0,
@@ -101,16 +86,12 @@ export function createContractReward(
 
 export function createAcceptedContract(
   template: ContractTemplate,
-  route: Route,
-  cargo: Cargo,
   acceptedAt: number,
   deadlineAt: number,
-  offeredReward?: number,
+  offeredReward: number,
 ): LotAcceptedContract {
-  if (cargo.id !== template.cargoId) throw new Error("Cargo identity mismatch");
+  if (!Number.isSafeInteger(offeredReward) || offeredReward < 0) throw new RangeError("Invalid offered reward");
   const cargoLotSnapshot = createCargoLotSnapshot(getCargoLotById(template.cargoId), template.quantity);
-  const windForecastSnapshot = createContractWindForecast(route, acceptedAt);
-  const reward = offeredReward ?? calculateCPlanOfferedReward(template, cargo, route);
   return {
     id: createContractInstanceId("accepted"),
     templateId: template.id,
@@ -118,10 +99,9 @@ export function createAcceptedContract(
     routeId: template.routeId,
     cargoId: template.cargoId,
     quantity: template.quantity,
-    reward: createContractReward(template, cargo, route, reward),
+    reward: createContractReward(offeredReward),
     acceptedAt,
     deadlineAt,
-    windForecastSnapshot,
     cargoLotSnapshot,
   };
 }

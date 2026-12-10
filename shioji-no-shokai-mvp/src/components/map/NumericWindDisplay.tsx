@@ -1,7 +1,5 @@
-import { worldMap } from "../../data/worldMap";
-import { HexMap } from "./HexMap";
 import type { WindRows } from "./numericWindPresentation";
-import { getMapCenter as center, getMapViewBox } from "./mapGeometry";
+import { getMapCenter as center } from "./mapGeometry";
 
 export {
   WIND_IMPACT_COLORS,
@@ -29,12 +27,4 @@ export function NumericWindTable({ rows }: { rows: WindRows }) {
       <tbody>{rows.map(row => <tr key={row.hexId} style={{ color: row.color }}><th scope="row">{row.hexId}</th><td>{row.directionLabel}</td><td>{row.speedLabel}</td><td>{row.deltaLabel}</td></tr>)}</tbody>
     </table>}
   </div>;
-}
-const points = worldMap.terrain.map(center);
-const viewBox = getMapViewBox(points);
-export function NumericWindRouteMap({ rows, routeHexIds, ships, currentHexId }: { rows: WindRows; routeHexIds: string[]; ships: { name: string; hexId: string }[]; currentHexId?: string }) {
-  return <div style={{ overflow: "auto", maxHeight: "65vh" }}><div style={{ width: 600, position: "relative" }}>
-    <HexMap routeHexIds={routeHexIds} ships={ships} currentHexId={currentHexId} ariaLabel="数値風予報の航路海図" />
-    <svg viewBox={viewBox} role="img" aria-label="予報風向と風速" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}><NumericWindMarkers rows={rows} /></svg>
-  </div></div>;
 }

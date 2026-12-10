@@ -1,19 +1,13 @@
-import type { AcceptedContract, Cargo, ContractTemplate, Ship } from "./types";
+import type { AcceptedContract, ContractTemplate, Ship } from "./types";
 import type { CargoLotSnapshot } from "./cargoLotUnits";
 import { CARGO_LOT_DATA_VERSION, createCargoLotSnapshot } from "./cargoLotUnits";
 import { getCargoLotById } from "../data/cargoLots";
-import { getCargoById } from "../data/cargos";
 import { shionamiDesignV1 } from "../data/shipDesigns";
 
 export type LotAcceptedContract = AcceptedContract & { cargoLotSnapshot: CargoLotSnapshot };
 export type CargoRequest = Pick<ContractTemplate, "cargoId" | "quantity"> & { acceptedAt?: number; cargoLotSnapshot?: unknown };
 
-export function isLegacyCargoContract(contract: CargoRequest): boolean {
-  return Object.prototype.hasOwnProperty.call(contract, "acceptedAt") &&
-    !Object.prototype.hasOwnProperty.call(contract, "cargoLotSnapshot");
-}
-
-/** Missing means legacy; present but invalid must never fall back to old units. */
+/** Missing returns null; present but invalid always throws. */
 export function readCargoLotSnapshot(contract: CargoRequest): CargoLotSnapshot | null {
   if (!Object.prototype.hasOwnProperty.call(contract, "cargoLotSnapshot")) return null;
   const raw = contract.cargoLotSnapshot;
@@ -39,7 +33,6 @@ export function readCargoLotSnapshot(contract: CargoRequest): CargoLotSnapshot |
 }
 
 export function getLotShipCapacity(ship: Ship): { maxCargoWeightTons: number; maxCargoVolumeM3: number } {
-  if (![ship.maxCargoWeight, ship.maxCargoVolume].every(n => Number.isFinite(n) && n > 0)) throw new Error("Invalid ship capacity");
   if (ship.id !== shionamiDesignV1.shipId) throw new Error("Ship has no approved lot-unit capacity");
   return {
     maxCargoWeightTons: shionamiDesignV1.cargoCapacity.maxWeightTons,
@@ -47,15 +40,16 @@ export function getLotShipCapacity(ship: Ship): { maxCargoWeightTons: number; ma
   };
 }
 
-export function getCargoForContract(contract: CargoRequest): Cargo {
-  const legacy = getCargoById(contract.cargoId);
-  if (isLegacyCargoContract(contract)) return legacy;
-  const s = readCargoLotSnapshot(contract) ?? createCargoLotSnapshot(getCargoLotById(contract.cargoId), contract.quantity);
-  return {
-    ...legacy, name: s.cargoName, unitPrice: s.unitPrice,
-    weightPerUnit: s.weightTonsPerLot, unitVolume: s.volumeM3PerLot,
-    loadingTimeMsPerUnit: s.loadingTimeMsPerLot, unloadingTimeMsPerUnit: s.unloadingTimeMsPerLot,
-  };
+/**
+ * 依頼の貨物ロット情報。受注済みの依頼は受注時に保存したスナップショットを使い、
+ * 未受注の依頼（テンプレート）は現在のロットデータから作る。
+ * 受注済みなのにスナップショットが無い依頼（旧単位の契約）は扱わない。
+ */
+export function getContractCargoLot(contract: CargoRequest): CargoLotSnapshot {
+  const saved = readCargoLotSnapshot(contract);
+  if (saved) return saved;
+  if (Object.prototype.hasOwnProperty.call(contract, "acceptedAt")) throw new Error("Accepted contract has no cargo lot snapshot");
+  return createCargoLotSnapshot(getCargoLotById(contract.cargoId), contract.quantity);
 }
 
 export function cargoFitsLotShip(snapshot: CargoLotSnapshot, ship: Ship): boolean {

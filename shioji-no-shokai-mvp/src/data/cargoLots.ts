@@ -1,7 +1,7 @@
 import { CARGO_LOT_DATA_VERSION } from "../domain/cargoLotUnits";
 import type { CargoLotDefinition } from "../domain/cargoLotUnits";
 
-// Migration destination only. Existing getCargoById consumers still use legacy units.
+// Cargo definitions in lot units (the only cargo unit used by contracts).
 const common = { dataVersion: CARGO_LOT_DATA_VERSION, transportUnitLabel: "ロット" } as const;
 
 export const cargoLots: readonly CargoLotDefinition[] = [

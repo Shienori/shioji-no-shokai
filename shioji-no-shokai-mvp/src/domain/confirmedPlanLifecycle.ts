@@ -1,7 +1,7 @@
 import type { FuelPrepayment, GameState, Ship, Voyage } from "./types";
 import type { WindNavigationInput } from "./windNavigation";
 import { advanceConfirmedPlanNavigation } from "./confirmedPlanNavigation";
-import { calculateArrivalLateHours, progressVoyage } from "./voyage";
+import { calculateArrivalLateHours, progressUnloading } from "./voyage";
 import { GAME_TIME_MULTIPLIER, FUEL_PRICE_GOLD_PER_TON } from "../data/gameConstants";
 import { getPortHexId } from "../data/hexMap";
 import { getRouteById } from "../data/routes";
@@ -241,11 +241,10 @@ export function progressConfirmedPlanLifecycle(
   }
 
   if (voyage.phase === "unloading" || voyage.phase === "completed") {
-    voyage = progressVoyage(
+    voyage = progressUnloading(
       voyage,
       contract,
       state.operationTime,
-      currentRealTime,
     );
   }
 

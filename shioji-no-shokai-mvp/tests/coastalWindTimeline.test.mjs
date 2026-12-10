@@ -6,7 +6,6 @@ try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
   const c = await server.ssrLoadModule('/src/domain/coastalWind.ts');
   const t = await server.ssrLoadModule('/src/domain/windTimeline.ts');
-  const legacy = await server.ssrLoadModule('/src/domain/seaCondition.ts');
   const { hexMap } = await server.ssrLoadModule('/src/data/hexMap.ts');
   const { worldMap } = await server.ssrLoadModule('/src/data/worldMap.ts');
   const near = (a,b) => assert.ok(Math.abs(a-b)<1e-8, `${a} != ${b}`);
@@ -42,9 +41,9 @@ try {
   });
   const cells=hexMap.filter(h=>h.kind==='sea');assert.ok(cells.length>0);
   const id=cells[0].id, boundary=Date.parse('2026-11-02T06:00:00Z');
-  check('legacy time slots shared / stable within slot',()=>{
+  check('2-hour wind slots shared / stable within slot',()=>{
     const a=t.getWindAt(id,boundary),b=t.getWindAt(id,boundary+7199999);
-    assert.deepEqual(a,b);assert.equal(a.slotIndex,legacy.getSeaConditionSlotIndex(boundary));
+    assert.deepEqual(a,b);assert.equal(a.slotIndex,t.getWindSlotIndex(boundary));assert.equal(t.WIND_SLOT_MS,7200000);
     assert.equal(t.getWindAt(id,boundary-1).slotIndex,a.slotIndex-1);
     assert.equal(t.getWindAt(id,boundary+7200000).slotIndex,a.slotIndex+1);
   });
@@ -56,7 +55,6 @@ try {
   });
   check('all actual map cells reproduce terrain composition',()=>{
     const land=worldMap.terrain.filter(x=>x.kind==='land');
-    const old=cells.map(h=>legacy.getSeaConditionAt(h.id,boundary));
     for(const h of cells){
       const slot=t.getWindAt(h.id,boundary);
       const profile=c.buildCoastalProfile(h,land);
@@ -66,7 +64,6 @@ try {
       assert.deepEqual(slot.wind,c.combineCoastalWind(slot.backgroundWind,profile,hour).wind);
       assert.ok(Number.isFinite(slot.wind.speedMps));
     }
-    assert.deepEqual(cells.map(h=>legacy.getSeaConditionAt(h.id,boundary)),old);
   });
   check('background generator domains and no Math.random',()=>{
     const original=Math.random;Math.random=()=>{throw new Error('must not use Math.random');};

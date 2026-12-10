@@ -7,7 +7,8 @@ const server = await createServer({ root: fileURLToPath(new URL('../', import.me
 try {
   const { describeNumericWind: describe, getNumericWindRows: rowsAt, WIND_IMPACT_COLORS: colors, NumericWindMarkers, NumericWindTable } = await server.ssrLoadModule('/src/components/map/NumericWindDisplay.tsx');
   const { calculateWindSpeedFactor } = await server.ssrLoadModule('/src/domain/shipPerformance.ts');
-  const { createContractWindForecast } = await server.ssrLoadModule('/src/domain/contractWindForecast.ts');
+  const { createVoyagePlanForecast } = await server.ssrLoadModule('/src/domain/voyagePlanForecast.ts');
+  const { buildVoyagePlanRoute } = await server.ssrLoadModule('/src/domain/voyagePlanRoute.ts');
   const { getWindForecastIssueTime } = await server.ssrLoadModule('/src/domain/windForecast.ts');
   const { getRouteHexIds } = await server.ssrLoadModule('/src/domain/routePath.ts');
   const { getRouteWindLegs } = await server.ssrLoadModule('/src/domain/routeWind.ts');
@@ -40,7 +41,9 @@ try {
   assert.throws(() => describe({ speedMps: -1, fromDeg: 0 }, 0));
   console.log('PASS cross and oblique winds use net speed effect; reverse heading and unassessed states');
   const T = getWindForecastIssueTime(Date.UTC(2026, 10, 2)), route = routes[0];
-  const snapshot = createContractWindForecast(route, T);
+  const built = buildVoyagePlanRoute({ departurePortId: route.fromPortId, destinationPortId: route.toPortId }, { stops: [], legs: [{ waypointHexIds: [] }] });
+  assert.equal(built.ok, true);
+  const snapshot = createVoyagePlanForecast(built.route, T).sections[0];
   const ids = getRouteHexIds(route.fromPortId, route.toPortId), legs = getRouteWindLegs(route);
   for (const leg of legs) for (const slot of snapshot.forecastsByHex[leg.hexId]) slot.forecastWind = { speedMps: 10, fromDeg: (leg.headingDeg + 180) % 360 };
   const before = JSON.stringify(snapshot);

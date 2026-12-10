@@ -22,13 +22,15 @@ try {
   const { contractTemplates, getContractTemplateById, getContractDifficulty, tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
   const { evaluateContractAcceptance } = await server.ssrLoadModule('/src/domain/contractAcceptance.ts');
   const { getPortHexId } = await server.ssrLoadModule('/src/data/hexMap.ts');
+  const { loadPlannedAcceptance } = await import('./helpers/plannedAcceptance.mjs');
+  const { acceptWithPlan } = await loadPlannedAcceptance(server);
   const seed = structuredClone(store.getState().gameState);
   const portId = 'port_aldera';
   const ids = ['contract_aldera_001', 'contract_aldera_002', 'contract_aldera_003', 'contract_aldera_004', 'contract_aldera_005'];
   const [n1, n2, easy, n3, hard] = ids;
   let passed = 0;
   const normalCount = offers => offers.filter(offer => getContractDifficulty(getContractTemplateById(offer.templateId)) === 'normal').length;
-  const offer = (templateId, index) => ({ id: `fixture_${index}_${templateId}`, templateId, generatedAt: now - 1000, deadlineAt: now + (index + 1) * 3600000, timeAllowanceRatio: 2 });
+  const offer = (templateId, index) => ({ id: `fixture_${index}_${templateId}`, templateId, generatedAt: now - 1000, deadlineAt: now + (index + 1) * 86400000, timeAllowanceRatio: 2, offeredReward: 500 });
   function reset(templateIds) {
     storage.clear();
     const state = structuredClone(seed);
@@ -49,7 +51,7 @@ try {
     const remaining = before.portOffers[portId].filter(item => item.id !== acceptedOffer.id);
     const remainingSnapshot = structuredClone(remaining);
     const otherPorts = Object.fromEntries(Object.entries(before.portOffers).filter(([id]) => id !== portId));
-    store.getState().acceptContract(acceptedOffer.id, before.ships[0].id);
+    assert.equal(acceptWithPlan(store, acceptedOffer.id)?.kind, 'accepted');
     const after = store.getState().gameState;
     assert.ok(after.acceptedContract, 'fixture must be accepted');
     assert.equal(after.acceptedContract.deadlineAt, acceptedOffer.deadlineAt);
@@ -71,7 +73,9 @@ try {
   const blocked = reset([n1, n2, easy]);
   const blockedOffer = blocked.portOffers[portId].find(item => item.templateId === n1);
   assert.equal(evaluateContractAcceptance(oversized, blocked.ships[0], blocked, now, blockedOffer.id).canAccept, false);
-  store.getState().acceptContract(blockedOffer.id, blocked.ships[0].id);
+  let blockedResult;
+  try { blockedResult = acceptWithPlan(store, blockedOffer.id); } catch { blockedResult = undefined; }
+  assert.notEqual(blockedResult?.kind, 'accepted');
   assert.equal(store.getState().gameState, blocked);
   assert.equal(storage.size, 0);
   passed += 1;
@@ -105,7 +109,7 @@ try {
       assert.ok(acceptedOffer, 'fixture must contain the requested offer');
       const acceptance = evaluateContractAcceptance(getContractTemplateById(n1), before.ships[0], before, now, acceptedOffer.id);
       assert.equal(acceptance.canAccept, true, `pool-exhaustion fixture must be eligible: ${acceptance.reason}`);
-      store.getState().acceptContract(acceptedOffer.id, before.ships[0].id);
+      assert.equal(acceptWithPlan(store, acceptedOffer.id)?.kind, 'accepted');
       assert.ok(store.getState().gameState.acceptedContract);
       const result = store.getState().gameState.portOffers[portId];
       assert.equal(result.length, 2, 'pool exhaustion may leave fewer than three offers');
