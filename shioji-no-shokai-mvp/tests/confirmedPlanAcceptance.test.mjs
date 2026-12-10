@@ -43,6 +43,8 @@ try {
  const fuelUpdate=accept(r);assert.equal(fuelUpdate.kind,'reviewRequired');assert.equal(storage.size,0);
  assert.equal(accept(fuelUpdate.review).kind,'accepted');
  begin(.001);r=review();assert.equal(r.prediction.hasFuelShortage,true);assert.equal(accept(r).kind,'accepted');
+ // 寄港ありの計画でも受注時に出発港で無料補給しない
+ assert.equal(store.getState().gameState.ships[0].fuel.remainingTons,.001);
  begin();r=review();state=store.getState().gameState;
  store.setState({gameState:{...state,ships:state.ships.map(ship=>({...ship,fuel:{...ship.fuel,remainingTons:0}}))}});
  assert.equal(accept(r),undefined);assert.equal(storage.size,0);
