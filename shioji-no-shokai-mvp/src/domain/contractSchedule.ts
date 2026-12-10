@@ -1,4 +1,4 @@
-import type { AcceptedContract, Cargo, ContractTemplate, ContractRewardBreakdown, OfferedContract, Route } from "./types";
+import type { Cargo, ContractTemplate, ContractRewardBreakdown, OfferedContract, Route } from "./types";
 import { GAME_TIME_MULTIPLIER } from "../data/gameConstants";
 import { ceilTo30Minutes } from "./time";
 import { calculateCargoQ, calculateCPlanReward } from "./reward";

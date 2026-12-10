@@ -74,7 +74,6 @@ export function MainPage() {
     : acceptanceChecks.find((item) => !item.check.canAccept)?.check.reason ?? null;
   const voyage = gameState.activeVoyage;
   const progress = voyage && gameState.acceptedContract ? calculateVoyageProgress(voyage, gameState.acceptedContract, gameState.operationTime) : 0;
-  const shouldShowSettlement = voyage?.phase === "completed" && !voyage.settled;
   const planningOpen = selectedContract !== null && selectedContractId !== null && gameState.ships.length > 0 && gameState.ships.every(ship => ship.kind === "powered");
   const background = useRef<HTMLDivElement>(null);
 

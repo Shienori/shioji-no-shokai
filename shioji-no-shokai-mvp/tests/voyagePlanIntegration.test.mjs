@@ -10,13 +10,13 @@ try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
   const load = path => server.ssrLoadModule('/src/' + path);
   const { SpeedSelectionPanel, FuelCalculationPanel } = await load('components/contract/VoyagePlanCalculationPanel.tsx');
-  const { VoyagePlanReviewDetails } = await load('components/contract/VoyagePlanConfirmation.tsx');
+  const { VoyagePlanReviewDetails } = await load('components/contract/VoyagePlanReviewDetails.tsx');
   const { createConfirmedPlanReview } = await load('domain/confirmedPlanReview.ts');
   const { buildVoyagePlanRoute } = await load('domain/voyagePlanRoute.ts');
   const { tutorialWheatContract: contract } = await load('data/contracts.ts');
   const { initialShip } = await load('data/ships.ts');
   const { getRouteById } = await load('data/routes.ts');
-  const { formatFuelTons, applyFreeRefuel } = await load('domain/freeRefuel.ts');
+  const { formatFuelTons } = await load('domain/fuelPresentation.ts');
   const { ceilTo1Minute, formatDateTime } = await load('domain/time.ts');
   const ship = structuredClone(initialShip);
   const endpoints = getRouteById(contract.routeId);
@@ -52,9 +52,9 @@ try {
   assert.equal(shortage.prediction.hasFuelShortage, true);
   const shortageHtml = render(shortage);
   assert.match(shortageHtml.split('<details>')[0], /role="alert"[^>]*>燃料不足/);
-  const refilled = applyFreeRefuel(poor, Math.floor(poor.fuel.capacityTons * 10));
-  assert.equal(refilled.refuel.costGold, 0);
-  const refilledReview = createConfirmedPlanReview(contract.id, contract, refilled.ship, built.route, ship.cruisingSpeedKnots, start, deadline);
+  // 港で満載まで補給した船なら不足表示が消える（補給そのものは港での有料補給で行う）
+  const refilledShip = { ...poor, fuel: { ...poor.fuel, remainingTons: poor.fuel.capacityTons } };
+  const refilledReview = createConfirmedPlanReview(contract.id, contract, refilledShip, built.route, ship.cruisingSpeedKnots, start, deadline);
   assert.ok(refilledReview.prediction.finalFuelTons !== null || refilledReview.prediction.hasFuelShortage);
   assert.ok(render(refilledReview).includes('途中補油は120G/tで有料です'));
   assert.equal(poor.fuel.remainingTons, 0);

@@ -10,7 +10,6 @@ export type CargoId = string;
 export type ContractId = string;
 export type ShipId = string;
 export type ShipperId = string;
-export type GameTimeMs = number;
 export type OperationTimeMs = number;
 export type RealTimeMs = number;
 export type Gold = number;

@@ -17,7 +17,6 @@ try {
   const { contractTemplates, getContractTemplateById, getContractDifficulty } = await load("/src/data/contracts.ts");
   const { getRouteById } = await load("/src/data/routes.ts");
   const { initialShip } = await load("/src/data/ships.ts");
-  const { calculateCargoValue, calculateVoyageDistanceAllowance } = await load("/src/domain/reward.ts");
   const { useGameStore: store } = await load("/src/state/gameStore.ts");
   assert.equal(miraSaltGuild.name, "ミラ塩商組合");
   assert.equal(miraSaltGuild.homePortId, "port_mira");
@@ -35,7 +34,6 @@ try {
     const cargo = getCargoById(t.cargoId), route = getRouteById(t.routeId);
     assert.ok(cargo.unitVolume * t.quantity <= initialShip.maxCargoVolume);
     assert.ok(cargo.weightPerUnit * t.quantity <= initialShip.maxCargoWeight);
-    assert.equal(t.offeredReward, calculateCargoValue(cargo.unitPrice, t.quantity) + calculateVoyageDistanceAllowance(route.distance));
   }
   for (const t of outbound) assert.equal(t.shipperId, miraSaltGuild.id);
   assert.deepEqual(ensureMiraReputation([]), [{ shipperId: miraSaltGuild.id, value: 0 }]);

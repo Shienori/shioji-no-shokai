@@ -1,15 +1,5 @@
-import { findShortestRoute, type AxialHex } from "./hexMap";
+import { findShortestRoute } from "./hexMap";
 import { getPortHexId, hexMap } from "../data/hexMap";
-
-function toAxialHex(hexId: string): AxialHex {
-  const hex = hexMap.find((item) => item.id === hexId);
-
-  if (!hex) {
-    throw new Error(`Unknown hex: ${hexId}`);
-  }
-
-  return { q: hex.q, r: hex.r };
-}
 
 export function getRouteHexIds(fromPortId: string, toPortId: string): string[] | null {
   const startHexId = getPortHexId(fromPortId);

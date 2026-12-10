@@ -1,5 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
-import type { ConfirmedPlanReview, PlanAcceptanceResult } from "../../domain/confirmedPlanReview";
+import type { ConfirmedPlanReview } from "../../domain/confirmedPlanReview";
 import { calculateFuelPrepaymentSummary } from "../../domain/fuelPrepayment";
 import { ceilTo1Minute, formatDateTime } from "../../domain/time";
 import { getCargoPresentation } from "../../domain/cargoPresentation";
@@ -51,59 +50,5 @@ export function VoyagePlanReviewDetails({ review, money }: { review: ConfirmedPl
       </section>)}
     </details>
     <p style={{ fontSize: 12, color: "var(--sub)", marginTop: 10 }}>到着時刻・燃料は計画値です。途中補油の余りは自動返金します。</p>
-  </div>;
-}
-interface Props {
-  initialReview: ConfirmedPlanReview;
-  onConfirm: (review: ConfirmedPlanReview) => PlanAcceptanceResult | void;
-  onCancel: () => void;
-}
-export function VoyagePlanConfirmation({ initialReview, onConfirm, onCancel }: Props) {
-  const [review, setReview] = useState(initialReview);
-  const [message, setMessage] = useState("");
-  const [finished, setFinished] = useState(false);
-  const locked = useRef(false);
-  const dialog = useRef<HTMLDivElement>(null);
-  const titleId = useId();
-  useEffect(() => {
-    const previous = document.activeElement;
-    dialog.current?.focus();
-    return () => { if (previous instanceof HTMLElement && previous.isConnected) previous.focus(); };
-  }, []);
-  function confirm() {
-    if (locked.current) return;
-    locked.current = true;
-    let accepted = false;
-    try {
-      const result = onConfirm(review);
-      if (result?.kind === "reviewRequired") {
-        setReview(result.review);
-        setMessage("条件または表示時刻が変わりました。更新した計画を確認し、もう一度確定してください。まだ受注していません。");
-        dialog.current?.focus();
-      } else if (result?.kind === "accepted") {
-        accepted = true; setFinished(true); setMessage("受注・保存が完了しました。");
-      } else setMessage("受注条件を満たさなくなった可能性があります。編集へ戻り、提示・期限・船・燃料を確認してください。受注は成立していません。");
-    } catch {
-      setMessage("受注または保存に失敗しました。この確認画面は保持しています。保存状態を確認してから再試行してください。");
-    } finally { if (!accepted) locked.current = false; }
-  }
-  return <div className="confirmation-overlay" style={{ zIndex: 1000 }}>
-    <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="confirmation-modal" style={{ maxHeight: "90vh", overflowY: "auto" }} onKeyDown={event => {
-      if (event.key === "Escape" && !locked.current) { event.preventDefault(); onCancel(); }
-      if (event.key === "Tab") {
-        const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not([disabled]), summary, [href], input:not([disabled]), select:not([disabled]), [tabindex="0"]') ?? []);
-        const first = controls[0], last = controls[controls.length - 1];
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last?.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-      }
-    }}>
-      <h3 id={titleId}>最終受注確認</h3>
-      <VoyagePlanReviewDetails review={review} />
-      <p role="status" aria-live="polite">{message}</p>
-      <div className="confirmation-actions">
-        <button type="button" className="btn btn-secondary" disabled={finished} onClick={onCancel}>戻って修正</button>
-        <button type="button" className="btn btn-primary" disabled={finished} onClick={confirm}>{review.prediction.hasFuelShortage ? "燃料不足の警告を確認して受注を確定" : "この計画で受注"}</button>
-      </div>
-    </div>
   </div>;
 }

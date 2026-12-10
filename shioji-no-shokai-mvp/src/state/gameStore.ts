@@ -51,7 +51,6 @@ import {
   createAcceptedContract,
   createOfferedContract,
 } from "../domain/contractSchedule";
-import { calculateManualRefuel } from "../domain/fuelRefuel";
 import { evaluateContractAcceptance } from "../domain/contractAcceptance";
 import { loadGame, saveGame } from "../domain/save";
 import {
@@ -83,7 +82,6 @@ interface GameStore {
   selectShip: (shipId: ShipId | null) => void;
   setActiveTab: (tab: "contracts" | "fleet" | "chart") => void;
   selectPort: (portId: PortId) => void;
-  refuelShip: (shipId: ShipId, requestedTons: number) => void;
   acceptContract: (
     offerId: string,
     shipId: string,
@@ -856,65 +854,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
       },
     }),
 
-  refuelShip: (shipId, requestedTons) => {
-    const current = get().gameState;
-    const ship = current.ships.find(
-      (item) => item.id === shipId,
-    );
-
-    if (!ship) {
-      logWarn("refuelShip", "対象の船が見つかりません", {
-        shipId,
-      });
-      return;
-    }
-
-    logInfo("refuelShip", "補油を開始", {
-      shipId,
-      requestedTons,
-    });
-
-    try {
-      const result = calculateManualRefuel(
-        ship,
-        requestedTons,
-      );
-
-      if (result.cost > current.money) {
-        logWarn("refuelShip", "資金不足で補油できません", {
-          cost: result.cost,
-          money: current.money,
-        });
-        return;
-      }
-
-      const next: GameState = {
-        ...current,
-        money: current.money - result.cost,
-        ships: current.ships.map((item) =>
-          item.id === shipId ? result.ship : item,
-        ),
-      };
-
-      persist(next, "refuelShip");
-      set({ gameState: next });
-
-      logInfo("refuelShip", "補油成功", {
-        shipId,
-        cost: result.cost,
-      });
-    } catch (error) {
-      logError(
-        "refuelShip",
-        "補油エラー",
-        error,
-        {
-          requestedTons,
-          ...diagnosticState(current),
-        },
-      );
-    }
-  },
   acceptContract: (
     offerId,
     shipId,

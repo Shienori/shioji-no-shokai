@@ -2,7 +2,7 @@ import type { Ship } from "../../domain/types";
 import type { ConfirmedPlanReview } from "../../domain/confirmedPlanReview";
 import { calculateFuelPrepaymentSummary } from "../../domain/fuelPrepayment";
 import { PLAN_FUEL_MESSAGES } from "../../domain/voyagePlanPrediction";
-import { formatFuelTons } from "../../domain/freeRefuel";
+import { formatFuelTons } from "../../domain/fuelPresentation";
 import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
 import { getPortById } from "../../data/ports";
 import { PlanSpeedSelector } from "./PlanSpeedSelector";

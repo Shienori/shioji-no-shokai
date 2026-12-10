@@ -1,8 +1,6 @@
 import type { MapHex } from "../domain/hexMap";
 import { worldMap } from "./worldMap";
 
-export const HEX_DISTANCE_NM = 15;
-
 function coordinateToken(value: number): string {
   return value < 0 ? `m${Math.abs(value)}` : String(value);
 }

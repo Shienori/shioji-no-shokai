@@ -15,7 +15,7 @@ import { ceilTo1Minute, formatDateTime } from "../../domain/time";
 import { useGameStore } from "../../state/gameStore";
 import { VoyageRouteEditor } from "./VoyageRouteEditor";
 import { CapacityGauge } from "./CapacityGauge";
-import { VoyagePlanReviewDetails } from "./VoyagePlanConfirmation";
+import { VoyagePlanReviewDetails } from "./VoyagePlanReviewDetails";
 import { SpeedSelectionPanel, FuelCalculationPanel } from "./VoyagePlanCalculationPanel";
 import { PortRefuelPanel } from "../fleet/PortRefuelPanel";
 import "../../styles/voyagePlanFlow.css";

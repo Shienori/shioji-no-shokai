@@ -1,4 +1,4 @@
-import type { GameState, OfferedContract, SaveData, Ship, Voyage } from "./types";
+import type { GameState, SaveData, Ship, Voyage } from "./types";
 import { SAVE_KEY, SAVE_VERSION } from "../data/gameConstants";
 import { getContractTemplateById } from "../data/contracts";
 import { getRouteById } from "../data/routes";
