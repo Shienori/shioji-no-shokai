@@ -32,7 +32,7 @@ try {
     return state;
   }
   const usedBySpeed = [];
-  for (const speed of [6, 7]) {
+  for (const speed of [5, 6, 7]) {
     reset();
     store.getState().acceptContract(tutorialWheatContract.id, id, speed);
     let state = store.getState().gameState;
@@ -58,8 +58,9 @@ try {
     assert.equal(store.getState().gameState.ships[0].fuel.remainingTons, before);
   }
   assert.ok(usedBySpeed[1] > usedBySpeed[0]);
-  checks.push('6 and 7 knots reach actual voyage and fuel rate; original ship specification retained; settings survive reload without double debit');
-  for (const speed of [0, -1, 1, 5, 6.5, 8, NaN, Infinity, null, '7']) {
+  assert.ok(usedBySpeed[2] > usedBySpeed[1]);
+  checks.push('5, 6 and 7 knots (節約・標準・全速) reach actual voyage and fuel rate; original ship specification retained; settings survive reload without double debit');
+  for (const speed of [0, -1, 1, 4, 6.5, 8, NaN, Infinity, null, '7']) {
     const before = reset();
     store.getState().acceptContract(tutorialWheatContract.id, id, speed);
     assert.equal(store.getState().gameState, before);

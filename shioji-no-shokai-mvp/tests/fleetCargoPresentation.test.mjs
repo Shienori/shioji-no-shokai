@@ -36,21 +36,15 @@ try {
   assert.equal(getVoyageMemoStatus({ ...memo, fuelDepletionReturn: { reason: 'fuel_depleted' } }, null), '契約破棄（燃料切れ）');
   assert.equal(getVoyageMemoStatus(memo, null), '記録済み（終了状態未記録）');
   const before = JSON.stringify({ memo, contract, voyage });
-  const html = renderToStaticMarkup(createElement(FleetPanel, { ships: [initialShip], voyage, contract, operationTime: 0, onSelectShip: () => {} }));
-  assert.ok(html.includes('4ロット'));
-  assert.ok(html.includes('2.00t'));
-  assert.ok(html.includes('4.00m³'));
-  assert.ok(html.includes('10.00t'));
-  assert.ok(html.includes('12.00m³'));
-  const legacyContract = { ...contract };
-  delete legacyContract.cargoLotSnapshot;
-  const legacyHtml = renderToStaticMarkup(createElement(FleetPanel, { ships: [initialShip], voyage, contract: legacyContract, operationTime: 0, onSelectShip: () => {} }));
-  assert.ok(legacyHtml.includes('旧重量単位'));
-  assert.ok(legacyHtml.includes('旧容積単位'));
+  // 現行仕様：船団カードは貨物を表示しない（貨物は船詳細・依頼画面で表示）。状態と航路のみ確認する
+  const html = renderToStaticMarkup(createElement(FleetPanel, { ships: [initialShip], voyage, contract, operationTime: 0, onSelectShip: () => {}, onOpenSettlement: () => {} }));
+  assert.ok(html.includes(initialShip.name));
+  assert.ok(html.includes('積込中'));
+  assert.equal(html.includes('4ロット'), false);
   const design = renderToStaticMarkup(createElement(ShipDesignPanel, { shipId: initialShip.id }));
   assert.ok(design.includes('新規受注は貨物10t・12m³'));
   assert.equal(JSON.stringify({ memo, contract, voyage }), before);
-  console.log(JSON.stringify({ result: 'passed', checks: ['fleet renders lots and physical units', 'legacy cargo remains labeled', 'memo missing units not reconstructed', 'active contract reference and stored snapshot distinguished', 'cancellation status not settlement pending', 'design copy matches active capacity', 'presentation leaves inputs unchanged'] }, null, 2));
+  console.log(JSON.stringify({ result: 'passed', checks: ['fleet card renders status without cargo', 'memo missing units not reconstructed', 'active contract reference and stored snapshot distinguished', 'cancellation status not settlement pending', 'design copy matches active capacity', 'presentation leaves inputs unchanged'] }, null, 2));
 } finally {
   if (server) await server.close();
 }

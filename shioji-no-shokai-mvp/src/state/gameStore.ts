@@ -42,7 +42,6 @@ import type {
   PlanAcceptanceResult,
 } from "../domain/confirmedPlanReview";
 import { isValidShipFuel } from "../domain/coalFuel";
-import { applyDepartureFreeRefuel } from "../domain/freeRefuel";
 import { isSelectedSpeedWithinLimits } from "../domain/voyageSpeedValidation";
 import { readCargoLotSnapshot } from "../domain/lotContract";
 import { settleContract } from "../domain/settlement";
@@ -1153,15 +1152,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         return;
       }
 
-      const departureRefuel =
-        reviewedPlan !== undefined
-          ? applyDepartureFreeRefuel(
-              ship,
-              reviewedPlan.route,
-            )
-          : { ship, refuel: null };
-
-      const plannedShip = departureRefuel.ship;
+      // 出発港での補給は港の補給操作（有料）で行う。受注時に無料補給はしない。
+      const plannedShip = ship;
       const voyageShip: Ship = {
         ...plannedShip,
         cruisingSpeedKnots: speed,
@@ -1377,11 +1369,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
           voyage,
         );
 
-        const settledVoyage: Voyage = {
-          ...voyage,
-          settled: true,
-        };
-
         const settledShip = state.ships.find(
           (item) => item.id === voyage.shipId,
         );
@@ -1430,7 +1417,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         const next: GameState = {
           ...state,
           money: state.money + settlement.finalPayout,
-          activeVoyage: settledVoyage,
+          // 精算後は航海を終了し、船を着港先で待機させて次の依頼を受注可能にする。
+          activeVoyage: null,
           acceptedContract: null,
           ships: state.ships.map((item) =>
             item.id === updatedShip.id ? updatedShip : item,

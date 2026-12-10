@@ -38,7 +38,8 @@ try {
     const after = store.getState().gameState;
     assert.equal(after.ships[0].fuel.remainingTons, before.ships[0].fuel.capacityTons);
     assert.equal(before.ships[0].fuel.remainingTons, 0);
-    assert.equal(after.money, before.money);
+    // 出発港での補給は有料（120G/t、切り上げ）
+    assert.equal(after.money, before.money - Math.ceil(before.ships[0].fuel.capacityTons * 120));
     assert.equal(after.operationTime, before.operationTime);
     assert.equal(after.lastRealTimeSyncedAt, before.lastRealTimeSyncedAt);
     assert.equal(after.reputations, before.reputations);

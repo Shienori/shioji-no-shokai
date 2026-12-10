@@ -45,7 +45,8 @@ try {
   const full=at(seed,departure+86400000);
   assert.equal(full.activeVoyage.phase,'completed');assert.equal(full.activeVoyage.plannedNavigation.checkpoint.portCalls.length,1);
   assert.equal(full.ships[0].currentHexId,getPortHexId(endpoints.toPortId));
-  assert.equal(full.acceptedContract.id,contract.id);assert.equal(full.voyageMemos[0].settlement,null);assert.equal(full.money,1000);
+  assert.equal(full.acceptedContract.id,contract.id);assert.equal(full.voyageMemos[0].settlement,null);// 到着時に前払金の未使用分が返金される（受注時の前払いはこのテストの初期状態に含めない）
+  assert.equal(full.activeVoyage.fuelPrepayment.status,'settled');assert.equal(full.money,1000+full.activeVoyage.fuelPrepayment.refundedGold);
   assert.equal(full.voyageMemos[0].fuelConsumedTons,full.activeVoyage.plannedNavigation.checkpoint.totalFuelUsedTons);
   assert.deepEqual(at(JSON.parse(JSON.stringify(sailing)),departure+86400000),full);
   assert.equal(at(full,departure+86400001).ships[0].fuel.remainingTons,full.ships[0].fuel.remainingTons);
@@ -54,7 +55,7 @@ try {
   const emptySeed=begin(.001),returned=at(emptySeed,emptySeed.activeVoyage.departedRealTime+60000);
   assert.equal(returned.activeVoyage,null);assert.equal(returned.acceptedContract,null);
   assert.equal(returned.ships[0].currentPortId,endpoints.fromPortId);assert.equal(returned.ships[0].fuel.remainingTons,100);
-  assert.equal(returned.ships[0].activeContractId,null);assert.equal(returned.money,emptySeed.money);
+  assert.equal(returned.ships[0].activeContractId,null);assert.equal(returned.money,emptySeed.money+emptySeed.activeVoyage.fuelPrepayment.prepaidGold);
   assert.deepEqual(returned.reputations,emptySeed.reputations);assert.equal(returned.voyageMemos[0].settlement,null);
   assert.equal(returned.voyageMemos[0].fuelDepletionReturn.returnedToPortId,endpoints.fromPortId);
   assert.ok(Math.abs(returned.voyageMemos[0].fuelConsumedTons-.001)<1e-10);

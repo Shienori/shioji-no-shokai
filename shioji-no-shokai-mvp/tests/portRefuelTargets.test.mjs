@@ -36,7 +36,7 @@ try {
   assert.equal(refuelShipAtPort(id, 2.5).ok, true);
   let after = store.getState().gameState;
   assert.equal(after.ships[0].fuel.remainingTons, 2.5);
-  assert.equal(after.money, before.money);
+  assert.equal(after.money, before.money - Math.ceil(1.5 * 120));
   assert.equal(after.reputations, before.reputations);
   assert.equal(after.voyageMemos, before.voyageMemos);
   assert.equal(after.operationTime, before.operationTime);

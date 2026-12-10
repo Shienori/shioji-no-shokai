@@ -19,8 +19,8 @@ try {
  const stop=ports.find(port=>port.id!==endpoints.fromPortId&&port.id!==endpoints.toPortId);
  const built=buildVoyagePlanRoute({departurePortId:endpoints.fromPortId,destinationPortId:endpoints.toPortId},
  {stops:[{portId:stop.id,refuelTargetPercent:100}],legs:[{waypointHexIds:[]},{waypointHexIds:[]}]});assert.equal(built.ok,true);
- function begin(remaining=100){now=start;failSave=false;storage.clear();const state=structuredClone(seed);
- state.ships[0].fuel.capacityTons=100;state.ships[0].fuel.remainingTons=remaining;store.setState({gameState:state});return state;}
+ function begin(remaining=100,money=20000){now=start;failSave=false;storage.clear();const state=structuredClone(seed);
+ state.ships[0].fuel.capacityTons=100;state.ships[0].fuel.remainingTons=remaining;state.money=money;store.setState({gameState:state});return state;}
  function review(){const ship=store.getState().gameState.ships[0];return createConfirmedPlanReview(template.id,template,ship,built.route,
  ship.cruisingSpeedKnots,now,calculateContractSchedule(template,endpoints,now).deadlineAt);}
  const accept=r=>store.getState().acceptContract(r.offerId,r.shipId,r.selectedSpeedKnots,r);
@@ -28,7 +28,8 @@ try {
  assert.equal(accept(r).kind,'accepted');let state=store.getState().gameState;
  assert.ok(state.activeVoyage.plannedNavigation);assert.equal(Object.hasOwn(state.activeVoyage,'fuelNavigation'),false);
  assert.deepEqual(state.activeVoyage.plannedNavigation.route,built.route);
- assert.equal(state.ships[0].fuel.remainingTons,100);assert.equal(state.money,initial.money);
+ assert.equal(state.ships[0].fuel.remainingTons,100);// 受注時に途中補油分の燃料代を前払いする
+ assert.ok(state.activeVoyage.fuelPrepayment.prepaidGold>0);assert.equal(state.money,initial.money-state.activeVoyage.fuelPrepayment.prepaidGold);
  assert.equal(state.voyageMemos[0].plannedEtaRealTime,state.activeVoyage.forecastEtaRealTime);
  const saved=loadGame();assert.deepEqual(saved.activeVoyage.plannedNavigation,state.activeVoyage.plannedNavigation);
  const count=state.voyageMemos.length;accept(r);assert.equal(store.getState().gameState.voyageMemos.length,count);
@@ -42,12 +43,15 @@ try {
  const fuelUpdate=accept(r);assert.equal(fuelUpdate.kind,'reviewRequired');assert.equal(storage.size,0);
  assert.equal(accept(fuelUpdate.review).kind,'accepted');
  begin(.001);r=review();assert.equal(r.prediction.hasFuelShortage,true);assert.equal(accept(r).kind,'accepted');
+ // 寄港ありの計画でも受注時に出発港で無料補給しない
+ assert.equal(store.getState().gameState.ships[0].fuel.remainingTons,.001);
  begin();r=review();state=store.getState().gameState;
  store.setState({gameState:{...state,ships:state.ships.map(ship=>({...ship,fuel:{...ship.fuel,remainingTons:0}}))}});
  assert.equal(accept(r),undefined);assert.equal(storage.size,0);
+ begin(100,0);r=review();assert.equal(accept(r),undefined);assert.equal(storage.size,0);
  begin();r=review();const original=store.getState().gameState;failSave=true;
  assert.throws(()=>accept(r),/Save failed/);assert.equal(store.getState().gameState,original);assert.equal(storage.has(SAVE_KEY),false);failSave=false;
  begin();r=review();assert.equal(accept({...r,offerId:'different-offer'}),undefined);assert.equal(storage.size,0);
- const broken=structuredClone(r);broken.route.sections[0].hexIds.reverse();assert.equal(accept(broken),undefined);assert.equal(storage.size,0);
+ const broken=structuredClone(r);broken.route.sections[0].hexIds.reverse();assert.throws(()=>accept(broken),/Endpoint mismatch/);assert.equal(storage.size,0);
  console.log('Reviewed plan acceptance, reconfirmation, v8 save and sailing assertions passed; confirmation UI not connected yet');
 } finally {if(server)await server.close();Date.now=originalNow;if(previousStorage)Object.defineProperty(globalThis,'localStorage',previousStorage);else delete globalThis.localStorage;}

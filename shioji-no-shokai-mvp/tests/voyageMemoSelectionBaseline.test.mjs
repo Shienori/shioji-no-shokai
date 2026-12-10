@@ -76,13 +76,14 @@ try {
   store.setState({ gameState: state });
   store.getState().settleContract();
   state = store.getState().gameState;
-  assert.equal(state.voyageMemos[0].settlement, null);
-  assert.ok(state.voyageMemos[1].settlement);
+  // 現行仕様：精算は契約・船・受注時刻がすべて一致する未精算メモに記録する
+  assert.ok(state.voyageMemos[0].settlement);
+  assert.equal(state.voyageMemos[1].settlement, null);
   assert.equal(state.voyageMemos[2].settlement, null);
   assert.deepEqual(state.voyageMemos[3], untouched);
   assert.equal(state.activeVoyage, null);
   assert.equal(state.acceptedContract, null);
-  console.log('PASS settlement selects latest unsettled contract match without adding ship or accepted-time filters');
+  console.log('PASS settlement selects the unsettled memo matching contract, ship and accepted time');
 
   state = begin();
   base = state.voyageMemos[0];

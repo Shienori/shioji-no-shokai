@@ -9,7 +9,6 @@ try {
   server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)),
     server: { middlewareMode: true }, appType: 'custom' });
   const load = name => server.ssrLoadModule('/src/' + name + '.ts');
-  const { FleetPanel } = await server.ssrLoadModule('/src/components/fleet/FleetPanel.tsx');
   const { PlannedShipVoyageStatus } = await server.ssrLoadModule('/src/components/fleet/PlannedShipVoyageStatus.tsx');
   const { createConfirmedPlanVoyage } = await load('domain/confirmedPlanVoyage');
   const { progressConfirmedPlanLifecycle } = await load('domain/confirmedPlanLifecycle');
@@ -42,13 +41,10 @@ try {
   const calm = (_id, time) => ({ wind: { speedMps: 0, fromDeg: null }, startsAt: time, endsAt: time + 86400000 });
   const at = time => progressConfirmedPlanLifecycle({ ...initial, currentGameTime: time,
     operationTime: (time - start) * multiplier }, time, calm);
-  const idle = { ...structuredClone(initialShip), id: 'idle-time-test', name: '時刻非表示テスト船',
-    activeContractId: null, status: 'docked' };
   const render = state => {
     const clock = { realTimeMs: state.currentGameTime, operationTimeMs: state.operationTime };
-    return [renderToStaticMarkup(createElement(FleetPanel, {
-      ships: [state.ships[0], idle], voyage: state.activeVoyage, contract: state.acceptedContract,
-      operationTime: state.operationTime, displayClock: clock, onSelectShip: () => {} })),
+    // 現行仕様：時刻表示は船詳細画面の PlannedShipVoyageStatus のみ（船団カードには出さない）
+    return [
       renderToStaticMarkup(createElement(PlannedShipVoyageStatus, { ship: state.ships[0],
         voyage: state.activeVoyage, contract: state.acceptedContract, clock }))];
   };
@@ -62,8 +58,6 @@ try {
     }
     assert.deepEqual(render(JSON.parse(before)), output);
     assert.equal(JSON.stringify(state), before);
-    const idlePart = output[0].slice(output[0].indexOf(idle.name));
-    assert.equal(idlePart.includes('data-voyage-time-kind='), false);
     return output;
   };
   const loading = check(initial, 'time', '到着予想時刻', voyage.forecastEtaRealTime);

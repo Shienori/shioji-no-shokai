@@ -87,7 +87,8 @@ try {
     const flexible = acceptAndCheck([n1, n2, easy], easy, null);
     assert.ok(normalCount(flexible) >= 2);
     acceptAndCheck([n1, easy, hard], n1, 1);
-    acceptAndCheck([n1, n2, n1], n1, 3);
+    // 残りがnormal 2件なら補充枠の難易度は問わない（候補プールの増加で乱数結果が変わるため件数固定はしない）
+    acceptAndCheck([n1, n2, n1], n1, null);
   }
 
   const difficulties = contractTemplates.map(template => template.difficulty);

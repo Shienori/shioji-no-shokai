@@ -108,8 +108,8 @@ try {
     }
   }
   checks.push('existing sea-condition and forecast functions cover every sea HEX');
-  assert.equal(SAVE_VERSION, 8);
-  assert.equal(SAVE_KEY, 'shioji-no-shokai:save:v8');
+  assert.equal(SAVE_VERSION, 9);
+  assert.equal(SAVE_KEY, 'shioji-no-shokai:save:v9');
   const legacySaves = [6, 7].map(version => ({
     key: `shioji-no-shokai:save:v${version}`,
     value: JSON.stringify({ version, savedAtRealTime: now, gameState: { playerId: `legacy-v${version}-only` } }),
@@ -130,7 +130,7 @@ try {
   assert.equal(seed.portOffers.port_mira.length, 3);
   for (const ship of seed.ships) assert.equal(ship.currentHexId, getPortHexId(ship.currentPortId));
   saveGame(seed);
-  assert.equal(JSON.parse(storage.get(SAVE_KEY)).version, 8);
+  assert.equal(JSON.parse(storage.get(SAVE_KEY)).version, 9);
   assert.deepEqual(JSON.parse(JSON.stringify(loadGame())), JSON.parse(JSON.stringify(seed)));
   assertLegacyUntouched();
   const { tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
@@ -140,7 +140,7 @@ try {
   assert.ok(accepted.activeVoyage);
   assert.equal(accepted.activeVoyage.contractId, accepted.acceptedContract.id);
   assert.deepEqual(JSON.parse(JSON.stringify(loadGame())), JSON.parse(JSON.stringify(accepted)));
-  assert.equal(JSON.parse(storage.get(SAVE_KEY)).version, 8);
+  assert.equal(JSON.parse(storage.get(SAVE_KEY)).version, 9);
   const tutorialRoute = getRouteById(tutorialWheatContract.routeId);
   assert.equal(accepted.ships[0].currentHexId, getPortHexId(tutorialRoute.fromPortId));
   assertLegacyUntouched();

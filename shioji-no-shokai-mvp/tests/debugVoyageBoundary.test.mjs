@@ -35,7 +35,7 @@ try {
     assert.equal(result.kind,'found');events.push(result.event);
     assert.ok(result.atRealTime>=state.lastRealTimeSyncedAt);
     state=result.state;
-    assert.equal(state.money,1000);assert.equal(state.acceptedContract.id,contract.id);
+    assert.equal(state.money,1000+(state.activeVoyage.fuelPrepayment.status==='pending'?0:state.activeVoyage.fuelPrepayment.refundedGold));assert.equal(state.acceptedContract.id,contract.id);
     assert.equal(state.voyageMemos[0].settlement,null);
     assert.equal(state.activeVoyage.forecastEtaRealTime,original.activeVoyage.forecastEtaRealTime);
   }
@@ -45,7 +45,7 @@ try {
   assert.deepEqual(find(JSON.parse(before),calm),find(original,calm));
   const weak=seed(.001),departure=find(weak,calm),depleted=find(departure.state,calm);
   assert.equal(depleted.event,'fuelDepleted');assert.equal(depleted.state.activeVoyage,null);
-  assert.equal(depleted.state.money,1000);assert.equal(depleted.state.voyageMemos[0].settlement,null);
+  assert.equal(depleted.state.money,1000+original.activeVoyage.fuelPrepayment.prepaidGold);assert.equal(depleted.state.voyageMemos[0].settlement,null);
   const noWind=find(find(original,calm).state,()=>null,60000);
   assert.equal(noWind.kind,'unavailable');
   assert.throws(()=>find(original,calm,0));

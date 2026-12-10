@@ -65,7 +65,8 @@ try {
   initial=begin(.001);state=tick(initial.activeVoyage.departedRealTime+60000);
   assert.equal(state.activeVoyage,null);assert.equal(state.acceptedContract,null);
   assert.equal(state.ships[0].currentPortId,endpoints.fromPortId);assert.equal(state.ships[0].fuel.remainingTons,100);
-  assert.equal(state.money,initial.money);assert.deepEqual(state.reputations,initial.reputations);
+  // 燃料切れ時は未使用の前払金を即返金する
+  assert.equal(state.money,initial.money+initial.activeVoyage.fuelPrepayment.prepaidGold);assert.deepEqual(state.reputations,initial.reputations);
   assert.equal(state.voyageMemos[0].fuelDepletionReturn.returnedToPortId,endpoints.fromPortId);
   const terminal=structuredClone(state.voyageMemos[0]);tick(now+1000);
   assert.deepEqual(store.getState().gameState.voyageMemos[0],terminal);
