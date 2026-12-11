@@ -46,7 +46,9 @@ try {
  assert.deepEqual(present(JSON.parse(JSON.stringify(afterStop.ships[0])),JSON.parse(JSON.stringify(voyageOf(afterStop))),contract),stopModel);
  const html=renderToStaticMarkup(createElement(PlannedShipVoyageStatus,{ship:full.ships[0],voyage:voyageOf(full),contract}));
  for(const label of ['計画ETA（受注時固定）','実到着（荷卸し前）','補油処理済み','航路距離の進捗','受注時に確定した全区間の航路と実船位'])assert.ok(html.includes(label),label);
- const integrated=renderToStaticMarkup(createElement(ShipDetailScreen,{ship:sailing.ships[0],voyage:voyageOf(sailing),contract,operationTime:sailing.operationTime,voyageMemos:[],onBack:()=>{}}));
+ const {checkPortRefuel}=await server.ssrLoadModule('/src/state/portRefuel.ts');
+ const refuelControls={check:(shipId,targetTons)=>checkPortRefuel(sailing,shipId,targetTons),refuel:()=>({ok:false,message:''})};
+ const integrated=renderToStaticMarkup(createElement(ShipDetailScreen,{ship:sailing.ships[0],voyage:voyageOf(sailing),contract,voyageMemos:[],refuelControls,onBack:()=>{}}));
  assert.ok(integrated.includes('現在状況（確定計画）'));assert.ok(integrated.includes(`data-plan-eta="${voyage.forecastEtaRealTime}"`));
  const broken={...voyage,plannedNavigation:null};
  assert.throws(()=>present(ship,broken,contract));

@@ -10,6 +10,8 @@
 - 船団カードと船の詳細で重複していた「待機中／航海中」などの状態名、現在位置の言い方（港名か「〇〇港の沖」か）、金額の「1,234 G」表記を `ui/presenters/` の1か所にまとめた。
 - HEX間の距離の計算が3か所に書かれていたのを `domain/map/hexMap.ts` の `getHexDistance` に一本化した。
 - `tsconfig.json` で使っていない変数・引数をエラーにした（`noUnusedLocals` `noUnusedParameters`）。船団一覧の使われていない引数を削除。
+- 画面（`ui/`）がストアを直接読み書きしないようにした。所持金・時刻・補給の検査と実行は `app/MainPage.tsx` から props で渡す。石炭補給は画面から状態を書き換えていたのを、ストアの `refuelShip` 操作にした。`tests/architecture/` のテストで `ui/` から `state/gameStore` への import を禁止。
+- 依頼カードがゲーム状態全体を受け取って受注可否を判定していたのを、`state/selectors.ts` の `selectBoardAcceptance` で先に判定して結果だけ渡すようにした。依頼板の判定時刻は描画ごとに1つにそろえた。
 
 ## 未リリース — 画面の小さな直し
 

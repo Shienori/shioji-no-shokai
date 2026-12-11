@@ -14,12 +14,12 @@ import { getPortById } from "../../data/ports";
 import { findShipperById } from "../../data/shippers";
 import { getConsigneeByPortId } from "../../data/consignees";
 import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
-import { useGameStore } from "../../state/gameStore";
 import { VoyageRouteEditor } from "./VoyageRouteEditor";
 import { CapacityGauge } from "../contracts/CapacityGauge";
 import { VoyagePlanReviewDetails } from "./VoyagePlanReviewDetails";
 import { SpeedSelectionPanel, FuelCalculationPanel } from "./VoyagePlanCalculationPanel";
 import { PortRefuelPanel } from "../fleet/PortRefuelPanel";
+import type { PortRefuelControls } from "../fleet/PortRefuelPanel";
 import "../styles/voyagePlanFlow.css";
 import "../styles/contractOffer.css";
 import { formatGold } from "../presenters/money";
@@ -32,8 +32,7 @@ export function getVoyagePlanNextStep(step: PlanStep, canProceed: boolean): Plan
 export function getVoyagePlanPreviousStep(step: PlanStep): PlanStep { return Math.max(1, step - 1) as PlanStep; }
 const date = (time: number) => formatDateTime(ceilTo1Minute(time));
 
-export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, ships, eligibleShips, acceptReason, offeredDeadlineAt, onAccept, onClose }: Props) {
-  const money = useGameStore(state => state.gameState.money);
+export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, ships, eligibleShips, acceptReason, offeredDeadlineAt, money, refuelControls, onAccept, onClose }: Props) {
   const [step, setStep] = useState<PlanStep>(1);
   const [shipId, setShipId] = useState<string | null>(null);
   const [selectedSpeed, setSelectedSpeed] = useState<number | null>(null);
@@ -207,7 +206,7 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
       {refuelShip && <div className="voyage-flow-backdrop" style={{ zIndex: 1300 }}>
         <div className="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="refuel-modal-title">
           <h3 id="refuel-modal-title">出発港で補油</h3>
-          <PortRefuelPanel key={refuelShip.id} shipId={refuelShip.id} />
+          <PortRefuelPanel key={refuelShip.id} ship={refuelShip} controls={refuelControls} />
           <button type="button" className="btn btn-secondary" onClick={() => setRefuelShipId(null)}>閉じる</button>
         </div>
       </div>}
@@ -218,6 +217,9 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
 interface Props {
   offerId: string; contract: ContractTemplate; rewardAmount: number; ships: Ship[]; eligibleShips: Ship[];
   acceptReason: string | null; offeredDeadlineAt: number | null;
+  /** 所持金。燃料の前払い後の残高を示すのに使う。 */
+  money: number;
+  refuelControls: PortRefuelControls;
   onAccept: (shipId: string, speed: number, review: ConfirmedPlanReview) => PlanAcceptanceResult | void;
   onClose: () => void;
 }

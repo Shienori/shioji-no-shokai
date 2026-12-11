@@ -1,25 +1,29 @@
 import { useId, useState } from "react";
 import { isValidShipFuel } from "../../domain/ship/coalFuel";
-import { useGameStore } from "../../state/gameStore";
+import type { Ship, ShipId } from "../../domain/types";
 import { FUEL_PRICE_GOLD_PER_TON } from "../../data/gameConstants";
-import { checkPortRefuel, refuelShipAtPort } from "../../state/portRefuel";
+import type { PortRefuelCheck } from "../../state/portRefuel";
 import { formatGoldCompact } from "../presenters/money";
 
 function tons(value: number): string {
   return value > 0 && value < 0.01 ? "0.01t未満" : `${value.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}t`;
 }
 
-export function PortRefuelPanel({ shipId }: { shipId: string }) {
-  const state = useGameStore((store) => store.gameState);
+/** 港での補給の検査と実行。画面は状態を直接さわらず、app/ から渡されたこの2つだけを使う。 */
+export interface PortRefuelControls {
+  check: (shipId: ShipId, targetTons?: number) => PortRefuelCheck;
+  refuel: (shipId: ShipId, targetTons?: number) => { ok: boolean; message: string };
+}
+
+export function PortRefuelPanel({ ship, controls }: { ship: Ship; controls: PortRefuelControls }) {
   const [message, setMessage] = useState<string | null>(null);
   const [targetPercent, setTargetPercent] = useState(100);
   const sliderId = useId();
-  const ship = state.ships.find((item) => item.id === shipId);
-  if (!ship || ship.kind !== "powered") return null;
+  if (ship.kind !== "powered") return null;
   const fuel = isValidShipFuel(ship.fuel) ? ship.fuel : null;
   const targetTons = fuel ? fuel.capacityTons * (targetPercent / 100) : undefined;
-  const baseCheck = checkPortRefuel(state, shipId);
-  const check = checkPortRefuel(state, shipId, targetTons);
+  const baseCheck = controls.check(ship.id);
+  const check = controls.check(ship.id, targetTons);
   function selectTarget(percent: number) {
     setTargetPercent(percent);
     setMessage(null);
@@ -49,7 +53,7 @@ export function PortRefuelPanel({ shipId }: { shipId: string }) {
     </>}
     <div className="kv"><span>補給費用</span><span>{formatGoldCompact(check.costGold)}</span></div>
     <button className="btn btn-secondary" type="button" disabled={!check.canRefuel} onClick={() => {
-      setMessage(refuelShipAtPort(shipId, targetTons).message);
+      setMessage(controls.refuel(ship.id, targetTons).message);
     }}>この量まで補給（{formatGoldCompact(check.costGold)}）</button>
     {!check.canRefuel && <p className="contract-card-detail">{check.reason}</p>}
     <p role="status" aria-live="polite">{message}</p>

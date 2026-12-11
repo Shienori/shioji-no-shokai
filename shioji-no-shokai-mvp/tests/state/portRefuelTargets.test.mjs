@@ -15,7 +15,8 @@ let server;
 try {
   server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
   const { useGameStore: store } = await server.ssrLoadModule('/src/state/gameStore.ts');
-  const { refuelShipAtPort, checkPortRefuel } = await server.ssrLoadModule('/src/state/portRefuel.ts');
+  const { checkPortRefuel } = await server.ssrLoadModule('/src/state/portRefuel.ts');
+  const refuelShipAtPort = (shipId, targetTons) => store.getState().refuelShip(shipId, targetTons);
   const { loadGame } = await server.ssrLoadModule('/src/persistence/save.ts');
   const seed = structuredClone(store.getState().gameState);
   const id = seed.ships[0].id;

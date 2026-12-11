@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { AcceptedContract, ContractTemplate, GameState, PortId, Ship, Voyage } from "../../domain/types";
+import type { AcceptedContract, ContractTemplate, PortId, Voyage } from "../../domain/types";
+import type { BoardAcceptance, BoardContract } from "../../state/selectors";
 import { ContractCard } from "./ContractCard";
 import { ports, getPortById } from "../../data/ports";
 import { getRouteById } from "../../data/routes";
@@ -10,15 +11,14 @@ interface ContractBoardProps {
   selectedPortId: PortId;
   onSelectPort: (portId: PortId) => void;
   fixedContract: ContractTemplate | null;
-  contracts: Array<{ offerId: string; template: ContractTemplate }>;
+  fixedContractAcceptance: BoardAcceptance | null;
+  contracts: BoardContract[];
   nextRefreshAt: number;
   currentTime: number;
   acceptedContract: AcceptedContract | null;
   voyage: Voyage | null;
   progress: number;
   operationTime: number;
-  gameState?: GameState;
-  ships?: Ship[];
   // Normal requests use offer IDs; the fixed tutorial uses its template ID.
   onSelectContract: (selectionId: string) => void;
 }
@@ -34,6 +34,7 @@ export function ContractBoard({
   selectedPortId,
   onSelectPort,
   fixedContract,
+  fixedContractAcceptance,
   contracts,
   nextRefreshAt,
   currentTime,
@@ -41,8 +42,6 @@ export function ContractBoard({
   voyage,
   progress,
   operationTime,
-  gameState,
-  ships,
   onSelectContract,
 }: ContractBoardProps) {
   const [showActiveContract, setShowActiveContract] = useState(false);
@@ -103,20 +102,17 @@ export function ContractBoard({
             <ContractCard
               contract={fixedContract}
               onSelect={() => onSelectContract(fixedContract.id)}
-              gameState={gameState}
-              ships={ships}
+              acceptance={fixedContractAcceptance ?? undefined}
               now={currentTime}
             />
           </div>
         )}
-        {contracts.map(({ offerId, template }) => (
+        {contracts.map(({ offerId, template, acceptance }) => (
           <ContractCard
             key={offerId}
             contract={template}
             onSelect={() => onSelectContract(offerId)}
-            gameState={gameState}
-            ships={ships}
-            offerId={offerId}
+            acceptance={acceptance}
             now={currentTime}
           />
         ))}

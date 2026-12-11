@@ -13,6 +13,8 @@ import { ArrivalReportPage } from "../ui/arrival/ArrivalReportPage";
 import { createArrivalReportContent } from "../ui/arrival/arrivalReportContent";
 import { selectUnreadArrivalReport } from "../state/arrivalReport";
 import { selectContractBoard, selectContractPlanning, selectVoyageProgress } from "../state/selectors";
+import { checkPortRefuel } from "../state/portRefuel";
+import type { PortRefuelControls } from "../ui/fleet/PortRefuelPanel";
 import { getAcceptedContract, getActiveVoyage } from "../domain/voyage/assignment";
 
 export function MainPage() {
@@ -26,15 +28,22 @@ export function MainPage() {
   const selectShip = useGameStore((state) => state.selectShip);
   const selectPort = useGameStore((state) => state.selectPort);
   const acceptContract = useGameStore((state) => state.acceptContract);
+  const refuelShip = useGameStore((state) => state.refuelShip);
 
   const cancelContract = useGameStore((state) => state.cancelContract);
   const markArrivalReportRead = useGameStore((state) => state.markArrivalReportRead);
 
   const selectedPortId = gameState.selectedPortId;
-  const board = selectContractBoard(gameState);
-  const { contracts, fixedContract } = board;
+  // 依頼の期限・受注可否・到着目安は、この描画の時刻ひとつで判定する。
+  const now = Date.now();
+  const board = selectContractBoard(gameState, now);
+  const { contracts, fixedContract, fixedContractAcceptance } = board;
   const { selectedOffer, selectedContract, selectedRewardAmount, eligibleShips, acceptReason } =
-    selectContractPlanning(gameState, board, selectedContractId, Date.now());
+    selectContractPlanning(gameState, board, selectedContractId, now);
+  const refuelControls: PortRefuelControls = {
+    check: (shipId, targetTons) => checkPortRefuel(gameState, shipId, targetTons),
+    refuel: refuelShip,
+  };
   const selectedShip = selectedShipId === null ? null : gameState.ships.find((ship) => ship.id === selectedShipId) ?? null;
   const voyage = getActiveVoyage(gameState);
   const acceptedContract = getAcceptedContract(gameState);
@@ -64,22 +73,22 @@ export function MainPage() {
   };
 
   if (selectedShip && !planningOpen) return <div className="phone">
-    <ShipDetailScreen displayClock={displayClock} ship={selectedShip} voyage={voyage} contract={acceptedContract} operationTime={gameState.operationTime} voyageMemos={gameState.voyageMemos} onBack={() => selectShip(null)} />
+    <ShipDetailScreen displayClock={displayClock} ship={selectedShip} voyage={voyage} contract={acceptedContract} voyageMemos={gameState.voyageMemos} refuelControls={refuelControls} onBack={() => selectShip(null)} />
   </div>;
 
   return <div className="phone">
     <div ref={background} aria-hidden={planningOpen ? true : undefined}>
-      <AppHeader />
+      <AppHeader money={gameState.money} currentGameTime={gameState.currentGameTime} />
       <TabBar activeTab={activeTab} onChange={setActiveTab} />
       <main className="page"><div className="page-body">
         {arrivalReport ? <ArrivalReportPage report={arrivalReport} onClose={() => markArrivalReportRead(arrivalReport.voyageNumber)} />
-          : activeTab === "contracts" ? <ContractBoard selectedPortId={selectedPortId} onSelectPort={(portId) => { selectContract(null); selectPort(portId); }} fixedContract={fixedContract} contracts={contracts} nextRefreshAt={gameState.nextRefreshAt} currentTime={Date.now()} acceptedContract={acceptedContract} voyage={voyage} progress={progress} operationTime={gameState.operationTime} gameState={gameState} ships={gameState.ships} onSelectContract={selectContract} />
-          : activeTab === "chart" ? <WorldMapTab ships={gameState.ships} voyage={voyage} contract={acceptedContract} />
+          : activeTab === "contracts" ? <ContractBoard selectedPortId={selectedPortId} onSelectPort={(portId) => { selectContract(null); selectPort(portId); }} fixedContract={fixedContract} fixedContractAcceptance={fixedContractAcceptance} contracts={contracts} nextRefreshAt={gameState.nextRefreshAt} currentTime={now} acceptedContract={acceptedContract} voyage={voyage} progress={progress} operationTime={gameState.operationTime} onSelectContract={selectContract} />
+          : activeTab === "chart" ? <WorldMapTab ships={gameState.ships} voyage={voyage} contract={acceptedContract} currentRealTime={gameState.currentGameTime} />
           : <FleetPanel ships={gameState.ships} voyage={voyage} contract={acceptedContract} operationTime={gameState.operationTime} onSelectShip={selectShip} onCancelContract={cancelContract} />}
       </div></main>
       <NextVoyageBoundaryButton voyage={voyage} planningOpen={planningOpen} />
       <button className="btn btn-secondary" type="button" onClick={() => useGameStore.getState().resetGame()}>デバッグ: 初期化</button>
     </div>
-    {planningOpen && selectedContract && selectedContractId !== null && selectedRewardAmount !== null && <PlannedContractDetailScreen key={selectedContractId} offerId={selectedContractId} contract={selectedContract} rewardAmount={selectedRewardAmount} ships={gameState.ships} eligibleShips={eligibleShips} acceptReason={acceptReason} offeredDeadlineAt={selectedOffer?.deadlineAt ?? null} onAccept={(shipId, speed, review) => handleAccept(selectedContractId, shipId, speed, review)} onClose={() => selectContract(null)} />}
+    {planningOpen && selectedContract && selectedContractId !== null && selectedRewardAmount !== null && <PlannedContractDetailScreen key={selectedContractId} offerId={selectedContractId} contract={selectedContract} rewardAmount={selectedRewardAmount} ships={gameState.ships} eligibleShips={eligibleShips} acceptReason={acceptReason} offeredDeadlineAt={selectedOffer?.deadlineAt ?? null} money={gameState.money} refuelControls={refuelControls} onAccept={(shipId, speed, review) => handleAccept(selectedContractId, shipId, speed, review)} onClose={() => selectContract(null)} />}
   </div>;
 }

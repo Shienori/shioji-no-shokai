@@ -1,10 +1,10 @@
-import type { ContractTemplate, GameState, Ship } from "../../domain/types";
+import type { ContractTemplate } from "../../domain/types";
+import type { BoardAcceptance } from "../../state/selectors";
 import { getPortById } from "../../data/ports";
 import { getRouteById } from "../../data/routes";
 import { getCargoPresentation } from "../presenters/cargoPresentation";
 import { calculateContractSchedule } from "../../domain/contract/contractSchedule";
 import { formatDateTime, formatDuration } from "../../domain/time/time";
-import { evaluateContractAcceptance } from "../../domain/contract/contractAcceptance";
 import { calculateContractNet } from "../../domain/contract/contractExpenses";
 import { getContractCargoLot } from "../../domain/cargo/lotContract";
 import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
@@ -14,13 +14,12 @@ import { formatGold } from "../presenters/money";
 interface ContractCardProps {
   contract: ContractTemplate;
   onSelect: () => void;
-  gameState?: GameState;
-  ships?: Ship[];
-  offerId?: string;
+  /** 受注できるか。省略すると受注可否の表示を出さない。 */
+  acceptance?: BoardAcceptance;
   now?: number;
 }
 
-export function ContractCard({ contract, onSelect, gameState, ships, offerId, now = Date.now() }: ContractCardProps) {
+export function ContractCard({ contract, onSelect, acceptance, now = Date.now() }: ContractCardProps) {
   const route = getRouteById(contract.routeId);
   const display = getCargoPresentation(contract);
   if (!display) return <div className="contract-card" role="alert">貨物の数量・単位データを確認できません。</div>;
@@ -31,10 +30,7 @@ export function ContractCard({ contract, onSelect, gameState, ships, offerId, no
   let loadingRealMs = 0;
   try { loadingRealMs = getContractCargoLot(contract).loadingDurationMs / GAME_TIME_MULTIPLIER; } catch { /* 積込時間が分からなければ航海時間だけで示す */ }
   const estimatedArrivalAt = sailingArrivalAt + loadingRealMs;
-  const checks = gameState && ships ? ships.map((ship) => evaluateContractAcceptance(contract, ship, gameState, now, offerId)) : [];
   const money = calculateContractNet(contract.offeredReward, contract);
-  const canAccept = checks.some((check) => check.canAccept);
-  const rejectionReason = canAccept ? null : checks.find((check) => check.reason)?.reason ?? null;
   return <button className="contract-card contract-offer-card" type="button" onClick={onSelect}>
     <div className="contract-offer-main">
       <span className="contract-offer-icon" aria-hidden="true">
@@ -46,8 +42,8 @@ export function ContractCard({ contract, onSelect, gameState, ships, offerId, no
         {contract.purpose && <p className="contract-offer-purpose">「{contract.purpose}」</p>}
         <p className="contract-offer-meta">{display.label}</p>
         <p className="contract-offer-meta">重量 {display.weightLabel} / 容積 {display.volumeLabel}</p>
-        {gameState && ships && <span className={`contract-acceptance-badge ${canAccept ? "is-available" : "is-unavailable"}`}>
-          {canAccept ? "受注可能" : "受注不可"}{!canAccept && rejectionReason && `：${rejectionReason}`}
+        {acceptance && <span className={`contract-acceptance-badge ${acceptance.canAccept ? "is-available" : "is-unavailable"}`}>
+          {acceptance.canAccept ? "受注可能" : "受注不可"}{!acceptance.canAccept && acceptance.reason && `：${acceptance.reason}`}
         </span>}
         <p className="contract-offer-timing">航海所要時間：{formatDuration(voyageDurationMs)} / 到着目安：{formatDateTime(estimatedArrivalAt)}</p>
       </div>

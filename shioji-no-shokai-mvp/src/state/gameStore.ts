@@ -9,6 +9,7 @@ import { advanceGameState } from "./clock";
 import { acceptContractTransition } from "./acceptContract";
 import { cancelContractTransition } from "./cancelContract";
 import { markArrivalReportRead } from "./arrivalReport";
+import { refuelTransition } from "./portRefuel";
 import { diagnosticState, persist } from "./persist";
 import { getActiveVoyage } from "../domain/voyage/assignment";
 
@@ -32,6 +33,8 @@ interface GameStore {
   ) => PlanAcceptanceResult | void;
   cancelContract: (shipId: ShipId) => boolean;
   markArrivalReportRead: (voyageNumber: number) => void;
+  /** 港で石炭を目標量まで補給する。保存に成功したときだけ状態を変える。 */
+  refuelShip: (shipId: ShipId, targetTons?: number) => { ok: boolean; message: string };
   resetGame: () => void;
 }
 
@@ -132,6 +135,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const next = markArrivalReportRead(get().gameState, voyageNumber);
     persist(next, "markArrivalReportRead");
     set({ gameState: next });
+  },
+
+  refuelShip: (shipId, targetTons) => {
+    const result = refuelTransition(get().gameState, shipId, targetTons);
+    if (result.kind === "rejected") return { ok: false, message: result.message };
+    try { saveGame(result.next); }
+    catch { return { ok: false, message: "保存できなかったため補給していません。保存領域を確認してください" }; }
+    set({ gameState: result.next });
+    return { ok: true, message: `選択した目標量まで石炭を補給しました（${result.costGold}G）` };
   },
 
   resetGame: () => {

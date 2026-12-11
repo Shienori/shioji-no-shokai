@@ -7,9 +7,17 @@ import { evaluateContractAcceptance } from "../domain/contract/contractAcceptanc
 import { calculateVoyageProgress } from "../domain/voyage/voyage";
 import { getAcceptedContract, getActiveAssignment } from "../domain/voyage/assignment";
 
+/** 依頼板に出す依頼を、いまの船団で受けられるか。 */
+export interface BoardAcceptance {
+  canAccept: boolean;
+  /** 受けられないときの理由（どの船でも受けられない場合、最初の船の理由）。 */
+  reason: string | null;
+}
+
 export interface BoardContract {
   offerId: string;
   template: ContractTemplate;
+  acceptance: BoardAcceptance;
 }
 
 export interface ContractBoardView {
@@ -18,10 +26,22 @@ export interface ContractBoardView {
   contracts: BoardContract[];
   /** チュートリアル依頼。セレネ港で未受注のときだけ出す。 */
   fixedContract: ContractTemplate | null;
+  fixedContractAcceptance: BoardAcceptance | null;
   tutorialReward: number | null;
 }
 
-export function selectContractBoard(gameState: GameState): ContractBoardView {
+export function selectBoardAcceptance(
+  gameState: GameState,
+  contract: ContractTemplate,
+  now: number,
+  offerId?: string,
+): BoardAcceptance {
+  const checks = gameState.ships.map((ship) => evaluateContractAcceptance(contract, ship, gameState, now, offerId));
+  const canAccept = checks.some((check) => check.canAccept);
+  return { canAccept, reason: canAccept ? null : checks.find((check) => check.reason)?.reason ?? null };
+}
+
+export function selectContractBoard(gameState: GameState, now: number): ContractBoardView {
   const selectedPortId = gameState.selectedPortId;
   const offeredContracts = gameState.portOffers[selectedPortId] ?? [];
   const contracts = offeredContracts
@@ -29,7 +49,8 @@ export function selectContractBoard(gameState: GameState): ContractBoardView {
       offerId: offer.id,
       template: { ...getContractTemplateById(offer.templateId), offeredReward: offer.offeredReward },
     }))
-    .filter((item) => getRouteById(item.template.routeId).fromPortId === selectedPortId);
+    .filter((item) => getRouteById(item.template.routeId).fromPortId === selectedPortId)
+    .map((item) => ({ ...item, acceptance: selectBoardAcceptance(gameState, item.template, now, item.offerId) }));
   const tutorialAccepted =
     gameState.acceptedContractIds.includes(tutorialWheatContract.id) ||
     getAcceptedContract(gameState)?.templateId === tutorialWheatContract.id ||
@@ -39,7 +60,9 @@ export function selectContractBoard(gameState: GameState): ContractBoardView {
   const fixedContract =
     showTutorial && tutorialReward !== null ? { ...tutorialWheatContract, offeredReward: tutorialReward } : null;
 
-  return { offeredContracts, contracts, fixedContract, tutorialReward };
+  const fixedContractAcceptance = fixedContract ? selectBoardAcceptance(gameState, fixedContract, now) : null;
+
+  return { offeredContracts, contracts, fixedContract, fixedContractAcceptance, tutorialReward };
 }
 
 export interface ContractPlanningView {
