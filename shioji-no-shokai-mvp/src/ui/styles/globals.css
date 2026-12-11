@@ -45,8 +45,6 @@ main>section{width:100%;min-width:0}
 .ship-load{font-size:13px;color:var(--sub);text-align:right}
 .progress-block{margin-bottom:10px}
 .progress-heading{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-bottom:5px}
-.hex-map{width:100%;overflow:hidden}
-.hex-map svg{display:block;width:100%;height:auto}
 .breakdown{background:var(--panel2);border-radius:10px;padding:10px;margin-top:10px}
 .breakdown .kv:last-child{border-bottom:none;font-weight:700}
 .contract-board{width:100%;min-width:0}
@@ -86,8 +84,6 @@ main>section{width:100%;min-width:0}
 /* Fleet画面を受注前契約板基準へ統一 */
 .fleet-board .fleet-card{cursor:default}
 .fleet-board .fleet-card .ship-detail-button{margin-top:10px}
-.fleet-board .map-card summary,.fleet-board .debug-card summary{cursor:pointer;font-weight:700}
-.fleet-board .map-card[open] summary,.fleet-board .debug-card[open] summary{margin-bottom:8px}
 
 /* 受注後も契約板に留まる */
 .active-contract-card{cursor:default}
@@ -136,25 +132,7 @@ main>section{width:100%;min-width:0}
 .detail-tab{flex:1;padding:10px 6px;border:1px solid var(--line);border-radius:var(--card-radius);background:var(--panel);color:var(--sub);font-size:13px;font-weight:700;cursor:pointer;transition:border-color .15s,color .15s,background-color .15s}
 .detail-tab.active{color:var(--text);border-color:var(--gold);background:var(--panel2)}
 .detail-tab-panel{animation:detailFadeIn .2s ease}
-.chart-fullscreen{flex:1;min-height:60vh;overflow:hidden;border:1px solid var(--line);border-radius:var(--card-radius);background:var(--panel)}
-.chart-fullscreen .route-sea-condition-tab{min-width:0;margin-bottom:0}
 
-/* 海況予報ウィンドウ */
-.route-sea-condition-tab{background:#0f1a24;color:#e8f1f5}
-.route-sea-condition-tab .route-sea-header,
-.route-sea-condition-tab .route-sea-time-labels,
-.route-sea-condition-tab .route-sea-hint,
-.route-sea-condition-tab .route-sea-status{color:#e8f1f5}
-.route-sea-condition-tab .kv span{color:#e8f1f5}
-.route-sea-condition-tab .kv span:first-child{color:#9db4c0}
-.route-sea-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;padding:8px 10px;border-radius:8px;background:#f8fafc;color:#0f172a;font-size:12px}
-.route-sea-legend span{display:inline-flex;align-items:center;gap:5px;color:#0f172a}
-.legend-swatch{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(15,23,42,.25)}
-.legend-swatch.calm{background:#dbe7ef}
-.legend-swatch.followingWind{background:#bbf7d0}
-.legend-swatch.headwind{background:#fecaca}
-.legend-swatch.route{background:linear-gradient(90deg,#f4c95d,#fb923c)}
-.route-sea-map svg{max-height:38vh}
 @keyframes detailFadeIn{from{opacity:0}to{opacity:1}}
 /* 押し下げ状態のある切り替えボタン（速力・海図の表示モードなど）は、選ばれている方を目で見て分かるようにする */
 button[aria-pressed="true"]{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
