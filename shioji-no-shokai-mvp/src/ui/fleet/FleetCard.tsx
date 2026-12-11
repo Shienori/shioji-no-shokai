@@ -58,7 +58,7 @@ export function FleetCard({
           type="button"
           onClick={() => onSelectShip(ship.id)}
         >
-          詳細
+          船の詳細
         </button>
       </div>
     </article>

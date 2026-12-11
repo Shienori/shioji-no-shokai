@@ -54,41 +54,43 @@ export function PlanWeatherChart({ route, baseRealTime, departureRealTime, plann
   const point = getMapCenter(position.axial);
   const path = route.sections.flatMap((section, index) => index === 0 ? [...section.hexIds] : section.hexIds.slice(1));
   return <section className="card detail-card" aria-label="編集航路の計画船位と予報" data-plan-eta={plannedEtaRealTime}>
-    <h3>計画船位と海況予報</h3>
-    <p>計画上の位置は、設定速力で風・積載減速なしに進む位置です。気象予測船位・実船位・到着保証ではありません。途中補油の待ち時間は0です。</p>
-    <label>計画時間バー {percent.toFixed(1)}%
+    <h3>航路の風の予報</h3>
+    <p className="route-editor-note">つまみを動かすと、その時刻に船がいる予定の場所（紫の丸）と、航路の風の予報が見られます。</p>
+    <label className="forecast-slider">出港から到着まで {percent.toFixed(0)}%
       <input aria-label="計画基準時刻から計画ETAまでの時間バー" type="range" min={0} max={100} step={0.1} value={percent}
         onChange={event => setPercent(Number(event.target.value))} style={{ display: "block", width: "100%" }} />
     </label>
-    <p>選択時刻 {format(target)} ／ 計画ETA {format(plannedEtaRealTime)} ／ 計画区間 {position.sectionIndex + 1}/{route.sections.length}</p>
-    <p>予報取得時刻 {format(forecastCapturedAt)} ／ 予報発行 {forecast?.sections[0] ? format(forecast.sections[0].issuedAt) : "取得不可"}。表示操作や速力変更だけでは予報版を更新しません。</p>
-    <div role="group" aria-label="計画予報海図の倍率">
-      <button type="button" disabled={zoom <= 1} onClick={() => setZoom(value => Math.max(1, value - 0.5))}>縮小</button>
+    <p className="route-editor-distance">表示中の時刻 <strong>{format(target)}</strong> ／ 到着予定 {format(plannedEtaRealTime)}{route.sections.length > 1 ? ` ／ 区間 ${position.sectionIndex + 1}/${route.sections.length}` : ""}</p>
+    <p className="route-editor-note">予報の発表 {forecast?.sections[0] ? format(forecast.sections[0].issuedAt) : "取得できません"}（{format(forecastCapturedAt)} に取得）</p>
+    <div role="group" aria-label="計画予報海図の倍率" className="route-editor-toolbar">
+      <button type="button" className="route-tool" aria-label="縮小" disabled={zoom <= 1} onClick={() => setZoom(value => Math.max(1, value - 0.5))}>－</button>
       <output>{Math.round(zoom * 100)}%</output>
-      <button type="button" disabled={zoom >= 3} onClick={() => setZoom(value => Math.min(3, value + 0.5))}>拡大</button>
-      <button type="button" onClick={() => { setZoom(1); setPercent(0); }}>計画開始へ戻す</button>
+      <button type="button" className="route-tool" aria-label="拡大" disabled={zoom >= 3} onClick={() => setZoom(value => Math.min(3, value + 0.5))}>＋</button>
+      <button type="button" className="route-tool" onClick={() => { setZoom(1); setPercent(0); }}>出港時に戻す</button>
     </div>
     <div style={{ overflow: "auto", maxHeight: "60vh" }}><div style={{ width: 600 * zoom, position: "relative" }}>
-      <HexMap routeHexIds={path} ships={ships.map(ship => ({ name: `${ship.name}（実船位・参照時）`, hexId: ship.currentHexId }))} ariaLabel="編集した予定コースと参照時の実船位" />
+      <HexMap routeHexIds={path} ships={ships.map(ship => ({ name: ship.name, hexId: ship.currentHexId }))} ariaLabel="予定の航路と船のいまの位置" />
       <svg viewBox={viewBox} role="img" aria-label="計画上の位置と選択時刻の予報風" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
         <NumericWindMarkers rows={rows} />
         <g transform={`translate(${point.x} ${point.y})`} data-planned-hex={position.hexId}>
           <title>{`計画上の位置：区間${position.sectionIndex + 1}`}</title>
           <circle r={11} fill="white" stroke="#7c3aed" strokeWidth={3} strokeDasharray="4 2" />
-          <text y={-25} textAnchor="middle" fontSize={11} fill="#5b21b6" stroke="white" strokeWidth={3} paintOrder="stroke">計画上の位置</text>
+          <text y={-25} textAnchor="middle" fontSize={11} fill="#5b21b6" stroke="white" strokeWidth={3} paintOrder="stroke">この時刻の予定位置</text>
         </g>
       </svg>
     </div></div>
-    <p>紫の破線丸＝計画上の位置。予報範囲外でも位置は表示します。同じHEXを再通過する場合、計画船位が属する区間の進行方向を優先して色分けします。</p>
-    {rows.length < seen.size && <p role="status">選択時刻の一部または全HEXは予報なしです。別時刻の風や未来の実況で補いません。</p>}
+    {rows.length < seen.size && <p role="status" className="route-editor-note">この時刻は、航路の一部（または全部）のマスに予報がありません。</p>}
     <NumericWindTable rows={rows} />
     <div role="status" aria-live="polite">
-      <h4>航海全体の遅延注意</h4>
+      <h4>遅れそうか</h4>
       {assessment.hasDelay && <p>{PLAN_DELAY_NOTICE}</p>}
       {assessment.hasMissing && <p>{PLAN_FORECAST_MISSING_NOTICE}</p>}
       {!assessment.hasDelay && !assessment.hasMissing && <p>{PLAN_NO_DELAY_NOTICE}。定刻到着を保証するものではありません。</p>}
-      <p>各HEXの計画通過時間帯に重なる予報を評価し、風による速力倍率が0.95以下なら注意とします。上の時間バー1時点の風を航海全体に流用しません。加速区間との相殺・早着予告・遅延分数・気象補正ETAは計算しません。</p>
     </div>
-    <p>燃料が不足する場合も船位は条件付きの計画位置です。表示操作では実航行・実燃料・保存データを変更しません。</p>
+    <details className="route-editor-help"><summary>この予報の見方</summary>
+      <p>紫の破線の丸は、選んだ速力で風や積荷の重さの影響なしに進んだ場合の予定位置です。到着を約束するものではありません。途中の寄港で石炭を積む待ち時間は0として数えます。</p>
+      <p>「遅れそうか」は、航路の各マスを通る時間帯の予報で、風のせいで速さが5%以上落ちるところがあれば注意を出します。予報のないマスは、ほかの時刻の風で補いません。</p>
+      <p>同じマスを2回通るときは、予定位置がいる区間の進む向きで色分けします。予報を見るだけでは、航海・燃料・保存データは変わりません。</p>
+    </details>
   </section>;
 }

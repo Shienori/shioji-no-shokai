@@ -12,12 +12,12 @@ export function PlannedVoyageForecastMap({ ships, voyage, contract, currentRealT
     const model = getPlannedShipPresentation(ship, voyage, contract);
     const plan = voyage.plannedNavigation;
     return <section aria-label="確定航路の計画船位と閲覧用予報">
-      <p>受注時の確定航路・計画時刻を使用します。予報は閲覧時に取得した版で、受注時保存予報ではありません。実船位から計画船位を引き直しません。</p>
-      <button type="button" onClick={() => setCapturedAt(Date.now())}>閲覧用予報を更新</button>
+      <p className="route-editor-note">受注時に決めた航路と時刻で、いま出ている予報を重ねて表示します。</p>
+      <button type="button" className="route-tool" onClick={() => setCapturedAt(Date.now())}>予報を取り直す</button>
       <PlanWeatherChart route={plan.route} baseRealTime={contract.acceptedAt} departureRealTime={plan.departureRealTime}
         plannedEtaRealTime={model.plannedEtaRealTime} selectedSpeedKnots={model.selectedSpeedKnots} forecastCapturedAt={capturedAt} ships={ships} />
     </section>;
   } catch {
-    return <p role="alert">確定航路と計画時刻を確認できません。従来の航路予測へ切り替えて表示しません。</p>;
+    return <p role="alert">受注時に決めた航路と時刻を読み込めませんでした。</p>;
   }
 }
