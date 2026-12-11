@@ -1,0 +1,115 @@
+.arrival-report {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.arrival-report-header {
+  text-align: center;
+}
+
+.arrival-report-label {
+  margin: 0;
+  font-size: 12px;
+  color: var(--sub);
+}
+
+.arrival-report-title {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.arrival-report-letter,
+.arrival-report-card {
+  padding: var(--card-padding);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: var(--panel);
+}
+
+.arrival-report-letter {
+  border-left: 3px solid var(--gold);
+}
+
+.arrival-report-from {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--gold);
+}
+
+.arrival-report-captain {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.arrival-report-consignee {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(111, 179, 224, 0.08);
+}
+
+.arrival-report-consignee p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.arrival-report-consignee footer {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--sub);
+  text-align: right;
+}
+
+.arrival-report-amounts,
+.arrival-report-details {
+  margin: 0;
+}
+
+.arrival-report-amounts div,
+.arrival-report-details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(44, 74, 94, 0.5);
+}
+
+.arrival-report-amounts dt,
+.arrival-report-details dt {
+  color: var(--sub);
+}
+
+.arrival-report-amounts dd,
+.arrival-report-details dd {
+  margin: 0;
+  color: var(--text);
+  text-align: right;
+}
+
+.arrival-report-payout {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.arrival-report-payout-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.arrival-report-close {
+  padding: 14px;
+  font-size: 16px;
+}

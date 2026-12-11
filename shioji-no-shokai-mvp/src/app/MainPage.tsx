@@ -9,8 +9,8 @@ import type { ConfirmedPlanReview } from "../domain/voyage/confirmedPlanReview";
 import { WorldMapTab } from "../ui/map/WorldMapTab";
 import { FleetPanel } from "../ui/fleet/FleetPanel";
 import { ShipDetailScreen } from "../ui/fleet/ShipDetailScreen";
-import { SettlementPage } from "../ui/settlement/SettlementPage";
-import { createSettlementSnapshot } from "../ui/settlement/settlementPreview";
+import { ArrivalReportPage } from "../ui/arrival/ArrivalReportPage";
+import { createArrivalReportContent } from "../ui/arrival/arrivalReportContent";
 import { selectUnreadArrivalReport } from "../state/arrivalReport";
 import { selectContractBoard, selectContractPlanning, selectVoyageProgress } from "../state/selectors";
 import { getAcceptedContract, getActiveVoyage } from "../domain/voyage/assignment";
@@ -43,7 +43,7 @@ export function MainPage() {
   const background = useRef<HTMLDivElement>(null);
   // 到着して自動精算された航海は、到着報告として一度だけ見せる。
   const unreadReport = selectUnreadArrivalReport(gameState);
-  const arrivalReport = unreadReport ? createSettlementSnapshot(gameState, unreadReport) : null;
+  const arrivalReport = unreadReport ? createArrivalReportContent(gameState, unreadReport) : null;
 
   useEffect(() => {
     const element = background.current;
@@ -72,7 +72,7 @@ export function MainPage() {
       <AppHeader />
       <TabBar activeTab={activeTab} onChange={setActiveTab} />
       <main className="page"><div className="page-body">
-        {arrivalReport ? <SettlementPage voyageLabel={arrivalReport.voyageLabel} contractLabel={arrivalReport.contractLabel} shipName={arrivalReport.shipName} rewardAmount={arrivalReport.rewardAmount} amounts={arrivalReport.amounts} details={arrivalReport.details} onClose={() => markArrivalReportRead(arrivalReport.voyageNumber)} />
+        {arrivalReport ? <ArrivalReportPage report={arrivalReport} onClose={() => markArrivalReportRead(arrivalReport.voyageNumber)} />
           : activeTab === "contracts" ? <ContractBoard selectedPortId={selectedPortId} onSelectPort={(portId) => { selectContract(null); selectPort(portId); }} fixedContract={fixedContract} contracts={contracts} nextRefreshAt={gameState.nextRefreshAt} currentTime={Date.now()} acceptedContract={acceptedContract} voyage={voyage} progress={progress} operationTime={gameState.operationTime} gameState={gameState} ships={gameState.ships} onSelectContract={selectContract} />
           : activeTab === "chart" ? <WorldMapTab ships={gameState.ships} voyage={voyage} contract={acceptedContract} />
           : <FleetPanel displayClock={displayClock} ships={gameState.ships} voyage={voyage} contract={acceptedContract} operationTime={gameState.operationTime} onSelectShip={selectShip} onCancelContract={cancelContract} />}
