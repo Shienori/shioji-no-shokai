@@ -3,6 +3,7 @@
 //   app → ui → state → persistence → domain・data
 //   debug は state・persistence・domain・data を使える（ui からは debug の部品を使える）
 //   domain と data は互いに参照してよいが、それより上（state・persistence・ui・app・debug）を参照しない
+//   ui はストア（state/gameStore.ts）を直接使わない。状態と操作は app/ から props で受け取る
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join, normalize, relative } from 'node:path';
@@ -40,6 +41,7 @@ for (const file of await listSourceFiles(srcRoot)) {
     if (!target.startsWith(srcRoot)) continue;
     const to = layerOf(target);
     if (!allowed[from].includes(to)) violations.push(`${relative(srcRoot, file)} → ${spec}（${from} から ${to} は不可）`);
+    if (from === 'ui' && relative(srcRoot, target).replace(/\\/g, '/').replace(/\.tsx?$/, '') === 'state/gameStore') violations.push(`${relative(srcRoot, file)} → ${spec}（ui からストアは直接使わない）`);
   }
 }
 assert.deepEqual(violations, [], `依存の向きの違反:\n${violations.join('\n')}`);

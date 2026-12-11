@@ -3,8 +3,6 @@ import { isValidShipFuel } from "../domain/ship/coalFuel";
 import { getHexById } from "../data/map/hexMap";
 import { getPortById } from "../data/ports";
 import { FUEL_PRICE_GOLD_PER_TON } from "../data/gameConstants";
-import { saveGame } from "../persistence/save";
-import { useGameStore } from "./gameStore";
 import { getAssignmentForShip } from "../domain/voyage/assignment";
 
 export interface PortRefuelCheck {
@@ -44,11 +42,14 @@ export function checkPortRefuel(state: GameState, shipId: ShipId, targetTons?: n
   return { canRefuel: true, reason: null, amountTons, targetTons: target, costGold };
 }
 
-/** Recheck live state on every click; save successfully before publishing it. */
-export function refuelShipAtPort(shipId: ShipId, targetTons?: number): { ok: boolean; message: string } {
-  const current = useGameStore.getState().gameState;
+export type PortRefuelTransition =
+  | { kind: "rejected"; message: string }
+  | { kind: "refueled"; next: GameState; costGold: number };
+
+/** 港での石炭補給。押すたびに最新の状態で検査し直す。保存はストア側で行う。 */
+export function refuelTransition(current: GameState, shipId: ShipId, targetTons?: number): PortRefuelTransition {
   const check = checkPortRefuel(current, shipId, targetTons);
-  if (!check.canRefuel) return { ok: false, message: check.reason ?? "補給できません" };
+  if (!check.canRefuel) return { kind: "rejected", message: check.reason ?? "補給できません" };
   const next: GameState = {
     ...current,
     money: current.money - check.costGold,
@@ -56,8 +57,5 @@ export function refuelShipAtPort(shipId: ShipId, targetTons?: number): { ok: boo
       ...ship, fuel: { ...ship.fuel, remainingTons: check.targetTons },
     } : ship),
   };
-  try { saveGame(next); }
-  catch { return { ok: false, message: "保存できなかったため補給していません。保存領域を確認してください" }; }
-  useGameStore.setState({ gameState: next });
-  return { ok: true, message: `選択した目標量まで石炭を補給しました（${check.costGold}G）` };
+  return { kind: "refueled", next, costGold: check.costGold };
 }

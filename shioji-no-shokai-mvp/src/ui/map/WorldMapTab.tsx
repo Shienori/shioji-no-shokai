@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { AcceptedContract, Ship, Voyage } from "../../domain/types";
-import { useGameStore } from "../../state/gameStore";
 import { MapViewport } from "./MapViewport";
 import { PlannedVoyageForecastMap } from "./PlannedVoyageForecastMap";
 import "../styles/worldMap.css";
@@ -9,11 +8,12 @@ interface WorldMapTabProps {
   ships: Ship[];
   voyage: Voyage | null;
   contract: AcceptedContract | null;
+  /** 計画船位と予報を出す基準の時刻。 */
+  currentRealTime: number;
 }
 
-export function WorldMapTab({ ships, voyage, contract }: WorldMapTabProps) {
+export function WorldMapTab({ ships, voyage, contract, currentRealTime }: WorldMapTabProps) {
   const [mode, setMode] = useState<"current" | "forecast">("current");
-  const currentRealTime = useGameStore(state => state.gameState.currentGameTime);
   return <section className="world-map-tab" aria-label="世界海図">
     <div role="group" aria-label="海図の表示モード">
       <button type="button" aria-pressed={mode === "current"} onClick={() => setMode("current")}>現在</button>

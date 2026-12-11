@@ -1,13 +1,10 @@
-import { useGameStore } from "../../state/gameStore";
 import { formatGameTime } from "../../domain/time/time";
 import { version } from "../../../package.json";
 
 const APP_VERSION = `v${version}`;
 const BUILD_NAME = import.meta.env.VITE_BUILD_NAME ?? "local";
 
-export function AppHeader() {
-  const money = useGameStore((state) => state.gameState.money);
-  const currentGameTime = useGameStore((state) => state.gameState.currentGameTime);
+export function AppHeader({ money, currentGameTime }: { money: number; currentGameTime: number }) {
 
   return (
     <header className="app-header">

@@ -8,6 +8,7 @@ import { getMemoCargoPresentation, getVoyageMemoStatus } from "../presenters/mem
 import { formatDateTime } from "../../domain/time/time";
 import { HexMap } from "../map/HexMap";
 import { PortRefuelPanel } from "./PortRefuelPanel";
+import type { PortRefuelControls } from "./PortRefuelPanel";
 import { ShipDesignPanel } from "./ShipDesignPanel";
 import { PlannedShipVoyageStatus } from "./PlannedShipVoyageStatus";
 import { getPortNameOrUnknown, getSeaPositionLabel } from "../presenters/locationLabel";
@@ -20,8 +21,8 @@ interface ShipDetailScreenProps {
   ship: Ship;
   voyage: Voyage | null;
   contract: AcceptedContract | null;
-  operationTime: number;
   voyageMemos: VoyageMemo[];
+  refuelControls: PortRefuelControls;
   onBack: () => void;
   onBackToContract?: () => void;
 }
@@ -31,7 +32,7 @@ function getEtaDiffLabel(diffMinutes: number | null) {
   return `${diffMinutes > 0 ? "+" : ""}${diffMinutes}分`;
 }
 
-export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeContract, displayClock, voyageMemos, onBack, onBackToContract }: ShipDetailScreenProps) {
+export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeContract, displayClock, voyageMemos, refuelControls, onBack, onBackToContract }: ShipDetailScreenProps) {
   const [showVoyageMemo, setShowVoyageMemo] = useState(false);
   const [selectedVoyageNumber, setSelectedVoyageNumber] = useState<number | null>(null);
   const voyage = activeVoyage?.shipId === ship.id ? activeVoyage : null;
@@ -93,7 +94,7 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
 
       <details className="ship-detail-fold">
         <summary>燃料を表示</summary>
-        <PortRefuelPanel key={ship.id} shipId={ship.id} />
+        <PortRefuelPanel key={ship.id} ship={ship} controls={refuelControls} />
       </details>
 
       <details className="ship-detail-fold">
