@@ -1,28 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { hexMap } from "../../data/map/hexMap";
-import { worldMap } from "../../data/map/worldMap";
 import { getPortById } from "../../data/ports";
 import { buildVoyagePlanRoute } from "../../domain/voyage/voyagePlanRoute";
 import { suggestAutoRoute } from "../../domain/voyage/autoRefuelPlan";
 import type { ConfirmedVoyageRoute, VoyagePlanRouteDraft } from "../../domain/voyage/voyagePlanTypes";
 import type { Ship } from "../../domain/types";
 import { FUEL_PRICE_GOLD_PER_TON } from "../../data/gameConstants";
-import { getMapCenter, getMapViewBox, MAP_HEX_SIZE } from "../map/mapGeometry";
+import { getMapCenter, getMapViewBox } from "../map/mapGeometry";
+import { worldMap } from "../../data/map/worldMap";
 import { applyHexTap, countWaypoints, createInitialRouteDraft, findSeaHexAtPoint, isRouteDraftEdited, removeStop, removeWaypoint, replaceWaypoint, setStopRefuelTarget } from "./routeDraftEdits";
-import { MAP_COLORS } from "../map/HexMap";
+import { getRouteViewBox } from "../map/HexMap";
+import { ChartPorts, ChartRoute, ChartTerrain, hexPoints } from "../map/ChartLayers";
 import { getSeaPositionLabel } from "../presenters/locationLabel";
 
 interface Props { departurePortId: string; destinationPortId: string; onEditedChange: (edited: boolean, route: ConfirmedVoyageRoute) => void; autoRefuelParams?: { ship: Ship; speed: number; baseRealTime: number; loadingDurationOperationMs: number }; onRefuelDeparture?: () => void; }
 type RefuelMethod = "departure" | "enRoute";
 const cells = new Map(hexMap.map(hex => [hex.id, hex]));
-const points = (q: number, r: number) => {
-  const center = getMapCenter({ q, r });
-  return Array.from({ length: 6 }, (_, i) => {
-    const angle = (60 * i - 30) * Math.PI / 180;
-    return `${center.x + MAP_HEX_SIZE * Math.cos(angle)},${center.y + MAP_HEX_SIZE * Math.sin(angle)}`;
-  }).join(" ");
-};
+const points = (q: number, r: number) => hexPoints(getMapCenter({ q, r }));
+const allViewBox = getMapViewBox(worldMap.terrain.map(getMapCenter));
 export function VoyageRouteEditor({ departurePortId, destinationPortId, onEditedChange, autoRefuelParams, onRefuelDeparture }: Props) {
   const [history, setHistory] = useState<VoyagePlanRouteDraft[]>([createInitialRouteDraft()]);
   const [refuelMethod, setRefuelMethod] = useState<RefuelMethod>("enRoute");
@@ -36,6 +32,7 @@ export function VoyageRouteEditor({ departurePortId, destinationPortId, onEdited
   const [message, setMessage] = useState("");
   const [candidate, setCandidate] = useState<VoyagePlanRouteDraft | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [showAll, setShowAll] = useState(false);
   const drag = useRef<{ pointerId: number; section: number; waypoint: number; x: number; y: number; moved: boolean; draft: VoyagePlanRouteDraft | null } | null>(null);
   const suppressClick = useRef(false);
   useEffect(() => { if (result.ok) onEditedChange(edited, result.route); }, [edited, result, onEditedChange]);
@@ -99,6 +96,8 @@ export function VoyageRouteEditor({ departurePortId, destinationPortId, onEdited
   }
   if (!result.ok) return <p role="alert">{result.message}</p>;
   const displayed = preview?.ok ? preview.route : result.route;
+  // 最初は最短航路のまわりを大きく見せる（編集中に表示範囲が動かないよう、最短航路で固定）。「全体」で海図全体。
+  const routeViewBox = shortest.ok ? getRouteViewBox(shortest.route.sections.flatMap(section => section.hexIds.map(id => getMapCenter(cells.get(id)!)))) : allViewBox;
   return <section className="card detail-card" aria-label="航路編集">
     <h3>航路を決める</h3>
     <p className="route-editor-lead">最短の航路が入っています。そのままでも出航できます。</p>
@@ -121,30 +120,30 @@ export function VoyageRouteEditor({ departurePortId, destinationPortId, onEdited
       <span className="route-tool-group">
         <button type="button" className="route-tool" aria-label="縮小" disabled={zoom <= 1} onClick={() => setZoom(old => Math.max(1, old / 1.25))}>－</button>
         <button type="button" className="route-tool" aria-label="拡大" disabled={zoom >= 4} onClick={() => setZoom(old => Math.min(4, old * 1.25))}>＋</button>
-        <button type="button" className="route-tool" onClick={() => setZoom(1)}>全体</button>
+        <button type="button" className="route-tool" aria-pressed={showAll} onClick={() => { setShowAll(value => !value); setZoom(1); }}>{showAll ? "航路のまわり" : "全体"}</button>
       </span>
     </div>
     <p className="route-editor-distance">計画距離 <strong>{result.totalDistanceNm}海里</strong>{shortest.ok && result.totalDistanceNm > shortest.totalDistanceNm ? `（最短より +${result.totalDistanceNm - shortest.totalDistanceNm}海里）` : "（最短）"} ・ 通過地点 {countWaypoints(draft)} / 8</p>
-    <div style={{ overflow: "auto", maxHeight: "55vh", borderRadius: 12, background: MAP_COLORS.sea }}>
-      <svg viewBox={getMapViewBox(worldMap.terrain.map(getMapCenter))} aria-label="編集可能な航路海図" style={{ display: "block", width: `${zoom * 100}%`, minWidth: zoom > 1 ? 600 * zoom : undefined }}
+    <div style={{ overflow: "auto", maxHeight: "55vh", borderRadius: 12, background: "var(--chart-bg)" }}>
+      <svg viewBox={showAll ? allViewBox : routeViewBox} aria-label="編集可能な航路海図" style={{ display: "block", width: `${zoom * 100}%`, minWidth: zoom > 1 ? 340 * zoom : undefined }}
         onPointerMove={move} onPointerUp={event => finish(event)} onPointerCancel={event => finish(event, true)}
         onLostPointerCapture={() => { drag.current = null; setCandidate(null); }}>
-        {worldMap.terrain.map(cell => <polygon key={`terrain-${cell.q},${cell.r}`} points={points(cell.q, cell.r)} fill={cell.kind === "land" ? MAP_COLORS.land : MAP_COLORS.sea} stroke="white" />)}
-        {hexMap.map(hex => <polygon key={hex.id} points={points(hex.q, hex.r)} fill={hex.kind === "port" ? MAP_COLORS.port : "transparent"} stroke="white"
+        <ChartTerrain />
+        {hexMap.map(hex => <polygon key={hex.id} points={points(hex.q, hex.r)} fill="transparent" stroke="none" className="route-editor-hex"
           role="button" tabIndex={0} aria-label={hex.kind === "port" ? getPortById(hex.portId!).name : `通過地点を追加 ${hex.id}`}
           onClick={() => selectHex(hex.id)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectHex(hex.id); } }} />)}
-        {displayed.sections.map((section, index) => <polyline key={`route-${index}`} points={section.hexIds.map(id => { const p = getMapCenter(cells.get(id)!); return `${p.x},${p.y}`; }).join(" ")}
-          fill="none" stroke={index === activeSection ? "#b45309" : "#64748b"} strokeWidth={4} strokeDasharray={candidate ? "6 4" : undefined} pointerEvents="none" />)}
-        {hexMap.filter(hex => hex.kind === "port").map(hex => { const p = getMapCenter(hex); return <text key={`name-${hex.id}`} x={p.x} y={p.y + 4} textAnchor="middle" fontSize={11} pointerEvents="none">{getPortById(hex.portId!).name}</text>; })}
+        {displayed.sections.map((section, index) => { const sectionPoints = section.hexIds.map(id => getMapCenter(cells.get(id)!));
+          return <ChartRoute key={`route-${index}`} points={sectionPoints} doneCount={candidate ? 0 : sectionPoints.length} muted={index !== activeSection} dashed={Boolean(candidate)} />; })}
+        <g pointerEvents="none"><ChartPorts /></g>
         {draft.legs.flatMap((leg, section) => leg.waypointHexIds.map((id, waypoint) => {
           const p = getMapCenter(cells.get(id)!);
-          return <g key={`${section}-${waypoint}`}><circle cx={p.x} cy={p.y} r={13} fill="#2563eb" stroke="white" strokeWidth={2} style={{ touchAction: "none", cursor: "grab" }}
+          return <g key={`${section}-${waypoint}`}><circle cx={p.x} cy={p.y} r={13} strokeWidth={2} className="route-waypoint-marker" style={{ touchAction: "none", cursor: "grab" }}
             onClick={event => event.stopPropagation()} onPointerDown={event => {
               if (!event.isPrimary || event.button !== 0) return;
               event.preventDefault(); event.stopPropagation(); suppressClick.current = false;
               drag.current = { pointerId: event.pointerId, section, waypoint, x: event.clientX, y: event.clientY, moved: false, draft: null };
               event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);
-            }} /><text x={p.x} y={p.y + 4} textAnchor="middle" fill="white" fontSize={11} pointerEvents="none">{section + 1}-{waypoint + 1}</text></g>;
+            }} /><text x={p.x} y={p.y + 4} textAnchor="middle" fontSize={11} fontWeight={700} pointerEvents="none" style={{ fill: "var(--chart-route)" }}>{section + 1}-{waypoint + 1}</text></g>;
         }))}
       </svg>
     </div>

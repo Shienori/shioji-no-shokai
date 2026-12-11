@@ -68,7 +68,7 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
           <div className="kv"><span>報酬</span><span className="home-reward">{summary.contract.rewardLabel}</span></div>
         </>}
         <div className="kv"><span>石炭</span><span>{fuelLabel}{summary.card.fuelWarning && <span className="fleet-badge fleet-badge--warning">燃料少</span>}</span></div>
-        <div className="home-map"><HexMap ships={[{ name: ship.name, hexId: summary.map.currentHexId }]} routeHexIds={summary.map.routeHexIds} currentHexId={summary.map.currentHexId} ariaLabel={`${ship.name}の航路といまの位置`} /></div>
+        <div className="home-map"><HexMap fit="route" ships={[{ name: ship.name, hexId: summary.map.currentHexId }]} routeHexIds={summary.map.routeHexIds} currentHexId={summary.map.currentHexId} ariaLabel={`${ship.name}の航路といまの位置`} /></div>
       </section>
 
       {voyage && <details className="ship-detail-fold">

@@ -43,7 +43,7 @@ export function HomeScreen({ ships, voyage, contract, nowMs, onOpenShip, onOpenB
             <div className="kv"><span>積荷</span><span>{view.contract.cargoLabel}</span></div>
             <div className="kv"><span>到着期限</span><span>{view.contract.deadlineLabel}</span></div>
             <div className="kv"><span>報酬</span><span className="home-reward">{view.contract.rewardLabel}</span></div>
-            <div className="home-map"><HexMap ships={[{ name: ship.name, hexId: view.map.currentHexId }]} routeHexIds={view.map.routeHexIds} currentHexId={view.map.currentHexId} ariaLabel={`${ship.name}の航路といまの位置`} /></div>
+            <div className="home-map"><HexMap fit="route" ships={[{ name: ship.name, hexId: view.map.currentHexId }]} routeHexIds={view.map.routeHexIds} currentHexId={view.map.currentHexId} ariaLabel={`${ship.name}の航路といまの位置`} /></div>
             {view.card.canCancel && <CancelBeforeDeparture onCancel={() => onCancelContract(ship.id)} />}
           </> : <>
             <p className="home-idle">依頼を受けていません。依頼板で次の仕事を選びましょう。</p>

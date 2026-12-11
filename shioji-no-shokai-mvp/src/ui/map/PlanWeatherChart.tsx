@@ -55,7 +55,7 @@ export function PlanWeatherChart({ route, baseRealTime, departureRealTime, plann
   const path = route.sections.flatMap((section, index) => index === 0 ? [...section.hexIds] : section.hexIds.slice(1));
   return <section className="card detail-card" aria-label="編集航路の計画船位と予報" data-plan-eta={plannedEtaRealTime}>
     <h3>航路の風の予報</h3>
-    <p className="route-editor-note">つまみを動かすと、その時刻に船がいる予定の場所（紫の丸）と、航路の風の予報が見られます。</p>
+    <p className="route-editor-note">つまみを動かすと、その時刻に船がいる予定の場所（金の破線の丸）と、航路の風の予報が見られます。</p>
     <label className="forecast-slider">出港から到着まで {percent.toFixed(0)}%
       <input aria-label="計画基準時刻から計画ETAまでの時間バー" type="range" min={0} max={100} step={0.1} value={percent}
         onChange={event => setPercent(Number(event.target.value))} style={{ display: "block", width: "100%" }} />
@@ -74,8 +74,8 @@ export function PlanWeatherChart({ route, baseRealTime, departureRealTime, plann
         <NumericWindMarkers rows={rows} />
         <g transform={`translate(${point.x} ${point.y})`} data-planned-hex={position.hexId}>
           <title>{`計画上の位置：区間${position.sectionIndex + 1}`}</title>
-          <circle r={11} fill="white" stroke="#7c3aed" strokeWidth={3} strokeDasharray="4 2" />
-          <text y={-25} textAnchor="middle" fontSize={11} fill="#5b21b6" stroke="white" strokeWidth={3} paintOrder="stroke">この時刻の予定位置</text>
+          <circle r={11} strokeWidth={3} strokeDasharray="4 2" style={{ fill: "var(--chart-marker-bg)", stroke: "var(--chart-route)" }} />
+          <text y={-25} textAnchor="middle" fontSize={11} fontWeight={700} strokeWidth={3} paintOrder="stroke" style={{ fill: "var(--chart-route)", stroke: "var(--chart-marker-bg)" }}>この時刻の予定位置</text>
         </g>
       </svg>
     </div></div>
@@ -88,7 +88,7 @@ export function PlanWeatherChart({ route, baseRealTime, departureRealTime, plann
       {!assessment.hasDelay && !assessment.hasMissing && <p>{PLAN_NO_DELAY_NOTICE}。定刻到着を保証するものではありません。</p>}
     </div>
     <details className="route-editor-help"><summary>この予報の見方</summary>
-      <p>紫の破線の丸は、選んだ速力で風や積荷の重さの影響なしに進んだ場合の予定位置です。到着を約束するものではありません。途中の寄港で石炭を積む待ち時間は0として数えます。</p>
+      <p>金の破線の丸は、選んだ速力で風や積荷の重さの影響なしに進んだ場合の予定位置です。到着を約束するものではありません。途中の寄港で石炭を積む待ち時間は0として数えます。</p>
       <p>「遅れそうか」は、航路の各マスを通る時間帯の予報で、風のせいで速さが5%以上落ちるところがあれば注意を出します。予報のないマスは、ほかの時刻の風で補いません。</p>
       <p>同じマスを2回通るときは、予定位置がいる区間の進む向きで色分けします。予報を見るだけでは、航海・燃料・保存データは変わりません。</p>
     </details>

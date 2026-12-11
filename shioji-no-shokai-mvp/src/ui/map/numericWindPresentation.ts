@@ -6,9 +6,10 @@ import { calculateWindSpeedFactor } from "../../domain/ship/shipPerformance";
 import { getHexById } from "../../data/map/hexMap";
 
 export const WIND_IMPACT_COLORS = {
-  positive: "#15803d",
-  negative: "#b91c1c",
-  neutral: "#475569",
+  // 夜の港の紺い背景で読める明るめの色（緑＝速力＋、赤＝速力−、灰＝変化なし）
+  positive: "#7fe0a8",
+  negative: "#ff8a7a",
+  neutral: "#9db4c0",
 } as const;
 
 const DIRECTIONS = [

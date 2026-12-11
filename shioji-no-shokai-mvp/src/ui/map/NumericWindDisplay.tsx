@@ -13,10 +13,10 @@ export function NumericWindMarkers({ rows }: { rows: WindRows }) {
     const point = center(row.axial);
     return <g key={row.hexId} transform={`translate(${point.x} ${point.y})`}>
       <title>{`${getSeaPositionLabel(row.hexId)}：${row.directionLabel} ${row.speedLabel}／速力 ${row.deltaLabel}`}</title>
-      <circle r={11} fill="#ffffff" fillOpacity={0.9} stroke={row.color} strokeWidth={1} />
+      <circle r={11} fillOpacity={0.92} stroke={row.color} strokeWidth={1.2} style={{ fill: "var(--chart-marker-bg)" }} />
       {row.wind.fromDeg === null ? <circle r={3} fill="none" stroke={row.color} strokeWidth={2} /> : <path d="M 0 7 L 0 -7 M -4 -2 L 0 -7 L 4 -2" transform={`rotate(${(row.wind.fromDeg + 180) % 360})`} fill="none" stroke={row.color} strokeWidth={2} />}
-      <text y={-15} textAnchor="middle" fontSize={9} fill={row.color} stroke="#fff" strokeWidth={3} paintOrder="stroke">{row.directionShort}</text>
-      <text y={21} textAnchor="middle" fontSize={9} fill={row.color} stroke="#fff" strokeWidth={3} paintOrder="stroke">{row.speedLabel}</text>
+      <text y={-15} textAnchor="middle" fontSize={9} fill={row.color} strokeWidth={3} paintOrder="stroke" style={{ stroke: "var(--chart-marker-bg)" }}>{row.directionShort}</text>
+      <text y={21} textAnchor="middle" fontSize={9} fill={row.color} strokeWidth={3} paintOrder="stroke" style={{ stroke: "var(--chart-marker-bg)" }}>{row.speedLabel}</text>
     </g>;
   })}</g>;
 }

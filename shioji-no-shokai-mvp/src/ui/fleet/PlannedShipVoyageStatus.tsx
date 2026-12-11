@@ -49,7 +49,7 @@ export function PlannedShipVoyageStatus({ ship, voyage, contract, clock }: Props
     <div className="kv"><span>到着期限</span><span>{contract ? date(contract.deadlineAt) : "確認不可"}</span></div>
     <div className="kv"><span>石炭の残り</span><span>{formatCargoMeasure(model.fuelRemainingTons, "t")}</span></div>
     <div className="kv"><span>使った石炭</span><span>{formatCargoMeasure(model.fuelConsumedTons, "t")}</span></div>
-    <div className="voyage-route-map"><HexMap ships={[{ name: ship.name, hexId: model.currentHexId }]} routeHexIds={model.routeHexIds} currentHexId={model.currentHexId} ariaLabel="受注時に決めた航路といまの位置" /></div>
+    <div className="voyage-route-map"><HexMap fit="route" ships={[{ name: ship.name, hexId: model.currentHexId }]} routeHexIds={model.routeHexIds} currentHexId={model.currentHexId} ariaLabel="受注時に決めた航路といまの位置" /></div>
     <h4>途中寄港と補油</h4>
     {model.sections.length === 1 ? <p>途中寄港なし</p> : model.sections.slice(0, -1).map((section, index) => {
       const record = model.portCalls.find(item => item.sectionIndex === index);

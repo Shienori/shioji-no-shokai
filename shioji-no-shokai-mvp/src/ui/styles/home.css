@@ -9,7 +9,7 @@
 .home-headline{margin:2px 0 8px;font-size:18px;font-family:var(--font-heading)}
 .home-eta span:last-child{font-weight:700;color:var(--text)}
 .home-reward{color:var(--gold)!important;font-weight:700}
-.home-map{margin-top:10px;border-radius:8px;overflow:hidden;background:#d6ebf2}
+.home-map{margin-top:10px;border-radius:10px;overflow:hidden;background:var(--chart-bg);border:1px solid var(--line)}
 .home-map svg{display:block;width:100%;height:auto}
 .home-idle{margin:4px 0;font-size:var(--font-md);color:var(--sub)}
 .home-chart{border:1px solid var(--line);border-radius:var(--card-radius);background:var(--panel)}
