@@ -20,37 +20,37 @@ import {
 } from "../data/contracts";
 import { ports, getPortById } from "../data/ports";
 import { getRouteById } from "../data/routes";
-import { progressConfirmedPlanLifecycle } from "../domain/confirmedPlanLifecycle";
-import { createConfirmedPlanVoyage } from "../domain/confirmedPlanVoyage";
-import { createConfirmedPlanReview } from "../domain/confirmedPlanReview";
+import { progressConfirmedPlanLifecycle } from "../domain/voyage/confirmedPlanLifecycle";
+import { createConfirmedPlanVoyage } from "../domain/voyage/confirmedPlanVoyage";
+import { createConfirmedPlanReview } from "../domain/voyage/confirmedPlanReview";
 import type {
   ConfirmedPlanReview,
   PlanAcceptanceResult,
-} from "../domain/confirmedPlanReview";
-import { isSelectedSpeedWithinLimits } from "../domain/voyageSpeedValidation";
-import { readCargoLotSnapshot } from "../domain/lotContract";
-import { settleContract } from "../domain/settlement";
-import { advanceOperationTime } from "../domain/time";
+} from "../domain/voyage/confirmedPlanReview";
+import { isSelectedSpeedWithinLimits } from "../domain/ship/voyageSpeedValidation";
+import { readCargoLotSnapshot } from "../domain/cargo/lotContract";
+import { settleContract } from "../domain/settlement/settlement";
+import { advanceOperationTime } from "../domain/time/time";
 import {
   calculateContractSchedule,
   calculateTemplateOfferedReward,
   createAcceptedContract,
   createOfferedContract,
-} from "../domain/contractSchedule";
-import { evaluateContractAcceptance } from "../domain/contractAcceptance";
-import { loadGame, saveGame } from "../domain/save";
+} from "../domain/contract/contractSchedule";
+import { evaluateContractAcceptance } from "../domain/contract/contractAcceptance";
+import { loadGame, saveGame } from "../persistence/save";
 import {
   FUEL_PRICE_GOLD_PER_TON,
   SAVE_VERSION,
   STARTING_MONEY,
 } from "../data/gameConstants";
-import { getPortHexId } from "../data/hexMap";
+import { getPortHexId } from "../data/map/hexMap";
 import {
   logDebug,
   logError,
   logInfo,
   logWarn,
-} from "./debugLog";
+} from "../debug/debugLog";
 
 const CONTRACT_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 const FIXED_CONTRACT_ID = tutorialWheatContract.id;

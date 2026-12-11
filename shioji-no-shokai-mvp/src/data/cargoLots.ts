@@ -1,5 +1,5 @@
-import { CARGO_LOT_DATA_VERSION } from "../domain/cargoLotUnits";
-import type { CargoLotDefinition } from "../domain/cargoLotUnits";
+import { CARGO_LOT_DATA_VERSION } from "../domain/cargo/cargoLotUnits";
+import type { CargoLotDefinition } from "../domain/cargo/cargoLotUnits";
 
 // Cargo definitions in lot units (the only cargo unit used by contracts).
 const common = { dataVersion: CARGO_LOT_DATA_VERSION, transportUnitLabel: "ロット" } as const;

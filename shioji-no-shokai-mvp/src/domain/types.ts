@@ -1,5 +1,5 @@
-import type { CargoLotSnapshot } from "./cargoLotUnits";
-import type { PlannedVoyageState } from "./plannedVoyageState";
+import type { CargoLotSnapshot } from "./cargo/cargoLotUnits";
+import type { PlannedVoyageState } from "./voyage/plannedVoyageState";
 
 export type PortId = string;
 export type RouteId = string;
