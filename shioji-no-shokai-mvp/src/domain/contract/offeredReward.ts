@@ -8,7 +8,7 @@ export interface OfferedRewardInput {
 }
 
 /** Call when generating a new offer, never when displaying or settling one.
- * baseDistanceNm must come from getShortestRouteDistanceNm.
+ * baseDistanceNm must come from getShortestSailingDistanceNm (the distance the ship actually sails).
  * Existing offers retain their stored offeredReward.
  */
 export function calculateOfferedReward(input: OfferedRewardInput): number {

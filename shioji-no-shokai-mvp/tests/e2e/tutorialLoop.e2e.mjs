@@ -47,7 +47,7 @@ try {
   // 到着報告：受取額だけ所持金が増えている（燃料の前払い残りも戻る）
   const finalText = await page.locator('.arrival-report-payout-value').innerText();
   const finalAmount = parseGold(finalText);
-  assert.equal(finalAmount, 393, `受取額が想定と違う: ${finalText}`);
+  assert.equal(finalAmount, 270, `受取額が想定と違う: ${finalText}`);
   assert.ok(parseGold(await money.innerText()) >= moneyAfterAccept + finalAmount, '所持金が増えていない');
   await reportClose.click();
   assert.equal(await reportClose.count(), 0);

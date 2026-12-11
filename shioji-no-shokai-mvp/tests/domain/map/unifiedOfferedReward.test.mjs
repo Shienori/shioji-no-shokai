@@ -11,7 +11,7 @@ try {
     appType: 'custom',
   });
   const { calculateOfferedReward } = await server.ssrLoadModule('/src/domain/contract/offeredReward.ts');
-  const { getShortestRouteDistanceNm } = await server.ssrLoadModule('/src/domain/map/routeDistance.ts');
+  const { getShortestSailingDistanceNm } = await server.ssrLoadModule('/src/domain/map/routeDistance.ts');
   const { getRouteHexIds } = await server.ssrLoadModule('/src/domain/map/routePath.ts');
   const { HEX_DISTANCE_NM } = await server.ssrLoadModule('/src/domain/map/hexMap.ts');
   const { routes } = await server.ssrLoadModule('/src/data/routes.ts');
@@ -63,11 +63,12 @@ try {
   for (const route of routes) {
     const ids = getRouteHexIds(route.fromPortId, route.toPortId);
     assert.ok(ids && ids.length >= 2);
-    assert.equal(getShortestRouteDistanceNm(route.fromPortId, route.toPortId), (ids.length - 1) * HEX_DISTANCE_NM);
+    // 報酬にも使う距離は、港のマスを0として海のマスだけを数える（航海計画・燃料と同じ）
+    assert.equal(getShortestSailingDistanceNm(route.fromPortId, route.toPortId), (ids.length - 2) * HEX_DISTANCE_NM);
     passed += 1;
   }
-  assert.throws(() => getShortestRouteDistanceNm('port_selene', 'port_selene'));
-  assert.throws(() => getShortestRouteDistanceNm('unknown_port', 'port_aldera'));
+  assert.throws(() => getShortestSailingDistanceNm('port_selene', 'port_selene'));
+  assert.throws(() => getShortestSailingDistanceNm('unknown_port', 'port_aldera'));
   passed += 2;
   console.log(JSON.stringify({ passed }, null, 2));
 } finally {
