@@ -22,16 +22,26 @@ try {
   const money = page.locator('header .money');
   const startMoney = parseGold(await money.innerText());
 
-  // 依頼板：チュートリアル依頼を開いて計画を確定する
+  // 最初はホーム。待機中の船から依頼板へ行き、チュートリアル依頼を開いて計画を確定する
+  await assert.doesNotReject(page.locator('.home-headline').getByText('セレネ港で待機中').waitFor({ timeout: 5000 }));
+  await page.getByRole('button', { name: '依頼板を見る', exact: true }).click();
   await page.locator('.fixed-contract-card button').first().click();
   await page.getByRole('button', { name: /^潮鳴号/ }).click();
   await page.getByRole('button', { name: '航海計画へ', exact: true }).click();
   await page.getByRole('button', { name: '最終確認へ', exact: true }).click();
   await page.getByRole('button', { name: 'この計画で受注を確定', exact: true }).click();
 
-  // 船団：出発前は取り消しボタンがある
+  // 受注するとホームへ戻り、船の行き先と到着予定が出る。出発前は取り消しボタンがある
+  await assert.doesNotReject(page.locator('.home-headline').getByText('積み込み中').waitFor({ timeout: 5000 }));
+  assert.match(await page.locator('.home-eta').innerText(), /到着予定\s*(明日 )?\d{2}:\d{2}ごろ/);
   await assert.doesNotReject(page.getByRole('button', { name: '出発前に取り消す', exact: true }).waitFor({ timeout: 5000 }));
   const moneyAfterAccept = parseGold(await money.innerText());
+
+  // 船を出しているあいだ、依頼板の依頼はエラー表示ではなく「船が戻れば受けられます」
+  await page.getByRole('button', { name: '依頼', exact: true }).click();
+  await assert.doesNotReject(page.getByText('船が戻れば受けられます').first().waitFor({ timeout: 5000 }));
+  assert.equal(await page.locator('.contract-acceptance-badge.is-unavailable').count(), 0, '受注不可の赤い表示が残っている');
+  await page.getByRole('button', { name: 'ホーム', exact: true }).click();
 
   // デバッグ操作は折りたたんだ開発者メニューの中にある。荷卸完了まで進めると、自動で精算されて到着報告が出る
   await page.locator('.dev-panel > summary').click();
@@ -54,7 +64,7 @@ try {
   assert.equal(await reportClose.count(), 0);
 
   // 航海メモ：精算内訳が読め、Esc で閉じる
-  await page.getByRole('button', { name: '詳細', exact: true }).first().click();
+  await page.getByRole('button', { name: '船の詳細', exact: true }).click();
   await page.getByRole('button', { name: '航海メモ', exact: true }).click();
   await page.getByRole('dialog', { name: '航海メモ' }).getByRole('button', { name: /V\.01/ }).click();
   const memo = page.getByRole('dialog', { name: 'V.01' });

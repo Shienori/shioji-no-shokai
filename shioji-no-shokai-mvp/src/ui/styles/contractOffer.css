@@ -9,6 +9,7 @@
 .contract-offer-purpose{margin-top:4px;font-size:13px;line-height:1.5;color:var(--text,inherit);overflow-wrap:anywhere}
 .contract-acceptance-badge{display:inline-block;max-width:100%;margin-top:8px;padding:4px 10px;border:1px solid transparent;border-radius:999px;font-size:12px;line-height:1.5;font-weight:600;white-space:normal;overflow-wrap:anywhere;text-align:left}
 .contract-acceptance-badge.is-available{color:#166534;background:#dcfce7;border-color:#86efac}
+.contract-acceptance-badge.is-waiting{color:var(--sub);background:var(--panel2);border-color:var(--line)}
 .contract-acceptance-badge.is-unavailable{color:#991b1b;background:#fee2e2;border-color:#fca5a5}
 .contract-offer-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
 .contract-offer-deadline{min-width:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}

@@ -9,6 +9,7 @@ import { formatClockTime } from "../presenters/arrivalTime";
 import { calculateContractNet } from "../../domain/contract/contractExpenses";
 import { getContractCargoLot } from "../../domain/cargo/lotContract";
 import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
+import { ALREADY_ASSIGNED_REASON } from "../../domain/contract/contractAcceptance";
 import "../styles/contractOffer.css";
 import { formatGold } from "../presenters/money";
 
@@ -43,10 +44,12 @@ export function ContractCard({ contract, onSelect, acceptance, now = Date.now() 
         {contract.purpose && <p className="contract-offer-purpose">「{contract.purpose}」</p>}
         <p className="contract-offer-meta">{display.label}</p>
         <p className="contract-offer-meta">重量 {display.weightLabel} / 容積 {display.volumeLabel}</p>
-        {acceptance && <span className={`contract-acceptance-badge ${acceptance.canAccept ? "is-available" : "is-unavailable"}`}>
-          {acceptance.canAccept ? "受注可能" : "受注不可"}{!acceptance.canAccept && acceptance.reason && `：${acceptance.reason}`}
-        </span>}
-        <p className="contract-offer-timing">航海 {formatDuration(voyageDurationMs)} ・ いま受けると {formatClockTime(estimatedArrivalAt, now)}ごろ着</p>
+        {acceptance && (acceptance.canAccept
+          ? <span className="contract-acceptance-badge is-available">受注可能</span>
+          : acceptance.reason === ALREADY_ASSIGNED_REASON
+            ? <span className="contract-acceptance-badge is-waiting">船が戻れば受けられます</span>
+            : <span className="contract-acceptance-badge is-unavailable">受注不可{acceptance.reason && `：${acceptance.reason}`}</span>)}
+        <p className="contract-offer-timing">航海 {formatDuration(voyageDurationMs)}{acceptance?.canAccept === false ? "" : ` ・ いま受けると ${formatClockTime(estimatedArrivalAt, now)}ごろ着`}</p>
       </div>
     </div>
     <div className="contract-offer-footer">

@@ -6,7 +6,7 @@ import { TabBar } from "../ui/common/TabBar";
 import { ContractBoard } from "../ui/contracts/ContractBoard";
 import { PlannedContractDetailScreen } from "../ui/voyagePlan/PlannedContractDetailScreen";
 import type { ConfirmedPlanReview } from "../domain/voyage/confirmedPlanReview";
-import { WorldMapTab } from "../ui/map/WorldMapTab";
+import { HomeScreen } from "../ui/home/HomeScreen";
 import { FleetPanel } from "../ui/fleet/FleetPanel";
 import { ShipDetailScreen } from "../ui/fleet/ShipDetailScreen";
 import { ArrivalReportPage } from "../ui/arrival/ArrivalReportPage";
@@ -48,6 +48,7 @@ export function MainPage() {
   const selectedShip = selectedShipId === null ? null : gameState.ships.find((ship) => ship.id === selectedShipId) ?? null;
   const voyage = getActiveVoyage(gameState);
   const acceptedContract = getAcceptedContract(gameState);
+  const acceptableCount = contracts.filter((item) => item.acceptance.canAccept).length + (fixedContractAcceptance?.canAccept ? 1 : 0);
   const activeShip = voyage ? gameState.ships.find((ship) => ship.id === voyage.shipId) ?? null : null;
   const activeShipView = activeShip ? getFleetCardView(activeShip, voyage, acceptedContract, gameState.currentGameTime) : null;
   const planningOpen = selectedContract !== null && selectedContractId !== null && selectedRewardAmount !== null;
@@ -70,7 +71,7 @@ export function MainPage() {
     if (result?.kind !== "accepted") return result;
     selectContract(null);
     selectShip(null);
-    setActiveTab("fleet");
+    setActiveTab("home");
     return result;
   };
 
@@ -81,13 +82,13 @@ export function MainPage() {
   return <div className="phone" data-theme="night">
     <div ref={background} aria-hidden={planningOpen ? true : undefined}>
       <AppHeader money={gameState.money} currentGameTime={gameState.currentGameTime} />
-      <TabBar activeTab={activeTab} onChange={setActiveTab} />
       <main className="page"><div className="page-body">
         {arrivalReport ? <ArrivalReportPage report={arrivalReport} onClose={() => markArrivalReportRead(arrivalReport.voyageNumber)} />
           : activeTab === "contracts" ? <ContractBoard selectedPortId={selectedPortId} onSelectPort={(portId) => { selectContract(null); selectPort(portId); }} fixedContract={fixedContract} fixedContractAcceptance={fixedContractAcceptance} contracts={contracts} nextRefreshAt={gameState.nextRefreshAt} currentTime={now} acceptedContract={acceptedContract} activeShipView={activeShipView} onSelectContract={selectContract} />
-          : activeTab === "chart" ? <WorldMapTab ships={gameState.ships} voyage={voyage} contract={acceptedContract} currentRealTime={gameState.currentGameTime} />
-          : <FleetPanel ships={gameState.ships} voyage={voyage} contract={acceptedContract} onSelectShip={selectShip} onCancelContract={cancelContract} nowMs={gameState.currentGameTime} />}
+          : activeTab === "fleet" ? <FleetPanel ships={gameState.ships} voyage={voyage} contract={acceptedContract} onSelectShip={selectShip} onCancelContract={cancelContract} nowMs={gameState.currentGameTime} />
+          : <HomeScreen ships={gameState.ships} voyage={voyage} contract={acceptedContract} nowMs={gameState.currentGameTime} onOpenShip={selectShip} onCancelContract={cancelContract} onOpenBoard={(portId) => { selectContract(null); selectPort(portId); setActiveTab("contracts"); }} />}
       </div></main>
+      <TabBar activeTab={activeTab} onChange={setActiveTab} contractsBadge={acceptableCount} />
       <DevPanel voyage={voyage} planningOpen={planningOpen} onReset={() => useGameStore.getState().resetGame()} />
     </div>
     {planningOpen && selectedContract && selectedContractId !== null && selectedRewardAmount !== null && <PlannedContractDetailScreen key={selectedContractId} offerId={selectedContractId} contract={selectedContract} rewardAmount={selectedRewardAmount} ships={gameState.ships} eligibleShips={eligibleShips} acceptReason={acceptReason} offeredDeadlineAt={selectedOffer?.deadlineAt ?? null} money={gameState.money} refuelControls={refuelControls} onAccept={(shipId, speed, review) => handleAccept(selectedContractId, shipId, speed, review)} onClose={() => selectContract(null)} />}

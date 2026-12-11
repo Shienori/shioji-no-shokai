@@ -1,0 +1,17 @@
+/* ホーム */
+.home{display:flex;flex-direction:column;gap:12px}
+.home-ship{display:flex;flex-direction:column;gap:0}
+.home-stage{position:relative;border:1px solid var(--line);border-bottom:none;border-radius:var(--card-radius) var(--card-radius) 0 0;overflow:hidden}
+.home-stage .ship-illustration{border-radius:0}
+.home-stage-status{position:absolute;top:10px;left:10px;padding:3px 10px;border-radius:999px;background:rgba(14,26,36,.75);color:var(--gold);font-size:var(--font-sm);font-weight:700}
+.home-card{padding:var(--card-padding);background:var(--panel);border:1px solid var(--line);border-radius:0 0 var(--card-radius) var(--card-radius)}
+.home-ship-name{display:flex;gap:8px;align-items:center;font-size:var(--font-sm);color:var(--sub)}
+.home-headline{margin:2px 0 8px;font-size:18px;font-family:var(--font-heading)}
+.home-eta span:last-child{font-weight:700;color:var(--text)}
+.home-reward{color:var(--gold)!important;font-weight:700}
+.home-map{margin-top:10px;border-radius:8px;overflow:hidden;background:#d6ebf2}
+.home-map svg{display:block;width:100%;height:auto}
+.home-idle{margin:4px 0;font-size:var(--font-md);color:var(--sub)}
+.home-chart{border:1px solid var(--line);border-radius:var(--card-radius);background:var(--panel)}
+.home-chart>summary{padding:12px var(--card-padding);cursor:pointer;font-weight:700}
+.home-chart[open]>summary{border-bottom:1px solid var(--line)}
