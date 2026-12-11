@@ -45,11 +45,11 @@ try {
  assert.equal(JSON.stringify(initial),original);
  assert.deepEqual(present(JSON.parse(JSON.stringify(afterStop.ships[0])),JSON.parse(JSON.stringify(voyageOf(afterStop))),contract),stopModel);
  const html=renderToStaticMarkup(createElement(PlannedShipVoyageStatus,{ship:full.ships[0],voyage:voyageOf(full),contract}));
- for(const label of ['計画ETA（受注時固定）','実到着（荷卸し前）','補油処理済み','航路距離の進捗','受注時に確定した全区間の航路と実船位'])assert.ok(html.includes(label),label);
+ for(const label of ['到着予定（受注時に決定）','実際の到着（荷卸し前）','補油処理済み','航路の進み具合','受注時に決めた航路といまの位置'])assert.ok(html.includes(label),label);
  const {checkPortRefuel}=await server.ssrLoadModule('/src/state/portRefuel.ts');
  const refuelControls={check:(shipId,targetTons)=>checkPortRefuel(sailing,shipId,targetTons),refuel:()=>({ok:false,message:''})};
- const integrated=renderToStaticMarkup(createElement(ShipDetailScreen,{ship:sailing.ships[0],voyage:voyageOf(sailing),contract,voyageMemos:[],refuelControls,onBack:()=>{}}));
- assert.ok(integrated.includes('現在状況（確定計画）'));assert.ok(integrated.includes(`data-plan-eta="${voyage.forecastEtaRealTime}"`));
+ const integrated=renderToStaticMarkup(createElement(ShipDetailScreen,{ship:sailing.ships[0],voyage:voyageOf(sailing),contract,voyageMemos:[],refuelControls,onBack:()=>{},displayClock:{realTimeMs:sailing.currentGameTime,operationTimeMs:sailing.operationTime}}));
+ assert.ok(integrated.includes('航海の記録'));assert.ok(integrated.includes('到着予定'));assert.ok(integrated.includes(`data-plan-eta="${voyage.forecastEtaRealTime}"`));
  const broken={...voyage,plannedNavigation:null};
  assert.throws(()=>present(ship,broken,contract));
  const error=renderToStaticMarkup(createElement(PlannedShipVoyageStatus,{ship,voyage:broken,contract}));assert.ok(error.includes('従来の最短航路へ置き換えて表示しません'));

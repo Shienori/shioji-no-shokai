@@ -36,11 +36,11 @@ try {
  const render=(state,changes={})=>renderToStaticMarkup(createElement(PlannedShipVoyageStatus,{ship:state.ships[0],voyage:voyageOf(state),
  contract:contractOf(state),clock:{realTimeMs:start+state.operationTime/GAME_TIME_MULTIPLIER,operationTimeMs:state.operationTime},...changes}));
  const before=JSON.stringify(initial);
- const loading=render(initial);assert.ok(loading.includes('航路距離の進捗'));assert.ok(loading.includes('data-distance-progress="0"'));
+ const loading=render(initial);assert.ok(loading.includes('航路の進み具合'));assert.ok(loading.includes('data-distance-progress="0"'));
  const sailing=at(voyage.departedRealTime+1000),model=getPlannedShipPresentation(sailing.ships[0],voyageOf(sailing),contract);
  const html=render(sailing);assert.ok(html.includes(`data-plan-eta="${model.plannedEtaRealTime}"`));
  assert.ok(html.includes(`data-distance-progress="${model.progress}"`));
- for(const label of ['計画ETA（受注時固定）','現在区間','次の到着先','実燃料残量','途中寄港と補油','実到着（荷卸し前）','海里'])assert.ok(html.includes(label),label);
+ for(const label of ['到着予定（受注時に決定）','いまの区間','次の到着先','石炭の残り','途中寄港と補油','実際の到着（荷卸し前）','海里'])assert.ok(html.includes(label),label);
  const full=at(voyage.departedRealTime+86400000),done=render(full);
  assert.ok(done.includes('data-distance-progress="1"'));assert.ok(done.includes('最終目的港へ到着済み'));
  const record=voyageOf(full).plannedNavigation.checkpoint.portCalls[0],afterStop=at(record.arrivedAtRealTime);
