@@ -20,13 +20,13 @@
 }
 
 .ship-photo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 160px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #dceefb 0%, #a8cfe8 100%);
-  font-size: 72px;
+  border-radius: var(--card-radius);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.ship-summary {
+  border-radius: var(--card-radius);
 }
 
 /* Voyage Memo */

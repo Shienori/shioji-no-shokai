@@ -64,7 +64,7 @@ export function getVoyageTimePresentation(input: VoyageTimePresentationInput): V
       // 保存データが壊れていて確定航路がないときは、ほかの方式で推定せず確認不可にする。
       if (voyage.plannedNavigation == null) return unavailable("確定航路の進行状態を確認できません。");
       return timeResult("到着予想時刻", "到着まで", "fixed-plan", voyage.forecastEtaRealTime, clock,
-        "現在は受注時の計画到着時刻を表示しています。風・積載減速を反映した現在の到着予測ではありません。");
+        "受注時に決めた計画の時刻です（いまの風や積荷の重さによる遅れは含みません）。");
     }
     case "unloading": {
       if (voyage.settled) return unavailable("荷卸し段階と精算状態が一致しません。");

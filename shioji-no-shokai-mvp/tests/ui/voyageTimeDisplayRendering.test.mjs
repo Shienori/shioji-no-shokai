@@ -61,7 +61,7 @@ try {
     return output;
   };
   const loading = check(initial, 'time', '到着予想時刻', voyage.forecastEtaRealTime);
-  assert.ok(loading.every(html => html.includes('現在の到着予測ではありません')));
+  assert.ok(loading.every(html => html.includes('受注時に決めた計画の時刻です')));
   const sailing = at(voyage.departedRealTime + 1000);
   assert.equal(voyageOf(sailing).phase, 'sailing');
   check(sailing, 'time', '到着予想時刻', voyage.forecastEtaRealTime);
@@ -81,7 +81,7 @@ try {
     (voyageOf(unloading).unloadingStartedAt + duration * multiplier - unloading.operationTime) / multiplier;
   for (const html of check(unloading, 'time', '荷役終了予定時刻', expectedEnd)) {
     assert.equal(html.includes('>到着予想時刻<'), false);
-    assert.ok(html.includes('計画ETA（受注時固定）'));
+    assert.ok(html.includes('到着予定（受注時に決定）'));
   }
   const beforeEnd = at(arrival + duration - 1);
   assert.equal(voyageOf(beforeEnd).phase, 'unloading');

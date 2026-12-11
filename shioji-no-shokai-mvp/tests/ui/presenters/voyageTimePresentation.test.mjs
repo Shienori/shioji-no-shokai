@@ -48,7 +48,7 @@ try {
   const planned = { ...voyage, forecastEtaRealTime: real + 180000, estimatedArrivalAt: NaN };
   const plan = present({ ...input, voyage: planned });
   eq(plan.basis, 'fixed-plan'); eq(plan.realTimeMs, planned.forecastEtaRealTime);
-  assert.ok(plan.notice.includes('現在の到着予測ではありません')); assertions++;
+  assert.ok(plan.notice.includes('受注時に決めた計画の時刻です')); assertions++;
   bad({ voyage: { ...planned, forecastEtaRealTime: Infinity } });
   bad({ voyage: { ...planned, plannedNavigation: null } });
   bad({ voyage: { ...planned, plannedNavigation: undefined } });
