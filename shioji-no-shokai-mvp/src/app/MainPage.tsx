@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useGameStore } from "../state/gameStore";
-import { NextVoyageBoundaryButton } from "../debug/NextVoyageBoundaryButton";
+import { DevPanel } from "../debug/DevPanel";
 import { AppHeader } from "../ui/common/AppHeader";
 import { TabBar } from "../ui/common/TabBar";
 import { ContractBoard } from "../ui/contracts/ContractBoard";
@@ -72,11 +72,11 @@ export function MainPage() {
     return result;
   };
 
-  if (selectedShip && !planningOpen) return <div className="phone">
+  if (selectedShip && !planningOpen) return <div className="phone" data-theme="night">
     <ShipDetailScreen displayClock={displayClock} ship={selectedShip} voyage={voyage} contract={acceptedContract} voyageMemos={gameState.voyageMemos} refuelControls={refuelControls} onBack={() => selectShip(null)} />
   </div>;
 
-  return <div className="phone">
+  return <div className="phone" data-theme="night">
     <div ref={background} aria-hidden={planningOpen ? true : undefined}>
       <AppHeader money={gameState.money} currentGameTime={gameState.currentGameTime} />
       <TabBar activeTab={activeTab} onChange={setActiveTab} />
@@ -86,8 +86,7 @@ export function MainPage() {
           : activeTab === "chart" ? <WorldMapTab ships={gameState.ships} voyage={voyage} contract={acceptedContract} currentRealTime={gameState.currentGameTime} />
           : <FleetPanel ships={gameState.ships} voyage={voyage} contract={acceptedContract} onSelectShip={selectShip} onCancelContract={cancelContract} />}
       </div></main>
-      <NextVoyageBoundaryButton voyage={voyage} planningOpen={planningOpen} />
-      <button className="btn btn-secondary" type="button" onClick={() => useGameStore.getState().resetGame()}>デバッグ: 初期化</button>
+      <DevPanel voyage={voyage} planningOpen={planningOpen} onReset={() => useGameStore.getState().resetGame()} />
     </div>
     {planningOpen && selectedContract && selectedContractId !== null && selectedRewardAmount !== null && <PlannedContractDetailScreen key={selectedContractId} offerId={selectedContractId} contract={selectedContract} rewardAmount={selectedRewardAmount} ships={gameState.ships} eligibleShips={eligibleShips} acceptReason={acceptReason} offeredDeadlineAt={selectedOffer?.deadlineAt ?? null} money={gameState.money} refuelControls={refuelControls} onAccept={(shipId, speed, review) => handleAccept(selectedContractId, shipId, speed, review)} onClose={() => selectContract(null)} />}
   </div>;

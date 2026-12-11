@@ -1,0 +1,59 @@
+/*
+ * 画面の色・文字・余白の決まり。
+ * 色はテーマ（data-theme）ごとの変数のまとまりで持ち、ページ単位で切り替えられるようにする。
+ * 将来：昼夜や端末の設定（prefers-color-scheme）での切り替え、帳簿風ページの紙の画像（--page-bg-image）。
+ */
+:root,
+[data-theme="night"] {
+  /* 夜の港：紺と金 */
+  --bg: #0e1a24;
+  --bg-gradient: linear-gradient(180deg, #0e1a24, #122735);
+  --page-bg-image: none;
+  --panel: #152633;
+  --panel2: #1c3242;
+  --line: #2c4a5e;
+  --text: #e8f1f5;
+  --sub: #9db4c0;
+  --gold: #f4c95d;
+  --on-gold: #22303a;
+  --green: #69d19c;
+  --blue: #6fb3e0;
+  --red: #e57373;
+  --red-surface: rgba(229, 115, 115, .12);
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: var(--font-body);
+}
+
+/* 商会の帳簿：生成り紙に茶色の文字。紙の画像は --page-bg-image に url(...) を入れて使う（画像はあとで用意）。 */
+[data-theme="ledger"] {
+  --bg: #f3ead7;
+  --bg-gradient: linear-gradient(180deg, #f3ead7, #efe3c8);
+  --page-bg-image: none;
+  --panel: #fbf5e8;
+  --panel2: #f1e6cd;
+  --line: #cdb68e;
+  --text: #3b2a1a;
+  --sub: #8a6f4d;
+  --gold: #9c4a1a;
+  --on-gold: #fbf5e8;
+  --green: #4f7a5a;
+  --blue: #3d6b8c;
+  --red: #b3412e;
+  --red-surface: rgba(179, 65, 46, .1);
+  --font-heading: "Noto Serif JP", "Hiragino Mincho ProN", serif;
+  color: var(--text);
+  background: var(--page-bg-image), var(--bg-gradient);
+}
+
+:root {
+  --app-max-width: 420px;
+  --screen-padding: 16px;
+  --card-gap: 8px;
+  --card-padding: 14px;
+  --card-radius: 12px;
+  --font-xs: 11px;
+  --font-sm: 12px;
+  --font-md: 13px;
+  --font-lg: 15px;
+  --font-xl: 17px;
+}

@@ -1,8 +1,7 @@
-:root{--bg:#0e1a24;--panel:#152633;--panel2:#1c3242;--line:#2c4a5e;--text:#e8f1f5;--sub:#9db4c0;--gold:#f4c95d;--green:#69d19c;--blue:#6fb3e0;--red:#e57373;--app-max-width:420px;--screen-padding:16px;--card-gap:8px;--card-padding:14px;--card-radius:12px}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);display:flex;justify-content:center;min-height:100vh}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);display:flex;justify-content:center;min-height:100vh}
 #root{width:100%;max-width:var(--app-max-width);min-width:0;min-height:100vh}
-.phone{width:100%;max-width:var(--app-max-width);min-height:100vh;background:linear-gradient(180deg,#0e1a24,#122735);display:flex;flex-direction:column;position:relative}
+.phone{width:100%;max-width:var(--app-max-width);min-height:100vh;background:var(--page-bg-image),var(--bg-gradient);display:flex;flex-direction:column;position:relative}
 .app-header{padding:14px var(--screen-padding);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:rgba(21,38,51,.9);position:sticky;top:0;z-index:5}
 .app-header h1{font-size:16px}
 .money{color:var(--gold);font-weight:700}
@@ -27,7 +26,7 @@ main>section{width:100%;min-width:0}
 .reward-item .value{font-size:18px;font-weight:700;color:var(--gold)}
 .reward-item.net .value{color:var(--green)}
 .btn{display:block;width:100%;padding:14px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px}
-.btn-primary{background:var(--gold);color:#22303a}
+.btn-primary{background:var(--gold);color:var(--on-gold)}
 .btn-secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
@@ -162,6 +161,31 @@ main>section{width:100%;min-width:0}
 .route-sea-map svg{max-height:38vh}
 @keyframes detailFadeIn{from{opacity:0}to{opacity:1}}
 /* 押し下げ状態のある切り替えボタン（速力・海図の表示モードなど）は、選ばれている方を目で見て分かるようにする */
-button[aria-pressed="true"]{background:var(--gold);color:#22303a;border-color:var(--gold)}
+button[aria-pressed="true"]{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
 button[aria-pressed="true"]::before{content:"✓ "}
 button[aria-pressed="false"]{opacity:.85}
+
+/* 下から出る画面（Sheet） */
+.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{width:100%;max-width:var(--app-max-width);max-height:88vh;overflow-y:auto;padding:var(--screen-padding);background:var(--panel);color:var(--text);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -12px 32px rgba(0,0,0,.35)}
+.sheet:focus{outline:none}
+.sheet-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.sheet-header h2{font-size:var(--font-xl);font-family:var(--font-heading)}
+.sheet-footer{display:flex;gap:8px;margin-top:12px}
+.sheet-footer .btn{flex:1}
+
+/* 開発者メニュー（debug/DevPanel） */
+.dev-panel{margin:24px var(--screen-padding) 16px;border:1px dashed var(--line);border-radius:var(--card-radius);font-size:var(--font-sm);color:var(--sub)}
+.dev-panel>summary{padding:10px 12px;cursor:pointer;font-weight:700}
+.dev-panel-build{font-weight:400;margin-left:6px}
+.dev-panel>section,.dev-panel-section{padding:4px 12px 12px!important}
+.dev-panel h3{font-size:var(--font-sm);margin-bottom:6px;color:var(--text)}
+.debug-log-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.debug-log-clear{padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer}
+.debug-log-list{list-style:none;max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+.debug-log-entry{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);color:var(--text)}
+.debug-log-entry code{font-size:var(--font-xs);color:var(--sub);overflow-wrap:anywhere}
+.debug-log-meta{font-size:var(--font-xs);color:var(--sub)}
+.debug-log-entry.level-error .debug-log-meta{color:var(--red)}
+.debug-log-entry.level-warn .debug-log-meta{color:var(--gold)}
+.debug-log-empty,.debug-log-note{font-size:var(--font-xs);margin-top:6px}
