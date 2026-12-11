@@ -15,6 +15,9 @@
 - `src/` を新しいフォルダ構成（`app` `data` `domain/<区分>` `state` `persistence` `ui/<区分>` `debug`）に移動。海図JSONを `docs/l-coast-map-proposal.json` から `src/data/map/lCoastMap.json` へ移動。
 - テストを `tests/domain/<区分>/`・`tests/state/`・`tests/ui/` に整理し、フォルダ間の依存の向きを確かめるテストを追加。
 - ゲームの挙動は変更なし（ビルド結果のJSは移動前と同一）。
+- ストア（`state/gameStore.ts` 1,011行）を分割：時間経過 `state/clock.ts`、受注 `state/acceptContract.ts`、精算 `state/settleContract.ts`、初期状態と読込 `state/initialState.ts`、保存 `state/persist.ts`。依頼板の生成・補充・定時更新は `domain/contract/offerBoard.ts`、航海メモは `domain/voyage/voyageMemo.ts`、受注時の燃料前払額は `domain/voyage/fuelPrepayment.ts` へ。
+- `MainPage.tsx` にあった依頼板・受注計画・航海進捗の導出を `state/selectors.ts`、精算画面の内容づくりを `ui/settlement/settlementPreview.ts` へ移動。
+- 依頼板と状態遷移（受注・時間経過・精算）を直接確かめるテストを追加。
 
 ## 未リリース — 未使用コード・旧方式の整理
 
