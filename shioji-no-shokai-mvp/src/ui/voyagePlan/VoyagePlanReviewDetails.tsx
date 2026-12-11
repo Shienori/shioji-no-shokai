@@ -1,9 +1,10 @@
 import type { ConfirmedPlanReview } from "../../domain/voyage/confirmedPlanReview";
 import { calculateFuelPrepaymentSummary } from "../../domain/voyage/fuelPrepayment";
 import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
-import { getCargoPresentation } from "../../domain/cargo/cargoPresentation";
+import { getCargoPresentation } from "../presenters/cargoPresentation";
 import { getPortById } from "../../data/ports";
 import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
+import { formatGoldCompact } from "../presenters/money";
 
 const date = (value: number) => formatDateTime(ceilTo1Minute(value));
 const tons = (value: number | null) => value === null ? "算出不可" : `${value.toLocaleString("ja-JP", { maximumFractionDigits: 3 })}t`;
@@ -25,12 +26,12 @@ export function VoyagePlanReviewDetails({ review, money, rewardAmount }: { revie
       <p>{cargo?.label ?? "貨物情報を確認できません"}</p>
     </div>
     <div className="kv"><span>使用船</span><span>{ship.name} ／ {review.selectedSpeedKnots}ノット</span></div>
-    <div className="kv"><span>提示報酬</span><span style={{ color: "var(--gold)", fontWeight: 700 }}>{(rewardAmount ?? contract.offeredReward).toLocaleString("ja-JP")}G</span></div>
+    <div className="kv"><span>提示報酬</span><span style={{ color: "var(--gold)", fontWeight: 700 }}>{formatGoldCompact(rewardAmount ?? contract.offeredReward)}</span></div>
     <div className="kv"><span>計画到着（荷卸し前）</span><span>{date(plan.plannedEtaRealTime)}</span></div>
     <div className="kv"><span>到着期限</span><span>{date(review.deadlineAt)}</span></div>
     <div className="kv"><span>燃料</span><span style={{ color: fuelColor, fontWeight: 700 }}>{fuelLabel}</span></div>
-    <div className="kv"><span>途中補油前払金（合計）</span><span>{fuelPrepayment.totalPrepaymentGold.toLocaleString("ja-JP")}G</span></div>
-    {money !== undefined && <div className="kv"><span>支払い後の残高</span><span>{(money - fuelPrepayment.totalPrepaymentGold).toLocaleString("ja-JP")}G</span></div>}
+    <div className="kv"><span>途中補油前払金（合計）</span><span>{formatGoldCompact(fuelPrepayment.totalPrepaymentGold)}</span></div>
+    {money !== undefined && <div className="kv"><span>支払い後の残高</span><span>{formatGoldCompact(money - fuelPrepayment.totalPrepaymentGold)}</span></div>}
     {stops.length > 0 && <div className="kv"><span>途中寄港</span><span>{stops.map(section => getPortById(section.toPortId).name).join(" → ")}</span></div>}
     {plan.hasFuelShortage && <p role="alert" style={{ color: "var(--red)", marginTop: 8 }}>目的地までの燃料が足りません。途中港への到達・補油も保証されません。</p>}
     {!plan.hasFuelShortage && unknownFuel && <p role="alert" style={{ color: "var(--red)", marginTop: 8 }}>必要燃料を算出できません。戻って計画を確認してください。</p>}
@@ -47,7 +48,7 @@ export function VoyagePlanReviewDetails({ review, money, rewardAmount }: { revie
         <p>{section.distanceNm}海里 ／ 到着予定 {date(section.plannedArrivalRealTime)}</p>
         <p>必要燃料 {tons(section.requiredFuelTons)} ／ 到着残量 {tons(section.arrivalFuelTons)} ／ {labels[section.fuelAssessment]}</p>
         {index < plan.sections.length - 1 && <p>補油目標 {route.sections[index].refuelTargetPercent}% ／ 追加 {tons(section.refuelAddedTons)} ／ 補油後 {tons(section.departureAfterRefuelTons)}</p>}
-        {index < plan.sections.length - 1 && <p>前払金 {fuelPrepayment.sections[index]?.prepaymentGold.toLocaleString("ja-JP") ?? "0"}G ／ 予想返金額 {fuelPrepayment.sections[index]?.estimatedRefundGold.toLocaleString("ja-JP") ?? "0"}G</p>}
+        {index < plan.sections.length - 1 && <p>前払金 {formatGoldCompact(fuelPrepayment.sections[index]?.prepaymentGold ?? 0)} ／ 予想返金額 {formatGoldCompact(fuelPrepayment.sections[index]?.estimatedRefundGold ?? 0)}</p>}
       </section>)}
     </details>
     <p style={{ fontSize: 12, color: "var(--sub)", marginTop: 10 }}>到着時刻・燃料は計画値です。途中補油の余りは自動返金します。</p>

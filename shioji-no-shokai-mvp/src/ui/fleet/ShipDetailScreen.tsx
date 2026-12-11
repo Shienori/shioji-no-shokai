@@ -3,17 +3,17 @@ import "../styles/shipDetail.css";
 import type { AcceptedContract, Ship, Voyage, VoyageMemo } from "../../domain/types";
 import { getPortById } from "../../data/ports";
 import { getRouteById } from "../../data/routes";
-import { getCargoPresentation, getLotCapacityForDisplay, formatCargoMeasure } from "../../domain/cargo/cargoPresentation";
-import { getMemoCargoPresentation, getVoyageMemoStatus } from "../../domain/cargo/memoCargoPresentation";
-import { getHexById } from "../../data/map/hexMap";
+import { getCargoPresentation, getLotCapacityForDisplay, formatCargoMeasure } from "../presenters/cargoPresentation";
+import { getMemoCargoPresentation, getVoyageMemoStatus } from "../presenters/memoCargoPresentation";
 import { formatDateTime } from "../../domain/time/time";
 import { HexMap } from "../map/HexMap";
 import { PortRefuelPanel } from "./PortRefuelPanel";
 import { ShipDesignPanel } from "./ShipDesignPanel";
 import { PlannedShipVoyageStatus } from "./PlannedShipVoyageStatus";
-import { getSeaPositionLabel } from "../map/seaPositionLabel";
+import { getPortNameOrUnknown, getSeaPositionLabel } from "../presenters/locationLabel";
+import { SHIP_STATUS_LABELS } from "../presenters/shipStatus";
 
-import type { VoyageDisplayClock } from "../../domain/time/voyageTimePresentation";
+import type { VoyageDisplayClock } from "../presenters/voyageTimePresentation";
 
 interface ShipDetailScreenProps {
   displayClock: VoyageDisplayClock;
@@ -26,22 +26,9 @@ interface ShipDetailScreenProps {
   onBackToContract?: () => void;
 }
 
-const STATUS_LABELS = {
-  docked: "待機中",
-  loading: "積込中",
-  sailing: "航海中",
-  unloading: "揚荷中",
-} as const;
-
-
 function getEtaDiffLabel(diffMinutes: number | null) {
   if (diffMinutes === null) return "-";
   return `${diffMinutes > 0 ? "+" : ""}${diffMinutes}分`;
-}
-
-function portName(portId: string): string {
-  try { return getPortById(portId).name; }
-  catch { return "確認不可"; }
 }
 
 export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeContract, displayClock, voyageMemos, onBack, onBackToContract }: ShipDetailScreenProps) {
@@ -63,17 +50,14 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
     : shipMemos.find((memo) => memo.voyageNumber === selectedVoyageNumber) ?? null;
   const memoCargo = selectedMemo ? getMemoCargoPresentation(selectedMemo, contract, voyage) : null;
 
-  const currentHexData = hasPlannedVoyage ? null : getHexById(ship.currentHexId);
-  const currentLocation = currentHexData?.kind === "port"
-    ? getPortById(currentHexData.portId!).name
-    : currentHexData ? getSeaPositionLabel(currentHexData.id) : "確認不可";
+  const currentLocation = hasPlannedVoyage ? "確認不可" : getSeaPositionLabel(ship.currentHexId);
 
   return (
     <div className="ship-detail-screen">
       <header className="ship-detail-header">
         <div>
           <h2>{ship.name}</h2>
-          <p className="contract-board-subtitle">{STATUS_LABELS[ship.status]}</p>
+          <p className="contract-board-subtitle">{SHIP_STATUS_LABELS[ship.status]}</p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           {onBackToContract && <button className="btn btn-primary" type="button" onClick={onBackToContract}>依頼画面に戻る</button>}
@@ -163,7 +147,7 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
                   {selectedMemo.fuelDepletionReturn ? <div className="voyage-memo-settlement">
                     <p>燃料切れで依頼を果たせず、出発港へ戻って石炭を無料で満タンにしました。報酬は出ません。途中補油の前払いは返金し、評判は下がりません。</p>
                     <div className="kv"><span>燃料切れ日時</span><span>{formatDateTime(selectedMemo.fuelDepletionReturn.occurredAtRealTime)}</span></div>
-                    <div className="kv"><span>復帰港</span><span>{portName(selectedMemo.fuelDepletionReturn.returnedToPortId)}</span></div>
+                    <div className="kv"><span>復帰港</span><span>{getPortNameOrUnknown(selectedMemo.fuelDepletionReturn.returnedToPortId)}</span></div>
                     <div className="kv"><span>無料補充量</span><span>{formatCargoMeasure(selectedMemo.fuelDepletionReturn.fuelRefilledTons, "t")}</span></div>
                   </div> : selectedMemo.cancellation ? <div className="voyage-memo-settlement">
                     <p>出発前に取り消しました。燃料の前払いは全額返金し、依頼主の評判が下がりました。</p>

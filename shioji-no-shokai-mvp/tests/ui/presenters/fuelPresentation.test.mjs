@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 let server;
 try {
   server = await createServer({ root: fileURLToPath(new URL('../../../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
-  const { formatFuelTons: format } = await server.ssrLoadModule('/src/domain/ship/fuelPresentation.ts');
+  const { formatFuelTons: format } = await server.ssrLoadModule('/src/ui/presenters/fuelPresentation.ts');
   let assertions = 0;
   for (const [value, expected] of [
     [0, '0.0t'], [0.001, '0.1t未満'], [0.049, '0.1t未満'],

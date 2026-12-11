@@ -75,7 +75,7 @@ export function MainPage() {
         {arrivalReport ? <ArrivalReportPage report={arrivalReport} onClose={() => markArrivalReportRead(arrivalReport.voyageNumber)} />
           : activeTab === "contracts" ? <ContractBoard selectedPortId={selectedPortId} onSelectPort={(portId) => { selectContract(null); selectPort(portId); }} fixedContract={fixedContract} contracts={contracts} nextRefreshAt={gameState.nextRefreshAt} currentTime={Date.now()} acceptedContract={acceptedContract} voyage={voyage} progress={progress} operationTime={gameState.operationTime} gameState={gameState} ships={gameState.ships} onSelectContract={selectContract} />
           : activeTab === "chart" ? <WorldMapTab ships={gameState.ships} voyage={voyage} contract={acceptedContract} />
-          : <FleetPanel displayClock={displayClock} ships={gameState.ships} voyage={voyage} contract={acceptedContract} operationTime={gameState.operationTime} onSelectShip={selectShip} onCancelContract={cancelContract} />}
+          : <FleetPanel ships={gameState.ships} voyage={voyage} contract={acceptedContract} operationTime={gameState.operationTime} onSelectShip={selectShip} onCancelContract={cancelContract} />}
       </div></main>
       <NextVoyageBoundaryButton voyage={voyage} planningOpen={planningOpen} />
       <button className="btn btn-secondary" type="button" onClick={() => useGameStore.getState().resetGame()}>デバッグ: 初期化</button>

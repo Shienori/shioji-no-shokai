@@ -17,6 +17,13 @@ export function getHexKey(hex: AxialHex): string {
   return `${hex.q},${hex.r}`;
 }
 
+/** 2つのHEXのあいだの歩数（隣どうしなら1）。 */
+export function getHexDistance(a: AxialHex, b: AxialHex): number {
+  const dq = b.q - a.q;
+  const dr = b.r - a.r;
+  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+}
+
 export function getHexNeighbors(hex: AxialHex): AxialHex[] {
   const { q, r } = hex;
 

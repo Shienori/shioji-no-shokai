@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AcceptedContract, Ship, Voyage } from "../../domain/types";
-import { getPlannedShipPresentation } from "../../domain/voyage/plannedShipPresentation";
+import { getPlannedShipPresentation } from "../presenters/plannedShipPresentation";
 import { PlanWeatherChart } from "./PlanWeatherChart";
 
 interface Props { ships: Ship[]; voyage: Voyage; contract: AcceptedContract | null; currentRealTime: number; }

@@ -3,7 +3,7 @@ import type { AcceptedContract, ContractTemplate, GameState, PortId, Ship, Voyag
 import { ContractCard } from "./ContractCard";
 import { ports, getPortById } from "../../data/ports";
 import { getRouteById } from "../../data/routes";
-import { getCargoPresentation } from "../../domain/cargo/cargoPresentation";
+import { getCargoPresentation } from "../presenters/cargoPresentation";
 import { ceilTo1Minute, formatDateTime, formatDuration } from "../../domain/time/time";
 
 interface ContractBoardProps {

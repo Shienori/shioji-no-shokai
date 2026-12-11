@@ -1,7 +1,7 @@
 import type { ContractTemplate, GameState, Ship } from "../../domain/types";
 import { getPortById } from "../../data/ports";
 import { getRouteById } from "../../data/routes";
-import { getCargoPresentation } from "../../domain/cargo/cargoPresentation";
+import { getCargoPresentation } from "../presenters/cargoPresentation";
 import { calculateContractSchedule } from "../../domain/contract/contractSchedule";
 import { formatDateTime, formatDuration } from "../../domain/time/time";
 import { evaluateContractAcceptance } from "../../domain/contract/contractAcceptance";
@@ -9,6 +9,7 @@ import { calculateContractNet } from "../../domain/contract/contractExpenses";
 import { getContractCargoLot } from "../../domain/cargo/lotContract";
 import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
 import "../styles/contractOffer.css";
+import { formatGold } from "../presenters/money";
 
 interface ContractCardProps {
   contract: ContractTemplate;
@@ -54,8 +55,8 @@ export function ContractCard({ contract, onSelect, gameState, ships, offerId, no
     <div className="contract-offer-footer">
       <div className="contract-offer-deadline"><span className="contract-fact-label">到着期限</span><span>{formatDateTime(deadlineAt)}</span></div>
       <div className="contract-offer-reward">
-        <span className="contract-fact-label">報酬</span><span className="contract-offer-amount">{money.offeredReward.toLocaleString("ja-JP")} G</span>
-        <span className="contract-offer-net">経費 {money.expenseTotal.toLocaleString("ja-JP")} G ／ 差引 {money.net.toLocaleString("ja-JP")} G</span>
+        <span className="contract-fact-label">報酬</span><span className="contract-offer-amount">{formatGold(money.offeredReward)}</span>
+        <span className="contract-offer-net">経費 {formatGold(money.expenseTotal)} ／ 差引 {formatGold(money.net)}</span>
       </div>
     </div>
   </button>;

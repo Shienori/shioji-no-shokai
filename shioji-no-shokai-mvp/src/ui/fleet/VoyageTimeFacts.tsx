@@ -1,6 +1,6 @@
 import type { AcceptedContract, Voyage } from "../../domain/types";
-import type { VoyageDisplayClock, VoyageTimePresentation } from "../../domain/time/voyageTimePresentation";
-import { getVoyageTimePresentation } from "../../domain/time/voyageTimePresentation";
+import type { VoyageDisplayClock, VoyageTimePresentation } from "../presenters/voyageTimePresentation";
+import { getVoyageTimePresentation } from "../presenters/voyageTimePresentation";
 import { getContractCargoLot } from "../../domain/cargo/lotContract";
 
 interface Props {

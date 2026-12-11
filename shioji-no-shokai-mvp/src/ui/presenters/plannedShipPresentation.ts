@@ -1,7 +1,7 @@
-import type { AcceptedContract, Ship, Voyage } from "../types";
-import { advanceConfirmedPlanNavigation } from "./confirmedPlanNavigation";
-import { advancePlannedVoyage } from "./plannedVoyage";
-import { buildRouteWindLegs } from "./routeWind";
+import type { AcceptedContract, Ship, Voyage } from "../../domain/types";
+import { advanceConfirmedPlanNavigation } from "../../domain/voyage/confirmedPlanNavigation";
+import { advancePlannedVoyage } from "../../domain/voyage/plannedVoyage";
+import { buildRouteWindLegs } from "../../domain/voyage/routeWind";
 import { getRouteById } from "../../data/routes";
 import { getPortHexId } from "../../data/map/hexMap";
 import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";

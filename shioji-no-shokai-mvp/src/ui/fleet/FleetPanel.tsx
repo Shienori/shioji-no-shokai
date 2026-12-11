@@ -1,9 +1,7 @@
 import type { AcceptedContract, Ship, Voyage } from "../../domain/types";
 import { FleetCard } from "./FleetCard";
-import type { VoyageDisplayClock } from "../../domain/time/voyageTimePresentation";
 
 interface FleetPanelProps {
-  displayClock: VoyageDisplayClock;
   ships: Ship[];
   voyage: Voyage | null;
   contract: AcceptedContract | null;
@@ -13,7 +11,6 @@ interface FleetPanelProps {
 }
 
 export function FleetPanel({
-  displayClock,
   ships,
   voyage,
   contract,

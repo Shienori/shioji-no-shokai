@@ -1,4 +1,4 @@
-import { formatCargoMeasure } from "../../domain/cargo/cargoPresentation";
+import { formatCargoMeasure } from "../presenters/cargoPresentation";
 
 interface CapacityGaugeProps {
   requiredLabel: string;
