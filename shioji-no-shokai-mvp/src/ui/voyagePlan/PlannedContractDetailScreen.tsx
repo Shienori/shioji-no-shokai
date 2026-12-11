@@ -130,7 +130,7 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
           <ContractOverviewCard contract={contract} cargo={cargo} rewardAmount={rewardAmount} acceptance={overview}
             deadlineAt={offeredDeadlineAt ?? calculateContractSchedule(contract, endpoints, baseTime).deadlineAt} />
           <ShipSelectList ships={ships} eligibleShips={eligibleShips} cargo={cargo} selectedShipId={shipId} onSelect={selectShip} />
-          {!canUseShip && <p role="status">{acceptReason ?? "受注可能な船を選択してください。"}</p>}
+          {!canUseShip && <p role="status">{acceptReason ?? "使う船を選んでください。"}</p>}
         </section>
         <section className="voyage-flow-panel" data-flow-step="2" hidden={discardOpen || step !== 2}>
           <VoyageRouteEditor departurePortId={endpoints.fromPortId} destinationPortId={endpoints.toPortId} onEditedChange={handleRoute} autoRefuelParams={autoRefuelParams} onRefuelDeparture={() => { if (shipId !== null) setRefuelShipId(shipId); }} />

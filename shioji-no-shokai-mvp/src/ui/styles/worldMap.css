@@ -10,3 +10,8 @@
 .world-map-controls button:disabled{opacity:.4;cursor:default}
 .world-map-controls output{min-width:42px;text-align:center;font-size:12px}
 .world-map-help{position:absolute;left:10px;top:10px;padding:5px 8px;border-radius:6px;background:rgba(255,255,255,.88);font-size:11px;pointer-events:none}
+
+.map-mode-toggle { display: flex; gap: 6px; padding: 8px; }
+.map-mode-toggle > button { flex: 1; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); color: var(--text); font-weight: 700; cursor: pointer; }
+.forecast-slider { display: block; font-size: 13px; color: var(--sub); }
+.home-chart .world-map-tab { padding: 0 8px 8px; }
