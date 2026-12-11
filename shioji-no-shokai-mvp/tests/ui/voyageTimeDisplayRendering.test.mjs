@@ -13,7 +13,7 @@ try {
   const { PlannedShipVoyageStatus } = await server.ssrLoadModule('/src/ui/fleet/PlannedShipVoyageStatus.tsx');
   const { createConfirmedPlanVoyage } = await load('domain/voyage/confirmedPlanVoyage');
   const { progressConfirmedPlanLifecycle } = await load('domain/voyage/confirmedPlanLifecycle');
-  const { getPlannedShipPresentation } = await load('domain/voyage/plannedShipPresentation');
+  const { getPlannedShipPresentation } = await load('ui/presenters/plannedShipPresentation');
   const { buildVoyagePlanRoute } = await load('domain/voyage/voyagePlanRoute');
   const {createAcceptedContract,calculateTemplateOfferedReward}=await load('domain/contract/contractSchedule');
   const { getContractCargoLot } = await load('domain/cargo/lotContract');

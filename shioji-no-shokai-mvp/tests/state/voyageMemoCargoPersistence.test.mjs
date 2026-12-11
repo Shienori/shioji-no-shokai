@@ -22,7 +22,7 @@ try {
   const { loadPlannedAcceptance } = await import('../helpers/plannedAcceptance.mjs');
   const { acceptWithPlan } = await loadPlannedAcceptance(server);
   const { saveGame, loadGame } = await server.ssrLoadModule('/src/persistence/save.ts');
-  const { getMemoCargoPresentation } = await server.ssrLoadModule('/src/domain/cargo/memoCargoPresentation.ts');
+  const { getMemoCargoPresentation } = await server.ssrLoadModule('/src/ui/presenters/memoCargoPresentation.ts');
   const { getCargoLotById } = await server.ssrLoadModule('/src/data/cargoLots.ts');
   const seed = structuredClone(store.getState().gameState);
   const id = seed.ships[0].id;

@@ -1,6 +1,6 @@
-import type { Ship } from "../types";
-import type { CargoRequest } from "./lotContract";
-import { getContractCargoLot, getLotShipCapacity } from "./lotContract";
+import type { Ship } from "../../domain/types";
+import type { CargoRequest } from "../../domain/cargo/lotContract";
+import { getContractCargoLot, getLotShipCapacity } from "../../domain/cargo/lotContract";
 
 export function formatCargoMeasure(value: number, unit: "t" | "m³"): string {
   if (!Number.isFinite(value) || value < 0) return "—";

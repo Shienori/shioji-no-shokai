@@ -3,6 +3,7 @@ import { isValidShipFuel } from "../../domain/ship/coalFuel";
 import { useGameStore } from "../../state/gameStore";
 import { FUEL_PRICE_GOLD_PER_TON } from "../../data/gameConstants";
 import { checkPortRefuel, refuelShipAtPort } from "../../state/portRefuel";
+import { formatGoldCompact } from "../presenters/money";
 
 function tons(value: number): string {
   return value > 0 && value < 0.01 ? "0.01t未満" : `${value.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}t`;
@@ -46,10 +47,10 @@ export function PortRefuelPanel({ shipId }: { shipId: string }) {
       <p className="contract-card-detail">バーは1%刻みです。半載は最大搭載量の半分で、現在残量に半分を追加する操作ではありません。石炭の積み下ろしは行いません。</p>
       {fuel.remainingTons > fuel.capacityTons / 2 && <p className="contract-card-detail">現在残量が半載を超えているため、半載ボタンは利用できません。</p>}
     </>}
-    <div className="kv"><span>補給費用</span><span>{check.costGold.toLocaleString("ja-JP")}G</span></div>
+    <div className="kv"><span>補給費用</span><span>{formatGoldCompact(check.costGold)}</span></div>
     <button className="btn btn-secondary" type="button" disabled={!check.canRefuel} onClick={() => {
       setMessage(refuelShipAtPort(shipId, targetTons).message);
-    }}>この量まで補給（{check.costGold.toLocaleString("ja-JP")}G）</button>
+    }}>この量まで補給（{formatGoldCompact(check.costGold)}）</button>
     {!check.canRefuel && <p className="contract-card-detail">{check.reason}</p>}
     <p role="status" aria-live="polite">{message}</p>
   </section>;

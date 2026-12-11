@@ -16,7 +16,7 @@ try {
   const { tutorialWheatContract: contract } = await load('data/contracts.ts');
   const { initialShip } = await load('data/ships.ts');
   const { getRouteById } = await load('data/routes.ts');
-  const { formatFuelTons } = await load('domain/ship/fuelPresentation.ts');
+  const { formatFuelTons } = await load('ui/presenters/fuelPresentation.ts');
   const { ceilTo1Minute, formatDateTime } = await load('domain/time/time.ts');
   const ship = structuredClone(initialShip);
   const endpoints = getRouteById(contract.routeId);

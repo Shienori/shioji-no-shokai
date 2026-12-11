@@ -1,6 +1,6 @@
 import type { Axial, Wind } from "../weather/coastalWind";
 import { axialToWorld } from "../weather/coastalWind";
-import { HEX_DISTANCE_NM } from "../map/hexMap";
+import { HEX_DISTANCE_NM, getHexDistance } from "../map/hexMap";
 import { getHexById } from "../../data/map/hexMap";
 import { getRouteHexIds } from "../map/routePath";
 import type { Route } from "../types";
@@ -22,7 +22,7 @@ export function getHexHeadingDeg(from: Axial, to: Axial): number {
   }
   const dq = to.q - from.q;
   const dr = to.r - from.r;
-  if ((Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2 !== 1) {
+  if (getHexDistance(from, to) !== 1) {
     throw new RangeError("Heading requires distinct adjacent HEXes");
   }
   const delta = axialToWorld({ q: dq, r: dr });

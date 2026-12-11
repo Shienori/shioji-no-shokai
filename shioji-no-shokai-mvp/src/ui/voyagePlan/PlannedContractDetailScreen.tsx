@@ -5,7 +5,7 @@ import type { ConfirmedVoyageRoute } from "../../domain/voyage/voyagePlanTypes";
 import type { ConfirmedPlanReview, PlanAcceptanceResult } from "../../domain/voyage/confirmedPlanReview";
 import { createConfirmedPlanReview } from "../../domain/voyage/confirmedPlanReview";
 import { calculateContractSchedule } from "../../domain/contract/contractSchedule";
-import { getCargoPresentation, getLotCapacityForDisplay } from "../../domain/cargo/cargoPresentation";
+import { getCargoPresentation, getLotCapacityForDisplay } from "../presenters/cargoPresentation";
 import { getContractCargoLot } from "../../domain/cargo/lotContract";
 import { getShortestSailingDistanceNm } from "../../domain/map/routeDistance";
 import { isSelectedSpeedWithinLimits } from "../../domain/ship/voyageSpeedValidation";
@@ -22,6 +22,7 @@ import { SpeedSelectionPanel, FuelCalculationPanel } from "./VoyagePlanCalculati
 import { PortRefuelPanel } from "../fleet/PortRefuelPanel";
 import "../styles/voyagePlanFlow.css";
 import "../styles/contractOffer.css";
+import { formatGold } from "../presenters/money";
 
 type PlanStep = 1 | 2 | 3;
 const steps = ["依頼・船選択", "航海計画", "最終確認"] as const;
@@ -61,7 +62,7 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
     catch { return "計算できません"; }
   }, [endpoints.fromPortId, endpoints.toPortId]);
   const validReward = typeof rewardAmount === "number" && Number.isSafeInteger(rewardAmount) && rewardAmount >= 0;
-  const rewardLabel = validReward ? `${rewardAmount.toLocaleString("ja-JP")} G` : "報酬を確認できません";
+  const rewardLabel = validReward ? formatGold(rewardAmount) : "報酬を確認できません";
   const overviewCanAccept = validReward && !!cargo && ships.some(item => item.kind === "powered" && eligibleShips.some(candidate => candidate.id === item.id));
   const overviewReason = !validReward ? "報酬を確認できません" : !cargo ? "貨物情報を確認できません" : acceptReason ?? "受注条件を満たす船がありません";
   const autoRefuelParams = ship && speed !== undefined ? {
@@ -169,9 +170,9 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
             </div>
             <div className="contract-detail-reward"><span className="label">報酬</span><span className="value">{rewardLabel}</span></div>
             {validReward && (() => { const money = calculateContractNet(rewardAmount, contract); return <div className="contract-detail-net">
-              {money.expenses.map((item) => <div key={item.id} className="kv"><span>{item.label}</span><span>-{item.amount.toLocaleString("ja-JP")} G</span></div>)}
-              <div className="kv"><span>経費</span><span>{money.expenseTotal > 0 ? "-" : ""}{money.expenseTotal.toLocaleString("ja-JP")} G</span></div>
-              <div className="kv"><span>差引（受取見込み）</span><span>{money.net.toLocaleString("ja-JP")} G</span></div>
+              {money.expenses.map((item) => <div key={item.id} className="kv"><span>{item.label}</span><span>-{formatGold(item.amount)}</span></div>)}
+              <div className="kv"><span>経費</span><span>{money.expenseTotal > 0 ? "-" : ""}{formatGold(money.expenseTotal)}</span></div>
+              <div className="kv"><span>差引（受取見込み）</span><span>{formatGold(money.net)}</span></div>
               <p className="contract-detail-note">期限に遅れると報酬は20%減ります。燃料代は別にかかります。</p>
             </div>; })()}
           </div>

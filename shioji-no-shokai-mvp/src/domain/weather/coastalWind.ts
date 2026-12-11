@@ -1,3 +1,4 @@
+import { getHexDistance } from "../map/hexMap";
 export interface Wind { speedMps: number; fromDeg: number | null; }
 export interface Axial { q: number; r: number; }
 export interface Vector { east: number; north: number; }
@@ -33,8 +34,7 @@ export function buildCoastalProfile(sea: Axial, land: readonly Axial[]): Coastal
     const key = `${cell.q},${cell.r}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const dq = cell.q - sea.q, dr = cell.r - sea.r;
-    const distance = (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+    const distance = getHexDistance(sea, cell);
     if (distance === 0) throw new Error("Sea overlaps land");
     if (distance > 3) continue;
     nearest = Math.min(nearest, distance);

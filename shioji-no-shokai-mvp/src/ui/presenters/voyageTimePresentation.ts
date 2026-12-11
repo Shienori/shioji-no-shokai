@@ -1,6 +1,6 @@
-import type { AcceptedContract, Voyage } from "../types";
+import type { AcceptedContract, Voyage } from "../../domain/types";
 import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
-import { ceilTo1Minute, formatDateTime } from "./time";
+import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
 
 export interface VoyageDisplayClock {
   realTimeMs: number;

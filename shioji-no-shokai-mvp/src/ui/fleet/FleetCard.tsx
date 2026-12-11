@@ -2,13 +2,13 @@ import { useState } from "react";
 import type { AcceptedContract, Ship, Voyage } from "../../domain/types";
 import { getPortById } from "../../data/ports";
 import { getRouteById } from "../../data/routes";
-import { getHexById } from "../../data/map/hexMap";
 import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
 import { calculateVoyageProgress } from "../../domain/voyage/voyage";
-import { getPlannedShipPresentation } from "../../domain/voyage/plannedShipPresentation";
+import { getPlannedShipPresentation } from "../presenters/plannedShipPresentation";
 import { canCancelBeforeDeparture } from "../../domain/contract/cancellation";
 import "./FleetCard.css";
-import { getSeaPositionLabel } from "../map/seaPositionLabel";
+import { getSeaPositionLabel } from "../presenters/locationLabel";
+import { SHIP_STATUS_LABELS } from "../presenters/shipStatus";
 
 interface FleetCardProps {
   ship: Ship;
@@ -18,15 +18,6 @@ interface FleetCardProps {
   onSelectShip: (shipId: string) => void;
   onCancelContract: (shipId: string) => void;
 }
-
-
-const STATUS_LABELS = {
-  docked: "待機中",
-  loading: "積込中",
-  sailing: "航海中",
-  unloading: "揚荷中",
-  completed: "到着",
-} as const;
 
 export function FleetCard({
   ship,
@@ -44,7 +35,7 @@ export function FleetCard({
   const hasArrived = voyage?.phase === "completed";
   const canCancel = canCancelBeforeDeparture(voyage);
 
-  let statusLabel: string = voyage ? STATUS_LABELS[voyage.phase] : STATUS_LABELS[ship.status];
+  let statusLabel: string = voyage ? SHIP_STATUS_LABELS[voyage.phase] : SHIP_STATUS_LABELS[ship.status];
   let progress = 0;
   let currentLocation = "";
   let routeLabel = "-";
@@ -55,10 +46,7 @@ export function FleetCard({
     try {
       const model = getPlannedShipPresentation(ship, voyage, contract);
       progress = model.progress;
-      const hex = getHexById(model.currentHexId);
-      currentLocation = hex.kind === "port"
-        ? getPortById(hex.portId!).name
-        : getSeaPositionLabel(hex.id);
+      currentLocation = getSeaPositionLabel(model.currentHexId);
       const from = getPortById(model.sections[0].fromPortId).name;
       const to = getPortById(model.sections[model.sections.length - 1].toPortId).name;
       routeLabel = `${from} → ${to}`;
@@ -71,10 +59,7 @@ export function FleetCard({
     progress = voyage && contract
       ? calculateVoyageProgress(voyage, contract, operationTime)
       : 0;
-    const hex = getHexById(ship.currentHexId);
-    currentLocation = hex.kind === "port"
-      ? getPortById(hex.portId!).name
-      : getSeaPositionLabel(hex.id);
+    currentLocation = getSeaPositionLabel(ship.currentHexId);
     routeLabel = contract && fromPort && toPort
       ? `${fromPort.name} → ${toPort.name}`
       : "-";

@@ -1,15 +1,14 @@
 import type { AcceptedContract, Ship, Voyage } from "../../domain/types";
-import { getPlannedShipPresentation } from "../../domain/voyage/plannedShipPresentation";
-import { getCargoPresentation, formatCargoMeasure } from "../../domain/cargo/cargoPresentation";
+import { getPlannedShipPresentation } from "../presenters/plannedShipPresentation";
+import { getCargoPresentation, formatCargoMeasure } from "../presenters/cargoPresentation";
 import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
 import { getPortById } from "../../data/ports";
-import { getHexById } from "../../data/map/hexMap";
 import { getWindAt } from "../../domain/weather/windTimeline";
 import { HexMap } from "../map/HexMap";
-import { getSeaPositionLabel } from "../map/seaPositionLabel";
+import { getSeaPositionLabel } from "../presenters/locationLabel";
 
 const date = (time: number) => formatDateTime(ceilTo1Minute(time));
-import type { VoyageDisplayClock } from "../../domain/time/voyageTimePresentation";
+import type { VoyageDisplayClock } from "../presenters/voyageTimePresentation";
 import { VoyageTimeFacts } from "./VoyageTimeFacts";
 
 interface Props { clock: VoyageDisplayClock; ship: Ship; voyage: Voyage; contract: AcceptedContract | null; }
@@ -21,8 +20,7 @@ export function PlannedShipVoyageStatus({ ship, voyage, contract, clock }: Props
   } catch {
     return <section className="contract-card fleet-card"><h3>確定計画の現在状況</h3><p role="alert">確定航路または進行状態を確認できません。従来の最短航路へ置き換えて表示しません。</p></section>;
   }
-  const hex = getHexById(model.currentHexId);
-  const location = hex.kind === "port" ? getPortById(hex.portId!).name : getSeaPositionLabel(hex.id);
+  const location = getSeaPositionLabel(model.currentHexId);
   const cargo = contract ? getCargoPresentation(contract) : null;
   let actualWind = "航行中のみ表示";
   if (voyage.phase === "sailing") {

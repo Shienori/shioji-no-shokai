@@ -7,7 +7,7 @@ import { createServer } from 'vite';
 let server;
 try {
   server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
-  const { getMemoCargoPresentation, getVoyageMemoStatus } = await server.ssrLoadModule('/src/domain/cargo/memoCargoPresentation.ts');
+  const { getMemoCargoPresentation, getVoyageMemoStatus } = await server.ssrLoadModule('/src/ui/presenters/memoCargoPresentation.ts');
   const { getCargoLotById } = await server.ssrLoadModule('/src/data/cargoLots.ts');
   const { createCargoLotSnapshot } = await server.ssrLoadModule('/src/domain/cargo/cargoLotUnits.ts');
   const { initialShip } = await server.ssrLoadModule('/src/data/ships.ts');

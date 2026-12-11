@@ -6,7 +6,7 @@ try {
   server = await createServer({ root: fileURLToPath(new URL('../../../', import.meta.url)),
     server: { middlewareMode: true }, appType: 'custom' });
   const { getVoyageTimePresentation: present, operationTimeToRealTime: convert } =
-    await server.ssrLoadModule('/src/domain/time/voyageTimePresentation.ts');
+    await server.ssrLoadModule('/src/ui/presenters/voyageTimePresentation.ts');
   const { GAME_TIME_MULTIPLIER: multiplier } = await server.ssrLoadModule('/src/data/gameConstants.ts');
   const { formatDateTime, ceilTo1Minute } = await server.ssrLoadModule('/src/domain/time/time.ts');
   const real = Date.UTC(2026, 10, 4, 23, 59, 30), operation = 3600000;

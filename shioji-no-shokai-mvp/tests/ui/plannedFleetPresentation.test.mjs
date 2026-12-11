@@ -9,7 +9,7 @@ try {
  server=await createServer({root:fileURLToPath(new URL('../../',import.meta.url)),server:{middlewareMode:true},appType:'custom'});
  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
  const {PlannedShipVoyageStatus}=await server.ssrLoadModule('/src/ui/fleet/PlannedShipVoyageStatus.tsx');
- const {getPlannedShipPresentation}=await load('domain/voyage/plannedShipPresentation');
+ const {getPlannedShipPresentation}=await load('ui/presenters/plannedShipPresentation');
  const {createConfirmedPlanVoyage}=await load('domain/voyage/confirmedPlanVoyage');
  const {progressConfirmedPlanLifecycle}=await load('domain/voyage/confirmedPlanLifecycle');
  const {buildVoyagePlanRoute}=await load('domain/voyage/voyagePlanRoute');

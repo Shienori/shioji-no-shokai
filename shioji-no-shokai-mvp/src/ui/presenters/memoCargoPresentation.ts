@@ -1,5 +1,5 @@
-import type { AcceptedContract, Voyage, VoyageMemo } from "../types";
-import type { CargoLotSnapshot } from "./cargoLotUnits";
+import type { AcceptedContract, Voyage, VoyageMemo } from "../../domain/types";
+import type { CargoLotSnapshot } from "../../domain/cargo/cargoLotUnits";
 import { getCargoPresentation } from "./cargoPresentation";
 
 export function getMemoCargoPresentation(memo: VoyageMemo, contract: AcceptedContract | null, voyage: Voyage | null) {
