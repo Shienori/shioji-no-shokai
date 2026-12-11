@@ -6,6 +6,9 @@ import { getCargoLotById } from "../../data/cargoLots";
 import { createCargoLotSnapshot } from "../cargo/cargoLotUnits";
 import { cargoFitsLotShip } from "../cargo/lotContract";
 
+/** 船がすでに依頼を運んでいて受けられないときの理由（画面ではエラーではなく「到着後に受けられる」と出す）。 */
+export const ALREADY_ASSIGNED_REASON = "すでに依頼を受注しています";
+
 export interface AcceptanceCheck { canAccept: boolean; reason: string | null; }
 
 export function evaluateContractAcceptance(
@@ -16,7 +19,7 @@ export function evaluateContractAcceptance(
   offerId?: string,
 ): AcceptanceCheck {
   if (gameState.assignments.length > 0) {
-    return { canAccept: false, reason: "すでに依頼を受注しています" };
+    return { canAccept: false, reason: ALREADY_ASSIGNED_REASON };
   }
   const route = getRouteById(contract.routeId);
   if (gameState.selectedPortId !== route.fromPortId || ship.currentPortId !== route.fromPortId) {

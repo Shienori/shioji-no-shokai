@@ -1,14 +1,11 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--font-body);background:var(--bg);color:var(--text);display:flex;justify-content:center;min-height:100vh}
 #root{width:100%;max-width:var(--app-max-width);min-width:0;min-height:100vh}
-.phone{width:100%;max-width:var(--app-max-width);min-height:100vh;background:var(--page-bg-image),var(--bg-gradient);display:flex;flex-direction:column;position:relative}
+.phone{padding-bottom:72px;width:100%;max-width:var(--app-max-width);min-height:100vh;background:var(--page-bg-image),var(--bg-gradient);display:flex;flex-direction:column;position:relative}
 .app-header{padding:14px var(--screen-padding);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:rgba(21,38,51,.9);position:sticky;top:0;z-index:5}
 .app-header h1{font-size:16px}
 .money{color:var(--gold);font-weight:700}
 .time{font-size:12px;color:var(--sub)}
-.tabs{display:flex;border-bottom:1px solid var(--line)}
-.tab{flex:1;padding:12px;background:none;border:none;color:var(--sub);font-weight:600;cursor:pointer}
-.tab.active{color:var(--text);background:var(--panel2);border-bottom:2px solid var(--gold)}
 main{flex:1;width:100%;max-width:var(--app-max-width);padding:12px var(--screen-padding) 90px;overflow-y:auto}
 main>section{width:100%;min-width:0}
 .section-title{font-size:12px;color:var(--sub);margin:8px 0 6px}
@@ -189,3 +186,24 @@ button[aria-pressed="false"]{opacity:.85}
 .debug-log-entry.level-error .debug-log-meta{color:var(--red)}
 .debug-log-entry.level-warn .debug-log-meta{color:var(--gold)}
 .debug-log-empty,.debug-log-note{font-size:var(--font-xs);margin-top:6px}
+
+/* 船の仮の絵 */
+.ship-illustration-body{transform-box:fill-box;transform-origin:center}
+.ship-illustration{display:block;width:100%;height:auto;border-radius:var(--card-radius)}
+.ship-illustration.is-sailing .ship-illustration-body{animation:shipBob 3.2s ease-in-out infinite}
+.ship-illustration.is-sailing .ship-illustration-wave{animation:shipWave 4s linear infinite}
+.ship-illustration:not(.is-sailing) .ship-illustration-smoke{display:none}
+@keyframes shipBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(2px) rotate(-.6deg)}}
+@keyframes shipWave{from{transform:translateX(0)}to{transform:translateX(-40px)}}
+@media (prefers-reduced-motion:reduce){.ship-illustration *{animation:none!important}}
+
+/* 画面下のタブ */
+.bottom-tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--app-max-width);display:flex;background:rgba(11,21,29,.96);border-top:1px solid var(--line);z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+.bottom-tab{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;background:none;border:none;color:var(--sub);font-size:var(--font-sm);font-weight:700;cursor:pointer}
+.bottom-tab-icon{font-size:18px;line-height:1;filter:grayscale(.6)}
+.bottom-tab.active{color:var(--gold)}
+.bottom-tab.active .bottom-tab-icon{filter:none}
+.bottom-tab.active::before{content:"";position:absolute;top:0;left:25%;right:25%;height:2px;background:var(--gold)}
+.bottom-tab-badge{position:absolute;top:4px;left:calc(50% + 10px);min-width:18px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font-size:var(--font-xs);line-height:18px}
+.active-contract-card{border-color:var(--blue)}
+.active-contract-toggle{padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--text);font-size:var(--font-sm);cursor:pointer}

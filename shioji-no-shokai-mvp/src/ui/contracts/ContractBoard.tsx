@@ -69,24 +69,22 @@ export function ContractBoard({
           <div className="contract-card active-contract-card">
             <div className="contract-card-heading">
               <h3>進行中の依頼</h3>
-              <button className="btn btn-secondary" type="button" onClick={() => setShowActiveContract((value) => !value)}>{showActiveContract ? "閉じる" : "見る"}</button>
+              <button className="active-contract-toggle" type="button" aria-expanded={showActiveContract} onClick={() => setShowActiveContract((value) => !value)}>{showActiveContract ? "閉じる" : "くわしく"}</button>
             </div>
-            {showActiveContract && (<>
-              <p className="contract-card-route">{fromPort.name}<span className="contract-route-arrow">→</span>{toPort.name}</p>
+            <p className="contract-card-route">{fromPort.name}<span className="contract-route-arrow">→</span>{toPort.name} ・ {cargo.label}</p>
+            {activeShipView && <>
+              <div className="progress"><div style={{ width: `${activeShipView.progressPercent}%` }} /></div>
+              <div className="kv"><span>到着予定</span><span>{activeShipView.etaLabel}</span></div>
+            </>}
+            <p className="contract-card-detail">船が着いて荷を降ろせば、着いた港で次の依頼を受けられます。</p>
+            {showActiveContract && (
               <div className="contract-facts">
-                <div><span className="contract-fact-label">貨物</span><span className="contract-fact-value">{cargo.label}</span></div>
                 <div><span className="contract-fact-label">貨物重量</span><span className="contract-fact-value">{cargo.weightLabel}</span></div>
                 <div><span className="contract-fact-label">貨物容積</span><span className="contract-fact-value">{cargo.volumeLabel}</span></div>
                 <div><span className="contract-fact-label">到着期限</span><span className="contract-fact-value">{deadlineLabel}</span></div>
+                {activeShipView && <div><span className="contract-fact-label">航路の進み具合</span><span className="contract-fact-value">{activeShipView.progressPercent}%</span></div>}
               </div>
-              {activeShipView && <>
-                <div className="progress-block">
-                  <div className="progress-heading"><span>航路の進み具合</span><span>{activeShipView.progressPercent}%</span></div>
-                  <div className="progress"><div style={{ width: `${activeShipView.progressPercent}%` }} /></div>
-                </div>
-                <div className="kv"><span>到着予定</span><span>{activeShipView.etaLabel}</span></div>
-              </>}
-            </>)}
+            )}
           </div>
         )}
         {fixedContract && (

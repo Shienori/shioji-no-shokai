@@ -1,6 +1,6 @@
-import { useState } from "react";
 import type { AcceptedContract, Ship, Voyage } from "../../domain/types";
 import { getFleetCardView } from "../presenters/fleetCardView";
+import { CancelBeforeDeparture } from "./CancelBeforeDeparture";
 import "./FleetCard.css";
 
 interface FleetCardProps {
@@ -21,7 +21,6 @@ export function FleetCard({
   onCancelContract,
   nowMs,
 }: FleetCardProps) {
-  const [confirmingCancel, setConfirmingCancel] = useState(false);
   const { statusLabel, progressPercent, currentLocation, routeLabel, etaLabel, hasContract, fuelWarning, hasArrived, canCancel } =
     getFleetCardView(ship, voyage, contract, nowMs);
 
@@ -53,22 +52,7 @@ export function FleetCard({
       {!hasContract && <p className="contract-card-detail">依頼を受けていません。依頼板から次の依頼を選べます。</p>}
 
       <div className="fleet-card-actions">
-        {canCancel && !confirmingCancel && (
-          <button className="btn btn-secondary" type="button" onClick={() => setConfirmingCancel(true)}>
-            出発前に取り消す
-          </button>
-        )}
-        {canCancel && confirmingCancel && (
-          <div className="fleet-cancel-confirm" role="group" aria-label="取り消しの確認">
-            <p>取り消すと依頼主の評判が下がります。燃料の前払いは全額戻ります。</p>
-            <button className="btn btn-primary" type="button" onClick={() => { setConfirmingCancel(false); onCancelContract(ship.id); }}>
-              取り消す
-            </button>
-            <button className="btn btn-secondary" type="button" onClick={() => setConfirmingCancel(false)}>
-              やめる
-            </button>
-          </div>
-        )}
+        {canCancel && <CancelBeforeDeparture onCancel={() => onCancelContract(ship.id)} />}
         <button
           className="ship-detail-button"
           type="button"

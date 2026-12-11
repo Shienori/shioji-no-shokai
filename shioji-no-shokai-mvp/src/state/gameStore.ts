@@ -13,7 +13,7 @@ import { refuelTransition } from "./portRefuel";
 import { diagnosticState, persist } from "./persist";
 import { getActiveVoyage } from "../domain/voyage/assignment";
 
-export type MainTab = "contracts" | "fleet" | "chart";
+export type MainTab = "home" | "contracts" | "fleet";
 
 interface GameStore {
   gameState: GameState;
@@ -42,7 +42,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   gameState: loadInitialGameState(),
   selectedContractId: null,
   selectedShipId: null,
-  activeTab: "contracts",
+  activeTab: "home",
 
   tick: () => {
     const current = get().gameState;
@@ -154,7 +154,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       gameState: next,
       selectedContractId: null,
       selectedShipId: null,
-      activeTab: "contracts",
+      activeTab: "home",
     });
   },
 }));
