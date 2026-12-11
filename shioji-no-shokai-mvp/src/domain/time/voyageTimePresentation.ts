@@ -19,7 +19,7 @@ export type VoyageTimePresentation =
   | { kind: "time"; label: "到着予想時刻" | "荷役終了予定時刻"; value: string;
       basis: TimeBasis; realTimeMs: number; displayRealTimeMs: number;
       remainingLabel: "到着まで" | "荷役終了まで"; remainingRealMs: number; notice: string | null }
-  | { kind: "ready"; label: "状態"; value: "精算可能" }
+  | { kind: "ready"; label: "状態"; value: "自動精算中" }
   | { kind: "completed"; label: "状態"; value: "完了" };
 
 const MAX_DATE_MS = 8.64e15;
@@ -86,7 +86,7 @@ export function getVoyageTimePresentation(input: VoyageTimePresentationInput): V
     }
     case "completed":
       return voyage.settled ? { kind: "completed", label: "状態", value: "完了" }
-        : { kind: "ready", label: "状態", value: "精算可能" };
+        : { kind: "ready", label: "状態", value: "自動精算中" };
     default:
       return unavailable("航海段階を確認できません。");
   }

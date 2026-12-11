@@ -68,7 +68,7 @@ try {
   const zero = present({ ...input, voyage: unloading, unloadingDurationOperationMs: 0 });
   eq(zero.remainingRealMs, 0); assert.ok(zero.notice); assertions++;
   const done = { ...unloading, phase: 'completed' };
-  eq(present({ ...input, voyage: done }), { kind: 'ready', label: '状態', value: '精算可能' });
+  eq(present({ ...input, voyage: done }), { kind: 'ready', label: '状態', value: '自動精算中' });
   eq(present({ ...input, voyage: { ...done, settled: true } }),
     { kind: 'completed', label: '状態', value: '完了' });
   const serialized = JSON.stringify(input), copy = JSON.parse(serialized);

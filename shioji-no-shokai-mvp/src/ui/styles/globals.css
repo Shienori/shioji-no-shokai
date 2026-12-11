@@ -161,3 +161,7 @@ main>section{width:100%;min-width:0}
 .legend-swatch.route{background:linear-gradient(90deg,#f4c95d,#fb923c)}
 .route-sea-map svg{max-height:38vh}
 @keyframes detailFadeIn{from{opacity:0}to{opacity:1}}
+/* 押し下げ状態のある切り替えボタン（速力・海図の表示モードなど）は、選ばれている方を目で見て分かるようにする */
+button[aria-pressed="true"]{background:var(--gold);color:#22303a;border-color:var(--gold)}
+button[aria-pressed="true"]::before{content:"✓ "}
+button[aria-pressed="false"]{opacity:.85}

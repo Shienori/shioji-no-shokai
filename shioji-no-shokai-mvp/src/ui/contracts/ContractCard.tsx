@@ -6,6 +6,8 @@ import { calculateContractSchedule } from "../../domain/contract/contractSchedul
 import { formatDateTime, formatDuration } from "../../domain/time/time";
 import { evaluateContractAcceptance } from "../../domain/contract/contractAcceptance";
 import { calculateContractNet } from "../../domain/contract/contractExpenses";
+import { getContractCargoLot } from "../../domain/cargo/lotContract";
+import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
 import "../styles/contractOffer.css";
 
 interface ContractCardProps {
@@ -23,7 +25,11 @@ export function ContractCard({ contract, onSelect, gameState, ships, offerId, no
   if (!display) return <div className="contract-card" role="alert">貨物の数量・単位データを確認できません。</div>;
   const fromPort = getPortById(route.fromPortId);
   const toPort = getPortById(route.toPortId);
-  const { voyageDurationMs, estimatedArrivalAt, deadlineAt } = calculateContractSchedule(contract, route, now);
+  const { voyageDurationMs, estimatedArrivalAt: sailingArrivalAt, deadlineAt } = calculateContractSchedule(contract, route, now);
+  // 航海計画の到着予想と同じく、積込の時間を足した到着の目安にする。
+  let loadingRealMs = 0;
+  try { loadingRealMs = getContractCargoLot(contract).loadingDurationMs / GAME_TIME_MULTIPLIER; } catch { /* 積込時間が分からなければ航海時間だけで示す */ }
+  const estimatedArrivalAt = sailingArrivalAt + loadingRealMs;
   const checks = gameState && ships ? ships.map((ship) => evaluateContractAcceptance(contract, ship, gameState, now, offerId)) : [];
   const money = calculateContractNet(contract.offeredReward, contract);
   const canAccept = checks.some((check) => check.canAccept);
@@ -42,7 +48,7 @@ export function ContractCard({ contract, onSelect, gameState, ships, offerId, no
         {gameState && ships && <span className={`contract-acceptance-badge ${canAccept ? "is-available" : "is-unavailable"}`}>
           {canAccept ? "受注可能" : "受注不可"}{!canAccept && rejectionReason && `：${rejectionReason}`}
         </span>}
-        <p className="contract-offer-timing">航海所要時間：{formatDuration(voyageDurationMs)} / ETA：{formatDateTime(estimatedArrivalAt)}</p>
+        <p className="contract-offer-timing">航海所要時間：{formatDuration(voyageDurationMs)} / 到着目安：{formatDateTime(estimatedArrivalAt)}</p>
       </div>
     </div>
     <div className="contract-offer-footer">

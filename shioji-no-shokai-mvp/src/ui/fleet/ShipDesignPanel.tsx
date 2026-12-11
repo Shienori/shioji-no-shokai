@@ -22,7 +22,7 @@ export function ShipDesignPanel({ shipId }: { shipId: string }) {
     <div className="kv"><span>新規受注の貨物容積上限</span><span>{design.cargoCapacity.maxVolumeM3.toFixed(2)}m³</span></div>
     <div className="kv"><span>石炭搭載上限</span><span>{design.fuel.capacityTons.toFixed(2)}t</span></div>
     <div className="kv"><span>基準石炭消費</span><span>{design.fuel.referenceConsumptionTonsPerVoyageHour.toFixed(2)}t／航海時間（{design.fuel.referenceSpeedKnots}ノット）</span></div>
-    <p className="contract-card-detail">新規受注は貨物10t・12m³の上限を使用します。新ロット情報のない旧契約は従来の条件を維持し、この表示によってセーブや進行中契約を変更することはありません。石炭は貨物枠とは別枠ですが、設計上の満載排水量には含めます。</p>
+    <p className="contract-card-detail">受注できる貨物は10t・12m³までです。石炭は貨物枠とは別枠ですが、設計上の満載排水量には含めます。</p>
     <details>
       <summary>重量配分・未検証事項</summary>
       <div className="kv"><span>船体・機関・設備・機関内の水など</span><span>{w.hullMachineryEquipmentAndOperatingWater}t</span></div>

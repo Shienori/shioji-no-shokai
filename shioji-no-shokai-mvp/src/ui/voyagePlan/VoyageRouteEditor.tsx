@@ -137,7 +137,7 @@ export function VoyageRouteEditor({ departurePortId, destinationPortId, onEdited
       <button type="button" className="btn btn-secondary" onClick={() => { setRefuelMethod("departure"); onRefuelDeparture?.(); }}>出発港で補油</button>
     </div>
     {refuelMethod === "enRoute" && <p>燃料不足が予期される場合、寄港地と補油目標を自動で設定します。補油の余りは自動返金します。</p>}
-    {refuelMethod === "departure" && <p>出発港で必要量を補油します。船の詳細画面で補油してください。</p>}
+    {refuelMethod === "departure" && <p>{`出発港で石炭を補給します。開いた画面で目標量を選んで補給してください（${FUEL_PRICE_GOLD_PER_TON}G/t）。`}</p>}
     {acceptanceEnabled ? <p>編集した航路は最終確認へ引き継ぎます。受注を確定するまでは保存・燃料消費を行いません。</p> : <p>編集結果の受注・保存はまだ未接続です。変更中は受注できません。「最短ルートへ戻す」で従来の受注に戻せます。</p>}
     <label>編集する区間 <select value={activeSection} onChange={event => setSectionIndex(Number(event.target.value))}>
       {result.route.sections.map((section, index) => <option key={index} value={index}>{index + 1}. {getPortById(section.fromPortId).name} → {getPortById(section.toPortId).name}</option>)}
