@@ -4,6 +4,14 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 
+const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+const storage = new Map();
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+  getItem: key => storage.get(key) ?? null,
+  setItem: (key, value) => storage.set(key, String(value)),
+  removeItem: key => storage.delete(key),
+} });
+
 let server;
 try {
   server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
@@ -37,8 +45,16 @@ try {
   assert.equal(getVoyageMemoStatus(memo, null), '記録済み（終了状態未記録）');
   const before = JSON.stringify({ memo, contract, voyage });
   // 現行仕様：船団カードは貨物を表示しない（貨物は船詳細・依頼画面で表示）。状態と航路のみ確認する
-  const html = renderToStaticMarkup(createElement(FleetPanel, { ships: [initialShip], voyage, contract, operationTime: 0, onSelectShip: () => {}, onOpenSettlement: () => {} }));
+  // 船団カードは確定計画の航海を表示するので、実際に受注した状態で描画する。
+  const { useGameStore: store } = await server.ssrLoadModule('/src/state/gameStore.ts');
+  const { voyageOf, contractOf } = await import('../helpers/assignment.mjs');
+  const { loadPlannedAcceptance } = await import('../helpers/plannedAcceptance.mjs');
+  const { acceptWithPlan } = await loadPlannedAcceptance(server);
+  assert.equal(acceptWithPlan(store, tutorialWheatContract.id)?.kind, 'accepted');
+  const accepted = store.getState().gameState;
+  const html = renderToStaticMarkup(createElement(FleetPanel, { ships: accepted.ships, voyage: voyageOf(accepted), contract: contractOf(accepted), onSelectShip: () => {}, onCancelContract: () => {} }));
   assert.ok(html.includes(initialShip.name));
+  assert.ok(html.includes('セレネ港 → アルデラ港'));
   assert.ok(html.includes('積込中'));
   assert.equal(html.includes('4ロット'), false);
   const design = renderToStaticMarkup(createElement(ShipDesignPanel, { shipId: initialShip.id }));
@@ -47,4 +63,5 @@ try {
   console.log(JSON.stringify({ result: 'passed', checks: ['fleet card renders status without cargo', 'memo missing units not reconstructed', 'active contract reference and stored snapshot distinguished', 'cancellation status not settlement pending', 'design copy matches active capacity', 'presentation leaves inputs unchanged'] }, null, 2));
 } finally {
   if (server) await server.close();
+  if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage); else delete globalThis.localStorage;
 }

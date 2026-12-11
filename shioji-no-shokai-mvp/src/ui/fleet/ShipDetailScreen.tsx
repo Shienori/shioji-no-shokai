@@ -37,7 +37,6 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
   const [selectedVoyageNumber, setSelectedVoyageNumber] = useState<number | null>(null);
   const voyage = activeVoyage?.shipId === ship.id ? activeVoyage : null;
   const contract = voyage && activeContract?.id === voyage.contractId ? activeContract : null;
-  const hasPlannedVoyage = voyage?.plannedNavigation !== undefined;
   const route = contract ? getRouteById(contract.routeId) : null;
   const cargo = contract ? getCargoPresentation(contract) : null;
   const capacity = getLotCapacityForDisplay(ship);
@@ -51,7 +50,7 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
     : shipMemos.find((memo) => memo.voyageNumber === selectedVoyageNumber) ?? null;
   const memoCargo = selectedMemo ? getMemoCargoPresentation(selectedMemo, contract, voyage) : null;
 
-  const currentLocation = hasPlannedVoyage ? "確認不可" : getSeaPositionLabel(ship.currentHexId);
+  const currentLocation = voyage ? "確認不可" : getSeaPositionLabel(ship.currentHexId);
 
   return (
     <div className="ship-detail-screen">
@@ -68,7 +67,7 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
 
       <div className="ship-photo" aria-hidden="true">🚢</div>
 
-      {hasPlannedVoyage && voyage ? <PlannedShipVoyageStatus clock={displayClock} ship={ship} voyage={voyage} contract={contract} /> : <section className="contract-card fleet-card">
+      {voyage ? <PlannedShipVoyageStatus clock={displayClock} ship={ship} voyage={voyage} contract={contract} /> : <section className="contract-card fleet-card">
         <h3>現在状況</h3>
         <div className="contract-card-route"><span>現在位置</span><span className="contract-route-arrow">→</span><span>{currentLocation}</span></div>
       </section>}

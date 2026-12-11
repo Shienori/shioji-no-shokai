@@ -47,7 +47,7 @@ export function createConfirmedPlanVoyage(input: ConfirmedPlanVoyageInput): Voya
   const estimatedArrivalAt = operationTime + (prediction.plannedEtaRealTime - contract.acceptedAt) * GAME_TIME_MULTIPLIER;
   const arrivalDeadlineAt = operationTime + (contract.deadlineAt - contract.acceptedAt) * GAME_TIME_MULTIPLIER;
   if (![loadingCompletedAt, estimatedArrivalAt, arrivalDeadlineAt].every(Number.isFinite)) throw new RangeError("Voyage time overflow");
-  const voyage: Voyage = {
+  const voyage: Omit<Voyage, "plannedNavigation"> = {
     id: `voyage_${contract.id}`, shipId: ship.id, contractId: contract.id, phase: "loading",
     loadingStartedAt: operationTime, loadingCompletedAt, departedAt: loadingCompletedAt,
     departedRealTime: prediction.departureRealTime, lastProcessedRealTime: prediction.departureRealTime,
@@ -62,7 +62,7 @@ export function createConfirmedPlanVoyage(input: ConfirmedPlanVoyageInput): Voya
       refundedGold: 0,
     },
   };
-  voyage.plannedNavigation = createPlannedVoyageState({ voyage, ship, route: rebuilt.route,
+  const plannedNavigation = createPlannedVoyageState({ voyage, ship, route: rebuilt.route,
     selectedSpeedKnots, loadSpeedFactor: getHeavyLoadSpeedFactor(contract, ship) });
-  return voyage;
+  return { ...voyage, plannedNavigation };
 }

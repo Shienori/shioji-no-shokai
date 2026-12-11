@@ -19,7 +19,7 @@ export function WorldMapTab({ ships, voyage, contract, currentRealTime }: WorldM
       <button type="button" aria-pressed={mode === "current"} onClick={() => setMode("current")}>現在</button>
       <button type="button" aria-pressed={mode === "forecast"} onClick={() => setMode("forecast")}>予報</button>
     </div>
-    {mode === "current" ? <MapViewport /> : voyage?.plannedNavigation !== undefined
+    {mode === "current" ? <MapViewport /> : voyage
       ? <PlannedVoyageForecastMap key={voyage.id} ships={ships} voyage={voyage} contract={contract} currentRealTime={currentRealTime} />
       : <p role="status">受注後、確定した航路の計画船位と予報を表示します。</p>}
   </section>;

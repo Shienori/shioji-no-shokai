@@ -17,7 +17,6 @@ export function findNextDebugVoyageBoundary(
 ): DebugBoundaryResult {
   const voyage = getActiveVoyage(state);
   if (!voyage || voyage.phase === "completed" || voyage.settled) return { kind: "unavailable", reason: "進行中の航海がありません。完了した航海は自動で精算されます。" };
-  if (voyage.plannedNavigation === undefined) return { kind: "unavailable", reason: "この機能は確定計画の航海を対象とします。" };
   const start = state.lastRealTimeSyncedAt;
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(maxAdvanceMs) || maxAdvanceMs <= 0 || maxAdvanceMs > 7 * 86400000 || !Number.isSafeInteger(start + maxAdvanceMs)) throw new RangeError("Invalid debug boundary time");
   const baseline = structuredClone(state);
@@ -32,7 +31,7 @@ export function findNextDebugVoyageBoundary(
     }
     if (current.phase === "completed") return "completed";
     if (current.phase === "unloading" && voyage!.phase !== "unloading") return "arrived";
-    if (current.plannedNavigation!.checkpoint.portCalls.length > initialCalls) return "portCall";
+    if (current.plannedNavigation.checkpoint.portCalls.length > initialCalls) return "portCall";
     if (current.phase === "sailing" && voyage!.phase === "loading") return "departed";
     return null;
   }

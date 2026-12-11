@@ -24,7 +24,7 @@ export function settleContractTransition(current: GameState, now: number): Settl
   }
 
   // 計画航海の前払金は進行処理側で精算済みであること。
-  if (voyage.plannedNavigation !== undefined && voyage.fuelPrepayment?.status === "pending") {
+  if (voyage.fuelPrepayment?.status === "pending") {
     logWarn("settleContract", "計画航海の燃料前払金が未精算です", diagnosticState(current));
     return { kind: "rejected" };
   }

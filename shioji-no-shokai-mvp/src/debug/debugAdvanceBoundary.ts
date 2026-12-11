@@ -23,7 +23,7 @@ export async function debugAdvanceToNextBoundary(): Promise<string> {
     const store = useGameStore.getState();
     if (store.selectedContractId !== null) throw new Error("依頼・航海計画の画面を閉じてください。");
     const active = getActiveVoyage(store.gameState);
-    if (!active || active.phase === "completed" || active.settled || active.plannedNavigation === undefined) throw new Error("進行中の確定計画航海がありません。");
+    if (!active || active.phase === "completed" || active.settled) throw new Error("進行中の確定計画航海がありません。");
     store.tick();
     const source = useGameStore.getState().gameState;
     const result = findNextDebugVoyageBoundary(source);

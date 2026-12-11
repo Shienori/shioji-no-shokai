@@ -1,9 +1,7 @@
 import { useState } from "react";
 import type { AcceptedContract, Ship, Voyage } from "../../domain/types";
 import { getPortById } from "../../data/ports";
-import { getRouteById } from "../../data/routes";
 import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
-import { calculateVoyageProgress } from "../../domain/voyage/voyage";
 import { getPlannedShipPresentation } from "../presenters/plannedShipPresentation";
 import { canCancelBeforeDeparture } from "../../domain/contract/cancellation";
 import "./FleetCard.css";
@@ -14,7 +12,6 @@ interface FleetCardProps {
   ship: Ship;
   voyage: Voyage | null;
   contract: AcceptedContract | null;
-  operationTime: number;
   onSelectShip: (shipId: string) => void;
   onCancelContract: (shipId: string) => void;
 }
@@ -23,15 +20,10 @@ export function FleetCard({
   ship,
   voyage,
   contract,
-  operationTime,
   onSelectShip,
   onCancelContract,
 }: FleetCardProps) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
-  const isPlanned = voyage?.plannedNavigation !== undefined;
-  const route = contract ? getRouteById(contract.routeId) : null;
-  const fromPort = route ? getPortById(route.fromPortId) : null;
-  const toPort = route ? getPortById(route.toPortId) : null;
   const hasArrived = voyage?.phase === "completed";
   const canCancel = canCancelBeforeDeparture(voyage);
 
@@ -42,7 +34,8 @@ export function FleetCard({
   let etaLabel = "-";
   let fuelWarning = false;
 
-  if (isPlanned && voyage && contract) {
+  if (voyage && contract) {
+    // 航海中は受注時に確定した計画から、進捗・位置・到着予想を出す。
     try {
       const model = getPlannedShipPresentation(ship, voyage, contract);
       progress = model.progress;
@@ -56,20 +49,8 @@ export function FleetCard({
       statusLabel = "確認不可";
     }
   } else {
-    progress = voyage && contract
-      ? calculateVoyageProgress(voyage, contract, operationTime)
-      : 0;
+    // 依頼を受けていない船は、いる港と燃料だけを出す。
     currentLocation = getSeaPositionLabel(ship.currentHexId);
-    routeLabel = contract && fromPort && toPort
-      ? `${fromPort.name} → ${toPort.name}`
-      : "-";
-    const remainingOperationMs = voyage
-      ? Math.max(0, voyage.estimatedArrivalAt - operationTime)
-      : 0;
-    const remainingMs = remainingOperationMs / 6;
-    etaLabel = voyage?.phase === "sailing"
-      ? formatDateTime(ceilTo1Minute(Date.now() + remainingMs))
-      : "-";
     const fuel = ship.fuel;
     fuelWarning = Boolean(fuel && fuel.capacityTons > 0 && fuel.remainingTons <= fuel.capacityTons * 0.2);
   }

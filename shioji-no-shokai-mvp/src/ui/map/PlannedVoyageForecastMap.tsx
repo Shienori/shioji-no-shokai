@@ -10,7 +10,7 @@ export function PlannedVoyageForecastMap({ ships, voyage, contract, currentRealT
     const ship = ships.find(item => item.id === voyage.shipId);
     if (!ship || !contract) throw new Error("Missing planned references");
     const model = getPlannedShipPresentation(ship, voyage, contract);
-    const plan = voyage.plannedNavigation!;
+    const plan = voyage.plannedNavigation;
     return <section aria-label="確定航路の計画船位と閲覧用予報">
       <p>受注時の確定航路・計画時刻を使用します。予報は閲覧時に取得した版で、受注時保存予報ではありません。実船位から計画船位を引き直しません。</p>
       <button type="button" onClick={() => setCapturedAt(Date.now())}>閲覧用予報を更新</button>

@@ -66,7 +66,6 @@ try {
   assert.throws(()=>progress(withAssignment(seed,voyageOf(seed),null),departure,calm));
   assert.throws(()=>progress(withAssignment(seed,{...voyageOf(seed),plannedNavigation:null},contractOf(seed)),departure,calm));
   assert.equal(JSON.stringify(seed),before);
-  const legacy=withAssignment(seed,{...voyageOf(seed),plannedNavigation:undefined},contractOf(seed));
-  assert.equal(progress(legacy,departure,calm),legacy);
+  // 確定計画のない旧方式の航海は保存データの読込で弾く（persistence/save.ts）ので、ここでは扱わない。
   console.log('Confirmed plan lifecycle assertions passed');
 } finally {if(server)await server.close();}

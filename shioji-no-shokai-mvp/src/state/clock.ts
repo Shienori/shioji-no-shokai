@@ -9,7 +9,7 @@ import { settleContractTransition } from "./settleContract";
 
 function progressVoyageIfActive(state: GameState, now: number): GameState {
   // 航海は確定計画航海のみ。進行・実費確定・返金は専用処理へ渡す。
-  if (getActiveVoyage(state)?.plannedNavigation === undefined) return state;
+  if (!getActiveVoyage(state)) return state;
   return progressConfirmedPlanLifecycle(preserveActiveMemoCargo(state), now);
 }
 
