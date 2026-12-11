@@ -1,7 +1,7 @@
 .page:has(.world-map-tab){padding:0;overflow:hidden}
 .page-body:has(.world-map-tab){width:100%;min-width:0}
 .world-map-tab{width:100%;min-width:0}
-.world-map-viewport{position:relative;width:100%;height:calc(100vh - 110px);height:calc(100dvh - 110px);min-height:160px;overflow:hidden;background:#D6EBF2;color:#254B5C}
+.world-map-viewport{position:relative;width:100%;height:calc(100vh - 110px);height:calc(100dvh - 110px);min-height:160px;overflow:hidden;background:var(--chart-bg);color:var(--chart-text)}
 .world-map-surface{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;cursor:grab;outline-offset:-3px}
 .world-map-surface:active{cursor:grabbing}
 .world-map-content{position:absolute;left:0;top:0;width:600px;transform-origin:0 0;pointer-events:none}

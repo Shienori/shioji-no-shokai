@@ -22,6 +22,30 @@
   --red-surface: rgba(229, 115, 115, .12);
   --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-heading: var(--font-body);
+  /* 海図（着せ替えでテーマごとに差し替える） */
+  --chart-bg: #081522;
+  --chart-fog: #0a1a2a;
+  --chart-fog-line: #132a3e;
+  --chart-ocean: #10304b;
+  --chart-coastal: #16405c;
+  --chart-grid: rgba(244, 201, 93, .10);
+  --chart-land: #2a3a30;
+  --chart-land-line: #334636;
+  --chart-land-mark: #4a6150;
+  --chart-coast: rgba(201, 165, 78, .6);
+  --chart-route: #f4c95d;
+  --chart-route-other: #6f8aa0;
+  --chart-port: #f4c95d;
+  --chart-port-ring: #fff3c4;
+  --chart-port-glow: #ffd877;
+  --chart-label: #f4d58a;
+  --chart-label-bg: rgba(14, 26, 36, .88);
+  --chart-ship: #f2ead8;
+  --chart-ship-tag: #f4c95d;
+  --chart-ship-tag-text: #22303a;
+  --chart-wake: rgba(207, 232, 255, .45);
+  --chart-marker-bg: #0b2033;
+  --chart-text: #e8f1f5;
 }
 
 /* 商会の帳簿：生成り紙に茶色の文字。紙の画像は --page-bg-image に url(...) を入れて使う（画像はあとで用意）。 */
@@ -41,6 +65,29 @@
   --red: #b3412e;
   --red-surface: rgba(179, 65, 46, .1);
   --font-heading: "Noto Serif JP", "Hiragino Mincho ProN", serif;
+  --chart-bg: #e9dcbc;
+  --chart-fog: #e2d3ae;
+  --chart-fog-line: #d4c194;
+  --chart-ocean: #efe4c8;
+  --chart-coastal: #dfdcc6;
+  --chart-grid: rgba(122, 90, 52, .28);
+  --chart-land: #d9c08a;
+  --chart-land-line: #c4a76c;
+  --chart-land-mark: #7a5a34;
+  --chart-coast: #3b2a1a;
+  --chart-route: #b3412e;
+  --chart-route-other: #8a6f4d;
+  --chart-port: #f3e6c8;
+  --chart-port-ring: #b3412e;
+  --chart-port-glow: #f3e6c8;
+  --chart-label: #3b2a1a;
+  --chart-label-bg: rgba(243, 230, 200, .9);
+  --chart-ship: #3b2a1a;
+  --chart-ship-tag: #3b2a1a;
+  --chart-ship-tag-text: #f3e6c8;
+  --chart-wake: rgba(59, 42, 26, .4);
+  --chart-marker-bg: #f3e6c8;
+  --chart-text: #3b2a1a;
   color: var(--text);
   background: var(--page-bg-image), var(--bg-gradient);
 }

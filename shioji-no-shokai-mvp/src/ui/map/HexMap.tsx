@@ -1,71 +1,68 @@
 import { worldMap } from "../../data/map/worldMap";
 import { hexMap } from "../../data/map/hexMap";
-import { getPortById } from "../../data/ports";
-import {
-  MAP_HEX_SIZE,
-  getMapCenter as getCenter,
-  getMapViewBox,
-} from "./mapGeometry";
+import { MAP_HEX_SIZE, getMapCenter, getMapViewBox, type MapPoint } from "./mapGeometry";
+import { ChartPorts, ChartRoute, ChartShip, ChartTerrain } from "./ChartLayers";
 
 interface ShipMarker { name: string; hexId: string; }
 interface HexMapProps {
   ships?: ShipMarker[];
   routeHexIds?: string[];
+  /** いま船がいる HEX。航路のうちここまでを「通った道」として描く。 */
   currentHexId?: string;
-  focusHexId?: string;
+  /** all＝海図全体（横に広い）／route＝航路と船のまわりだけを切り出す（小さな海図用）。 */
+  fit?: "all" | "route";
   ariaLabel?: string;
 }
-export const MAP_COLORS = {
-  land: "#C7D5AC", sea: "#D6EBF2", port: "#EDB65C", border: "#FFFFFF",
-  route: "#B78019", current: "#C2410C", text: "#254B5C",
-} as const;
-function getPoints(center: { x: number; y: number }) {
-  return Array.from({ length: 6 }, (_, index) => {
-    const angle = ((60 * index - 30) * Math.PI) / 180;
-    return [center.x + MAP_HEX_SIZE * Math.cos(angle), center.y + MAP_HEX_SIZE * Math.sin(angle)].join(",");
-  }).join(" ");
+
+const byId = new Map(hexMap.map(hex => [hex.id, hex]));
+const allViewBox = getMapViewBox(worldMap.terrain.map(getMapCenter));
+const MINI_ASPECT = 1.4;
+const MINI_MIN_WIDTH = 240;
+
+/** 航路と船が収まる、横長の切り出し範囲。名札が切れないよう上下左右に余白をとる。 */
+export function getRouteViewBox(points: readonly MapPoint[]): string {
+  if (points.length === 0) return allViewBox;
+  const minX = Math.min(...points.map(point => point.x)) - MAP_HEX_SIZE * 2.2;
+  const maxX = Math.max(...points.map(point => point.x)) + MAP_HEX_SIZE * 2.2;
+  const minY = Math.min(...points.map(point => point.y)) - MAP_HEX_SIZE * 2;
+  const maxY = Math.max(...points.map(point => point.y)) + MAP_HEX_SIZE * 2;
+  let width = Math.max(MINI_MIN_WIDTH, maxX - minX);
+  let height = width / MINI_ASPECT;
+  if (height < maxY - minY) { height = maxY - minY; width = height * MINI_ASPECT; }
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  return `${(cx - width / 2).toFixed(1)} ${(cy - height / 2).toFixed(1)} ${width.toFixed(1)} ${height.toFixed(1)}`;
 }
-export function HexMap({ ships = [], routeHexIds = [], currentHexId, focusHexId, ariaLabel = "海図" }: HexMapProps) {
-  const cells = worldMap.terrain.map((cell) => ({ cell, center: getCenter(cell) }));
-  if (cells.length === 0) return <p>海図データがありません。</p>;
-  const byId = new Map(hexMap.map((hex) => [hex.id, hex]));
-  const portHexes = hexMap.filter((hex) => hex.kind === "port");
-  const routeCenters = routeHexIds.flatMap((id) => {
-    const hex = byId.get(id);
-    return hex ? [getCenter(hex)] : [];
+
+/** 船の向き：航路の次の点へ。最後の点にいれば直前の点から来た向き。航路がなければ上向き。 */
+function getHeading(route: readonly MapPoint[], index: number): number {
+  if (index < 0 || route.length < 2) return -90;
+  const from = index < route.length - 1 ? route[index] : route[index - 1];
+  const to = index < route.length - 1 ? route[index + 1] : route[index];
+  return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+}
+
+export function HexMap({ ships = [], routeHexIds = [], currentHexId, fit = "all", ariaLabel = "海図" }: HexMapProps) {
+  if (worldMap.terrain.length === 0) return <p>海図データがありません。</p>;
+  const route = routeHexIds.flatMap(id => { const hex = byId.get(id); return hex ? [getMapCenter(hex)] : []; });
+  const currentIndex = currentHexId ? routeHexIds.indexOf(currentHexId) : -1;
+  const markers = ships.flatMap(ship => {
+    const hex = byId.get(ship.hexId);
+    if (!hex) return [];
+    const center = getMapCenter(hex);
+    const index = routeHexIds.indexOf(ship.hexId);
+    // 港に止まっている船は、港のあかりと重ならないよう少し沖に描く
+    const point = hex.kind === "port" ? { x: center.x + 12, y: center.y - 6 } : center;
+    return [{ name: ship.name, point, center, angle: getHeading(route, index) }];
   });
-  const currentHex = currentHexId ? byId.get(currentHexId) : undefined;
-  const focusHex = focusHexId ? byId.get(focusHexId) : undefined;
-  const focusCenter = focusHex ? getCenter(focusHex) : null;
-  const viewBox = focusCenter
-    ? `${focusCenter.x - 120} ${focusCenter.y - 100} 240 200`
-    : getMapViewBox(cells.map(({ center }) => center));
+  const viewBox = fit === "route" ? getRouteViewBox([...route, ...markers.map(marker => marker.center)]) : allViewBox;
   return (
-    <div style={{ width: "100%", overflowX: "auto", borderRadius: 12, background: MAP_COLORS.sea }}>
-      <svg viewBox={viewBox} role="img" aria-label={ariaLabel} style={{ display: "block", width: "100%", minWidth: focusCenter ? undefined : 600, height: "auto" }}>
-        {cells.map(({ cell, center }) => (
-          <polygon key={`${cell.q},${cell.r}`} points={getPoints(center)} fill={cell.kind === "land" ? MAP_COLORS.land : MAP_COLORS.sea} stroke={MAP_COLORS.border} strokeWidth={1} />
-        ))}
-        {portHexes.map((hex) => (
-          <polygon key={hex.id} points={getPoints(getCenter(hex))} fill={MAP_COLORS.port} stroke={MAP_COLORS.border} strokeWidth={1} />
-        ))}
-        {routeCenters.length > 1 && (
-          <polyline points={routeCenters.map((center) => `${center.x},${center.y}`).join(" ")} fill="none" stroke={MAP_COLORS.route} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" opacity={0.9} />
-        )}
-        {currentHex && <polygon points={getPoints(getCenter(currentHex))} fill="none" stroke={MAP_COLORS.current} strokeWidth={3} />}
-        {portHexes.map((hex) => {
-          const center = getCenter(hex);
-          const name = getPortById(hex.portId!).name;
-          return <text key={`label-${hex.id}`} x={center.x} y={center.y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={MAP_COLORS.text} stroke="#FFF2D4" strokeWidth={3} paintOrder="stroke">{name}</text>;
-        })}
-        {hexMap.map((hex) => {
-          const markers = ships.filter((ship) => ship.hexId === hex.id);
-          if (markers.length === 0) return null;
-          const center = getCenter(hex);
-          return <g key={`ships-${hex.id}`}>
-            {markers.map((ship, index) => <text key={`${ship.name}-${index}`} x={center.x} y={center.y + 23 + index * 14} textAnchor="middle" fontSize={11} fontWeight={700} fill={MAP_COLORS.text} stroke="#FFFFFF" strokeWidth={3} paintOrder="stroke">⛵ {ship.name}</text>)}
-          </g>;
-        })}
+    <div className={`chart chart--${fit}`} style={{ width: "100%", overflowX: fit === "all" ? "auto" : "hidden", borderRadius: 12, background: "var(--chart-bg)" }}>
+      <svg viewBox={viewBox} role="img" aria-label={ariaLabel} style={{ display: "block", width: "100%", minWidth: fit === "all" ? 600 : undefined, height: "auto" }}>
+        <ChartTerrain />
+        <ChartRoute points={route} doneCount={currentIndex + 1} />
+        <ChartPorts />
+        {markers.map((marker, index) => <ChartShip key={`${marker.name}-${index}`} point={marker.point} angleDeg={marker.angle} name={marker.name} />)}
       </svg>
     </div>
   );
