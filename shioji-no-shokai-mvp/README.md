@@ -29,19 +29,21 @@ main への PR では、この3つが GitHub Actions（`.github/workflows/ci.yml
 | `app/` | 起動と画面の切り替え（`main.tsx`, `App.tsx`, `MainPage.tsx`） |
 | `data/` | 固定データ（港・貨物・依頼・船・定数）。`data/map/` に海図JSON |
 | `domain/` | ルールと計算（React やストアに依存しない）。`time` `map` `weather` `ship` `cargo` `contract` `voyage` `settlement` に分割 |
-| `state/` | zustand ストア |
+| `state/` | zustand ストアと状態遷移（受注・時間経過と自動精算・取り消し・到着報告） |
 | `persistence/` | セーブの保存・読込・整合検査 |
-| `ui/` | 画面部品。`common` `contracts` `voyagePlan` `fleet` `map` `settlement` `styles` |
+| `ui/` | 画面部品。`common` `contracts` `voyagePlan` `fleet` `map` `arrival`（到着報告） `styles` |
 | `debug/` | デバッグ用の時間送りなど |
 
 依存の向きは `app → ui → state → persistence → domain・data`。`tests/architecture/` のテストで逆向きの import を検出します。
 テストも `tests/domain/<区分>/`・`tests/state/`・`tests/ui/` に同じ区切りで置いています。
 
-## MVP
+## いまできること
 
-- 固定契約1件の受注
-- 積込・航海・揚荷
-- ゲーム内時間は現実の6倍速
-- オフライン復帰
-- 精算と評判変化
-- localStorageセーブ
+- 5つの港の依頼板から依頼を選び、航海計画（航路・速力・補油）を確かめて受注する
+- 積込・航海・荷揚げは現実の時間で進む（ゲーム内時間は6倍速）。画面を閉じていても進む
+- 荷揚げが終わると自動で精算し、到着報告を出す
+- 出発前なら依頼を取り消せる（依頼主の評判が下がる）
+- 港で燃料を有料で補給する
+- localStorage に自動保存
+
+仕様の要点は リポジトリ直下の `HANDOFF.md`、変更履歴は `CHANGELOG.md` にあります。

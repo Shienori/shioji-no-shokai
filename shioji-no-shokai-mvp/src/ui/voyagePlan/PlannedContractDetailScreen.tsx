@@ -170,7 +170,7 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
             <div className="contract-detail-reward"><span className="label">報酬</span><span className="value">{rewardLabel}</span></div>
             {validReward && (() => { const money = calculateContractNet(rewardAmount, contract); return <div className="contract-detail-net">
               {money.expenses.map((item) => <div key={item.id} className="kv"><span>{item.label}</span><span>-{item.amount.toLocaleString("ja-JP")} G</span></div>)}
-              <div className="kv"><span>経費</span><span>-{money.expenseTotal.toLocaleString("ja-JP")} G</span></div>
+              <div className="kv"><span>経費</span><span>{money.expenseTotal > 0 ? "-" : ""}{money.expenseTotal.toLocaleString("ja-JP")} G</span></div>
               <div className="kv"><span>差引（受取見込み）</span><span>{money.net.toLocaleString("ja-JP")} G</span></div>
               <p className="contract-detail-note">期限に遅れると報酬は20%減ります。燃料代は別にかかります。</p>
             </div>; })()}

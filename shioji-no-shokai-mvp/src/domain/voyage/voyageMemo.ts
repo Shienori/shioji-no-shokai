@@ -1,4 +1,5 @@
 // 航海メモ（航海日誌の1行）の作成・更新。
+import { getRouteById } from "../../data/routes";
 import type { AcceptedContract, GameState, Ship, Voyage, VoyageMemo } from "../types";
 import type { CargoLotSnapshot } from "../cargo/cargoLotUnits";
 import type { SettlementResult } from "../settlement/settlement";
@@ -86,6 +87,7 @@ export function createVoyageMemo(params: {
     shipId: ship.id,
     shipName: ship.name,
     routeLabel,
+    destinationPortId: getRouteById(contract.routeId).toPortId,
     cargoLabel: formatCargoLabel(cargoSnapshot),
     cargoLotSnapshot: { ...cargoSnapshot },
     acceptedAt: params.acceptedAt,
