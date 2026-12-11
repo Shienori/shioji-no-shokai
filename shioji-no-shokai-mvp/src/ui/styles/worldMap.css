@@ -1,17 +1,40 @@
-.page:has(.world-map-tab){padding:0;overflow:hidden}
-.page-body:has(.world-map-tab){width:100%;min-width:0}
-.world-map-tab{width:100%;min-width:0}
-.world-map-viewport{position:relative;width:100%;height:calc(100vh - 110px);height:calc(100dvh - 110px);min-height:160px;overflow:hidden;background:var(--chart-bg);color:var(--chart-text)}
+/* 海図を広げた画面（全画面）。色は tokens.css の --chart-* を使う */
+.chart-screen{position:fixed;inset:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--app-max-width);z-index:30;background:var(--chart-bg);color:var(--chart-text);overflow:hidden}
+.chart-screen:focus{outline:none}
+.world-map-viewport{position:absolute;inset:0;overflow:hidden}
 .world-map-surface{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;cursor:grab;outline-offset:-3px}
 .world-map-surface:active{cursor:grabbing}
-.world-map-content{position:absolute;left:0;top:0;width:600px;transform-origin:0 0;pointer-events:none}
-.world-map-controls{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:6px;padding:6px;border-radius:10px;background:rgba(255,255,255,.94);box-shadow:0 2px 10px #254b5c33}
-.world-map-controls button{min-width:44px;min-height:44px;padding:6px 10px;border:1px solid #9DB8C7;border-radius:6px;background:#fff;color:#254B5C;font-size:16px;cursor:pointer}
+.world-map-content{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.world-map-controls{position:absolute;right:10px;top:58px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.world-map-controls button{width:40px;height:40px;border:1px solid var(--chart-coast);border-radius:10px;background:var(--chart-label-bg);color:var(--chart-label);font-size:18px;font-weight:700;cursor:pointer}
 .world-map-controls button:disabled{opacity:.4;cursor:default}
-.world-map-controls output{min-width:42px;text-align:center;font-size:12px}
-.world-map-help{position:absolute;left:10px;top:10px;padding:5px 8px;border-radius:6px;background:rgba(255,255,255,.88);font-size:11px;pointer-events:none}
 
-.map-mode-toggle { display: flex; gap: 6px; padding: 8px; }
-.map-mode-toggle > button { flex: 1; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); color: var(--text); font-weight: 700; cursor: pointer; }
-.forecast-slider { display: block; font-size: 13px; color: var(--sub); }
-.home-chart .world-map-tab { padding: 0 8px 8px; }
+.chart-topbar{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;align-items:center;z-index:3}
+.chart-modes{display:flex;gap:6px}
+.chart-modes button,.chart-close{min-height:36px;padding:6px 14px;border-radius:18px;border:1px solid var(--chart-coast);background:var(--chart-label-bg);color:var(--chart-label);font-size:13px;font-weight:700;cursor:pointer}
+.chart-modes button[aria-pressed="true"]{background:var(--chart-route);color:var(--chart-ship-tag-text);border-color:var(--chart-route)}
+.chart-close{margin-left:auto;border-color:var(--line);color:var(--chart-text)}
+.chart-offscreen{position:absolute;z-index:2;width:96px;min-height:28px;padding:4px 8px;border-radius:14px;border:1px solid var(--chart-coast);background:var(--chart-label-bg);color:var(--chart-label);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+
+.chart-hud{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-height:52%;overflow-y:auto;z-index:3;padding:12px 14px;border-radius:16px;border:1px solid var(--chart-coast);background:var(--chart-label-bg);backdrop-filter:blur(4px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.chart-hud-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:14px}
+.chart-hud-eta{color:var(--chart-route);font-weight:800;white-space:nowrap}
+.chart-hud-sub,.chart-hud-legend{margin-top:3px;font-size:12px;color:var(--sub)}
+.chart-progress{height:4px;margin:8px 0 4px;border-radius:2px;background:var(--line);overflow:hidden}
+.chart-progress>div{height:100%;background:var(--chart-route)}
+
+.plan-weather-panel{margin-top:8px}
+.chart-time{display:block;font-size:12px;color:var(--sub)}
+.chart-time-label strong{color:var(--chart-text);font-size:14px}
+.chart-time input{display:block;width:100%;margin:6px 0 2px;accent-color:var(--chart-route)}
+.chart-time-ends{display:flex;justify-content:space-between;gap:6px;font-size:10.5px}
+.chart-time-ends>span:nth-child(2){text-align:center}
+.chart-verdict-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.chart-chip{padding:3px 9px;border-radius:8px;font-size:12px;font-weight:700}
+.chart-chip.is-good{color:#7fe0a8;background:rgba(127,224,168,.14)}
+.chart-chip.is-bad{color:#ff8a7a;background:rgba(255,138,122,.14)}
+.chart-chip.is-neutral{color:var(--sub);background:rgba(157,180,192,.14)}
+.chart-verdict-note{flex-basis:100%;font-size:11.5px;color:var(--sub)}
+.chart-details{margin-top:8px;font-size:12px}
+.chart-details>summary{cursor:pointer;color:var(--chart-label);font-weight:700}
+.chart-details table{font-size:12px}

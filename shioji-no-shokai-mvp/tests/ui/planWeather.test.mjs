@@ -13,7 +13,7 @@ try {
  const {buildPlanTimeline,getPlanPosition,evaluatePlanWeather,PLAN_DELAY_NOTICE,PLAN_FORECAST_MISSING_NOTICE,PLAN_NO_DELAY_NOTICE}=await load('domain/weather/planWeather');
  const {calculateWindSpeedFactor}=await load('domain/ship/shipPerformance');
  const {getPortHexId,hexMap}=await load('data/map/hexMap');
- const {PlanWeatherChart}=await server.ssrLoadModule('/src/ui/map/PlanWeatherChart.tsx');
+ const {computePlanWeatherView,PlanWeatherMarkers,PlanWeatherPanel}=await server.ssrLoadModule('/src/ui/map/PlanWeather.tsx');
  const start=Date.UTC(2026,10,3),departure=start+60000;
  const built=buildVoyagePlanRoute({departurePortId:'port_selene',destinationPortId:'port_rigel'},
  {stops:[{portId:'port_aldera',refuelTargetPercent:100}],legs:[{waypointHexIds:[]},{waypointHexIds:[]}]});assert.equal(built.ok,true);
@@ -84,11 +84,12 @@ try {
  assert.equal(repeatAssessment.passages.find(p=>p.sectionIndex===0&&p.hexId===repeatedFixture.hexId).hasDelay,true);
  assert.equal(repeatAssessment.passages.find(p=>p.sectionIndex===1&&p.hexId===repeatedFixture.hexId).hasDelay,false);
  assert.ok(calculateWindSpeedFactor(repeatedFixture.returning.headingDeg,{speedMps:10,fromDeg:repeatedFixture.outward.headingDeg})>1);
- const props={route,baseRealTime:start,departureRealTime:departure,plannedEtaRealTime:timeline.plannedEtaRealTime,selectedSpeedKnots:6,forecastCapturedAt:start,forecastOverride:forecast};
- const render=changes=>renderToStaticMarkup(createElement(PlanWeatherChart,{...props,...changes}));
+ const props={route,baseRealTime:start,departureRealTime:departure,plannedEtaRealTime:timeline.plannedEtaRealTime,selectedSpeedKnots:6,forecast};
+ const render=changes=>{const view=computePlanWeatherView({...props,...changes},0);assert.ok(view);return renderToStaticMarkup(createElement('svg',null,createElement(PlanWeatherMarkers,{view})))+renderToStaticMarkup(createElement(PlanWeatherPanel,{view,percent:0,onPercentChange:()=>{},nowMs:start}));};
+ assert.equal(computePlanWeatherView({...props,plannedEtaRealTime:props.plannedEtaRealTime+60000},0),null);
  const calmHtml=render({});assert.ok(calmHtml.includes(PLAN_NO_DELAY_NOTICE));assert.ok(calmHtml.includes('data-planned-hex='));
- const missingHtml=render({forecastOverride:null});assert.ok(missingHtml.includes(PLAN_FORECAST_MISSING_NOTICE));assert.ok(missingHtml.includes('data-planned-hex='));
- const delayHtml=render({forecastOverride:withWind(5)});assert.ok(delayHtml.includes(PLAN_DELAY_NOTICE));
+ const missingHtml=render({forecast:null});assert.ok(missingHtml.includes(PLAN_FORECAST_MISSING_NOTICE));assert.ok(missingHtml.includes('data-planned-hex='));
+ const delayHtml=render({forecast:withWind(5)});assert.ok(delayHtml.includes(PLAN_DELAY_NOTICE));
  assert.equal(JSON.stringify({route,forecast,timeline}),before);
  assert.equal(Object.hasOwn(evaluatePlanWeather(timeline,forecast),'etaRealTime'),false);
  const source=await readFile(new URL('../../src/domain/weather/planWeather.ts',import.meta.url),'utf8');

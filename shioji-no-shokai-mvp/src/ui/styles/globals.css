@@ -136,7 +136,6 @@ main>section{width:100%;min-width:0}
 .detail-tab{flex:1;padding:10px 6px;border:1px solid var(--line);border-radius:var(--card-radius);background:var(--panel);color:var(--sub);font-size:13px;font-weight:700;cursor:pointer;transition:border-color .15s,color .15s,background-color .15s}
 .detail-tab.active{color:var(--text);border-color:var(--gold);background:var(--panel2)}
 .detail-tab-panel{animation:detailFadeIn .2s ease}
-.chart-tab-panel{display:flex;flex:1;min-height:0}
 .chart-fullscreen{flex:1;min-height:60vh;overflow:hidden;border:1px solid var(--line);border-radius:var(--card-radius);background:var(--panel)}
 .chart-fullscreen .route-sea-condition-tab{min-width:0;margin-bottom:0}
 
