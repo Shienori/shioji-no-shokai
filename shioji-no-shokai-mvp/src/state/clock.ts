@@ -4,10 +4,11 @@ import { advanceOperationTime } from "../domain/time/time";
 import { progressConfirmedPlanLifecycle } from "../domain/voyage/confirmedPlanLifecycle";
 import { preserveActiveMemoCargo } from "../domain/voyage/voyageMemo";
 import { refreshContractsIfDue } from "../domain/contract/offerBoard";
+import { getActiveVoyage } from "../domain/voyage/assignment";
 
 function progressVoyageIfActive(state: GameState, now: number): GameState {
   // 航海は確定計画航海のみ。進行・実費確定・返金は専用処理へ渡す。
-  if (state.activeVoyage?.plannedNavigation === undefined) return state;
+  if (getActiveVoyage(state)?.plannedNavigation === undefined) return state;
   return progressConfirmedPlanLifecycle(preserveActiveMemoCargo(state), now);
 }
 
@@ -16,7 +17,7 @@ export function advanceGameState(current: GameState, now: number): GameState {
   let next: GameState = {
     ...current,
     currentGameTime: now,
-    operationTime: current.activeVoyage
+    operationTime: current.assignments.length > 0
       ? advanceOperationTime(current.operationTime, current.lastRealTimeSyncedAt, now)
       : current.operationTime,
     lastRealTimeSyncedAt: now,

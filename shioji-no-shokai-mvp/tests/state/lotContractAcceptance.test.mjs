@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf, contractOf } from '../helpers/assignment.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -45,15 +46,15 @@ try {
   store.setState({ gameState: structuredClone(seed) });
   assert.equal(acceptWithPlan(store, tutorialWheatContract.id, { now, speed: 7 })?.kind, 'accepted');
   const state = store.getState().gameState;
-  const contract = state.acceptedContract;
+  const contract = contractOf(state);
   const snapshot = readCargoLotSnapshot(contract);
   assert.equal(snapshot.dataVersion, 'cargo-lot-v1');
   assert.equal(snapshot.quantityLots, tutorialWheatContract.quantity);
   assert.equal(snapshot.totalWeightTons, tutorialWheatContract.quantity * 0.5);
-  assert.equal(state.activeVoyage.plannedNavigation.settings.selectedSpeedKnots, 7);
-  assert.equal(state.activeVoyage.plannedNavigation.settings.loadSpeedFactor, getHeavyLoadSpeedFactor(contract, ship));
-  assert.equal(state.activeVoyage.loadingCompletedAt - state.activeVoyage.loadingStartedAt, snapshot.loadingDurationMs);
-  assert.deepEqual(readCargoLotSnapshot(loadGame().acceptedContract), snapshot);
+  assert.equal(voyageOf(state).plannedNavigation.settings.selectedSpeedKnots, 7);
+  assert.equal(voyageOf(state).plannedNavigation.settings.loadSpeedFactor, getHeavyLoadSpeedFactor(contract, ship));
+  assert.equal(voyageOf(state).loadingCompletedAt - voyageOf(state).loadingStartedAt, snapshot.loadingDurationMs);
+  assert.deepEqual(readCargoLotSnapshot(contractOf(loadGame())), snapshot);
 
   // 受注後にデータが変わっても、保存したロット条件（重量・荷役時間）を使う
   const held = structuredClone(contract);
@@ -65,10 +66,10 @@ try {
   held.cargoLotSnapshot.unloadingDurationMs = 234000 * held.quantity;
   assert.equal(getContractCargoLot(held).weightTonsPerLot, 0.75);
   assert.equal(getContractCargoLot(held).loadingDurationMs, 123000 * held.quantity);
-  const unloaded = progressUnloading({ ...state.activeVoyage, phase: 'unloading', unloadingStartedAt: 1000, arrivedAt: 1000 }, held, 1000 + 234000 * held.quantity);
+  const unloaded = progressUnloading({ ...voyageOf(state), phase: 'unloading', unloadingStartedAt: 1000, arrivedAt: 1000 }, held, 1000 + 234000 * held.quantity);
   assert.equal(unloaded.phase, 'completed');
   assert.equal(unloaded.unloadingCompletedAt, 1000 + 234000 * held.quantity);
-  const notYet = progressUnloading({ ...state.activeVoyage, phase: 'unloading', unloadingStartedAt: 1000, arrivedAt: 1000 }, held, 1000 + 234000 * held.quantity - 1);
+  const notYet = progressUnloading({ ...voyageOf(state), phase: 'unloading', unloadingStartedAt: 1000, arrivedAt: 1000 }, held, 1000 + 234000 * held.quantity - 1);
   assert.equal(notYet.phase, 'unloading');
 
   // 旧単位の契約（受注済みなのにロット情報が無い）は扱わない。ロットへ自動換算しない

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf, contractOf } from '../helpers/assignment.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -33,26 +34,26 @@ try {
     store.setState({ gameState: state });
     assert.equal(acceptWithPlan(store, tutorialWheatContract.id, { now, speed: 6 })?.kind, 'accepted');
     const accepted = store.getState().gameState;
-    assert.ok(accepted.acceptedContract);
+    assert.ok(contractOf(accepted));
     return accepted;
   }
   function tick(at) { now = at; store.getState().tick(); return store.getState().gameState; }
   let state = begin();
-  const snapshot = structuredClone(state.acceptedContract.cargoLotSnapshot);
+  const snapshot = structuredClone(contractOf(state).cargoLotSnapshot);
   assert.deepEqual(state.voyageMemos[0].cargoLotSnapshot, snapshot);
-  assert.notEqual(state.voyageMemos[0].cargoLotSnapshot, state.acceptedContract.cargoLotSnapshot);
+  assert.notEqual(state.voyageMemos[0].cargoLotSnapshot, contractOf(state).cargoLotSnapshot);
   assert.equal(state.voyageMemos[0].cargoLabel, `${snapshot.cargoName} ${snapshot.quantityLots}ロット`);
-  state.acceptedContract.cargoLotSnapshot.cargoName = '変更後の契約名';
+  contractOf(state).cargoLotSnapshot.cargoName = '変更後の契約名';
   assert.equal(state.voyageMemos[0].cargoLotSnapshot.cargoName, snapshot.cargoName);
-  state.acceptedContract.cargoLotSnapshot.cargoName = snapshot.cargoName;
+  contractOf(state).cargoLotSnapshot.cargoName = snapshot.cargoName;
   assert.deepEqual(loadGame().voyageMemos[0].cargoLotSnapshot, snapshot);
   checks.push('acceptance copies snapshot independently and persists it immediately');
   state = tick(start + 2 * 86400000);
-  assert.equal(state.activeVoyage.phase, 'completed');
+  assert.equal(voyageOf(state).phase, 'completed');
   store.getState().settleContract();
   state = store.getState().gameState;
-  assert.equal(state.acceptedContract, null);
-  assert.equal(state.activeVoyage, null);
+  assert.equal(contractOf(state), null);
+  assert.equal(voyageOf(state), null);
   assert.ok(state.voyageMemos[0].settlement);
   assert.deepEqual(state.voyageMemos[0].cargoLotSnapshot, snapshot);
   const completedMemo = structuredClone(state.voyageMemos[0]);
@@ -70,28 +71,28 @@ try {
   } finally { Object.assign(catalog, originalCatalog); }
   checks.push('settlement and reload retain history without contract or current cargo catalog');
   state = begin(0.001, 5);
-  const depletedSnapshot = structuredClone(state.acceptedContract.cargoLotSnapshot);
+  const depletedSnapshot = structuredClone(contractOf(state).cargoLotSnapshot);
   delete state.voyageMemos[0].cargoLotSnapshot;
   store.setState({ gameState: state });
-  state = tick(state.activeVoyage.departedRealTime + 60000);
-  assert.equal(state.acceptedContract, null);
-  assert.equal(state.activeVoyage, null);
+  state = tick(voyageOf(state).departedRealTime + 60000);
+  assert.equal(contractOf(state), null);
+  assert.equal(voyageOf(state), null);
   assert.ok(state.voyageMemos[0].fuelDepletionReturn);
   assert.deepEqual(state.voyageMemos[0].cargoLotSnapshot, depletedSnapshot);
   assert.deepEqual(loadGame().voyageMemos[0].cargoLotSnapshot, depletedSnapshot);
   assert.equal(getMemoCargoPresentation(loadGame().voyageMemos[0], null, null).sourceLabel, '航海履歴に保存された値');
   checks.push('pre-update active memo is filled before depletion clears contract');
   state = begin();
-  const pendingSnapshot = structuredClone(state.acceptedContract.cargoLotSnapshot);
+  const pendingSnapshot = structuredClone(contractOf(state).cargoLotSnapshot);
   delete state.voyageMemos[0].cargoLotSnapshot;
   state.voyageMemos[0].cargoLabel = '以前の表記';
-  const pendingContract = JSON.stringify(state.acceptedContract);
+  const pendingContract = JSON.stringify(contractOf(state));
   const pendingMoney = state.money;
   const pendingFuel = state.ships[0].fuel.remainingTons;
   store.setState({ gameState: state });
   state = tick(now);
   assert.deepEqual(state.voyageMemos[0].cargoLotSnapshot, pendingSnapshot);
-  assert.equal(JSON.stringify(state.acceptedContract), pendingContract);
+  assert.equal(JSON.stringify(contractOf(state)), pendingContract);
   assert.equal(state.money, pendingMoney);
   assert.equal(state.ships[0].fuel.remainingTons, pendingFuel);
   const firstCopy = state.voyageMemos[0].cargoLotSnapshot;
@@ -118,7 +119,7 @@ try {
   store.setState({ gameState: state });
   state = tick(now);
   assert.equal(state.voyageMemos[0].cargoLotSnapshot, null);
-  assert.equal(getMemoCargoPresentation(state.voyageMemos[0], state.acceptedContract, state.activeVoyage).weightLabel, '確認不可');
+  assert.equal(getMemoCargoPresentation(state.voyageMemos[0], contractOf(state), voyageOf(state)).weightLabel, '確認不可');
   checks.push('existing malformed memo data is preserved and remains visibly invalid');
   console.log(JSON.stringify({ passed: checks.length, checks }, null, 2));
 } finally {

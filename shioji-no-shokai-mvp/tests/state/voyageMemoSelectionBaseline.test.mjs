@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf, contractOf } from '../helpers/assignment.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -32,8 +33,8 @@ try {
     store.setState({ gameState: state });
     assert.equal(acceptWithPlan(store, tutorialWheatContract.id, { now, speed: 6 })?.kind, 'accepted');
     const accepted = store.getState().gameState;
-    assert.ok(accepted.activeVoyage);
-    assert.ok(accepted.acceptedContract);
+    assert.ok(voyageOf(accepted));
+    assert.ok(contractOf(accepted));
     return accepted;
   }
 
@@ -46,7 +47,7 @@ try {
 
   let state = begin();
   let base = state.voyageMemos[0];
-  const cargo = structuredClone(state.acceptedContract.cargoLotSnapshot);
+  const cargo = structuredClone(contractOf(state).cargoLotSnapshot);
   // 進行中の航海メモは「契約・船・受注時刻が一致し、未精算・燃料切れなし」の1件だけ
   state.voyageMemos = [
     copyMemo(base, 1, { acceptedAt: base.acceptedAt - 1 }),
@@ -54,7 +55,7 @@ try {
     copyMemo(base, 3, { shipId: 'other_ship' }),
   ];
   store.setState({ gameState: state });
-  now = state.activeVoyage.departedRealTime + 1000;
+  now = voyageOf(state).departedRealTime + 1000;
   store.getState().tick();
   state = store.getState().gameState;
   assert.deepEqual(state.voyageMemos[1].cargoLotSnapshot, cargo);
@@ -69,7 +70,7 @@ try {
   now += 2 * 86400000;
   store.getState().tick();
   state = store.getState().gameState;
-  assert.equal(state.activeVoyage.phase, 'completed');
+  assert.equal(voyageOf(state).phase, 'completed');
   base = state.voyageMemos[0];
   state.voyageMemos = [
     copyMemo(base, 1),
@@ -86,8 +87,8 @@ try {
   assert.equal(state.voyageMemos[1].settlement, null);
   assert.equal(state.voyageMemos[2].settlement, null);
   assert.deepEqual(state.voyageMemos[3], untouched);
-  assert.equal(state.activeVoyage, null);
-  assert.equal(state.acceptedContract, null);
+  assert.equal(voyageOf(state), null);
+  assert.equal(contractOf(state), null);
   console.log('PASS settlement selects the unsettled memo matching contract, ship and accepted time');
 
   state = begin();

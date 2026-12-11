@@ -3,6 +3,7 @@ import type { AcceptedContract, GameState, Ship, Voyage, VoyageMemo } from "../t
 import type { CargoLotSnapshot } from "../cargo/cargoLotUnits";
 import type { SettlementResult } from "../settlement/settlement";
 import { readCargoLotSnapshot } from "../cargo/lotContract";
+import { getAcceptedContract, getActiveVoyage } from "./assignment";
 
 export function findLatestMemoIndex(
   memos: VoyageMemo[],
@@ -20,8 +21,8 @@ const formatCargoLabel = (snapshot: CargoLotSnapshot) =>
 
 /** 進行中の航海メモに貨物スナップショットが無ければ補う。 */
 export function preserveActiveMemoCargo(state: GameState): GameState {
-  const contract = state.acceptedContract;
-  const voyage = state.activeVoyage;
+  const contract = getAcceptedContract(state);
+  const voyage = getActiveVoyage(state);
 
   if (!contract || !voyage || voyage.contractId !== contract.id) {
     return state;

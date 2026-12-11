@@ -5,6 +5,7 @@ import { getPortById } from "../data/ports";
 import { FUEL_PRICE_GOLD_PER_TON } from "../data/gameConstants";
 import { saveGame } from "../persistence/save";
 import { useGameStore } from "./gameStore";
+import { getAssignmentForShip } from "../domain/voyage/assignment";
 
 export interface PortRefuelCheck {
   canRefuel: boolean;
@@ -21,8 +22,8 @@ export function checkPortRefuel(state: GameState, shipId: ShipId, targetTons?: n
   if (!ship) return reject("船が見つかりません");
   if (ship.kind !== "powered") return reject("石炭を使用する動力船のみ補給できます");
   if (!isValidShipFuel(ship.fuel)) return reject("燃料データが未設定または不正です");
-  if (ship.status !== "docked" || ship.activeContractId !== null || state.activeVoyage?.shipId === shipId ||
-      (state.acceptedContract !== null && state.activeVoyage === null)) {
+  if (ship.status !== "docked" || ship.activeContractId !== null ||
+      getAssignmentForShip(state, shipId) !== null) {
     return reject("依頼の精算後、港で停泊中に補給できます");
   }
   try {

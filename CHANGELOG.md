@@ -19,6 +19,10 @@
 - `MainPage.tsx` にあった依頼板・受注計画・航海進捗の導出を `state/selectors.ts`、精算画面の内容づくりを `ui/settlement/settlementPreview.ts` へ移動。
 - 依頼板と状態遷移（受注・時間経過・精算）を直接確かめるテストを追加。
 
+### 保存データ（互換性なし）
+- ゲーム状態の `activeVoyage`・`acceptedContract` を、船ごとの仕事 `assignments: { shipId, contract, voyage }[]` に置き換え（今は1隻・1件）。参照は `domain/voyage/assignment.ts` の関数で行う。
+- セーブを v10（キー `shioji-no-shokai:save:v10`）に更新。v9 以前の保存データは読まずに新規開始する。
+
 ## 未リリース — 未使用コード・旧方式の整理
 
 ### 変更

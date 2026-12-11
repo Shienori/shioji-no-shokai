@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf } from '../helpers/assignment.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -36,20 +37,20 @@ try {
     reset();
     assert.equal(acceptWithPlan(store, tutorialWheatContract.id, { now, speed })?.kind, 'accepted');
     let state = store.getState().gameState;
-    assert.ok(state.activeVoyage);
-    const settings = state.activeVoyage.plannedNavigation.settings;
+    assert.ok(voyageOf(state));
+    const settings = voyageOf(state).plannedNavigation.settings;
     assert.equal(settings.selectedSpeedKnots, speed);
     assert.equal(state.ships[0].cruisingSpeedKnots, 6);
     assert.equal(state.ships[0].maxSpeedKnots, 7);
     assert.equal(state.ships[0].fuel.referenceSpeedKnots, 6);
     const balance = state.ships[0].fuel.remainingTons;
-    now = state.activeVoyage.departedRealTime + 1000;
+    now = voyageOf(state).departedRealTime + 1000;
     store.getState().tick();
     state = store.getState().gameState;
     const used = balance - state.ships[0].fuel.remainingTons;
     assert.ok(used > 0);
     usedBySpeed.push(used);
-    assert.equal(loadGame().activeVoyage.plannedNavigation.settings.selectedSpeedKnots, speed);
+    assert.equal(voyageOf(loadGame()).plannedNavigation.settings.selectedSpeedKnots, speed);
     const before = state.ships[0].fuel.remainingTons;
     store.setState({ gameState: loadGame() });
     store.getState().tick();
@@ -81,7 +82,7 @@ try {
   const accepted = store.getState().gameState;
   store.getState().acceptContract(tutorialWheatContract.id, id, 6, secondReview);
   assert.equal(store.getState().gameState, accepted);
-  assert.equal(accepted.activeVoyage.plannedNavigation.settings.selectedSpeedKnots, 7);
+  assert.equal(voyageOf(accepted).plannedNavigation.settings.selectedSpeedKnots, 7);
   checks.push('second acceptance cannot alter committed voyage setting');
   console.log(JSON.stringify({ passed: checks.length, checks }, null, 2));
 } finally {

@@ -15,7 +15,7 @@ export function evaluateContractAcceptance(
   now: number = Date.now(),
   offerId?: string,
 ): AcceptanceCheck {
-  if (gameState.acceptedContract || gameState.activeVoyage) {
+  if (gameState.assignments.length > 0) {
     return { canAccept: false, reason: "すでに依頼を受注しています" };
   }
   const route = getRouteById(contract.routeId);

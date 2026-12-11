@@ -1,5 +1,6 @@
 // 受注 → 航海 → 精算 → 次の依頼を受注、までを通常UIと同じ確定計画の経路で通す。
 import assert from 'node:assert/strict';
+import { voyageOf, contractOf } from '../helpers/assignment.mjs';
 import {createServer} from 'vite';
 import {fileURLToPath} from 'node:url';
 const previousStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage'),storage=new Map();
@@ -27,12 +28,12 @@ try {
       deadlineAt??calculateContractSchedule(template,endpoints,now).deadlineAt);
     const result=store.getState().acceptContract(offerId,ship.id,ship.cruisingSpeedKnots,review);
     assert.equal(result?.kind,'accepted');
-    assert.ok(g().activeVoyage?.plannedNavigation);assert.ok(g().acceptedContract);
+    assert.ok(voyageOf(g())?.plannedNavigation);assert.ok(contractOf(g()));
     return endpoints;
   }
   function sailUntilCompleted() {
-    for(let i=0;i<2000&&g().activeVoyage?.phase!=='completed';i++){now+=60000;store.getState().tick();}
-    assert.equal(g().activeVoyage?.phase,'completed');
+    for(let i=0;i<2000&&voyageOf(g())?.phase!=='completed';i++){now+=60000;store.getState().tick();}
+    assert.equal(voyageOf(g())?.phase,'completed');
   }
 
   // 1航海目：チュートリアル依頼
@@ -43,13 +44,13 @@ try {
   store.getState().settleContract();
   let state=g();
   assert.ok(state.money>beforeSettle,'精算で所持金が増える');
-  assert.equal(state.activeVoyage,null);assert.equal(state.acceptedContract,null);
+  assert.equal(voyageOf(state),null);assert.equal(contractOf(state),null);
   assert.equal(state.ships[0].status,'docked');assert.equal(state.ships[0].currentPortId,first.toPortId);
   assert.ok(state.voyageMemos[0].settlement);
   // 二重精算しない
   const settledMoney=state.money;store.getState().settleContract();assert.equal(g().money,settledMoney);
   // 精算後の保存を読み込める
-  const reloaded=loadGame();assert.equal(reloaded.activeVoyage,null);assert.equal(reloaded.money,settledMoney);
+  const reloaded=loadGame();assert.equal(voyageOf(reloaded),null);assert.equal(reloaded.money,settledMoney);
 
   // 2航海目：着港先の依頼
   store.getState().selectPort(first.toPortId);
@@ -64,7 +65,7 @@ try {
   sailUntilCompleted();
   store.getState().settleContract();
   state=g();
-  assert.equal(state.activeVoyage,null);assert.ok(state.money>settledMoney);
+  assert.equal(voyageOf(state),null);assert.ok(state.money>settledMoney);
   assert.ok(state.voyageMemos.every(memo=>memo.settlement));
   console.log(`Voyage loop passed: ${startMoney}G -> ${settledMoney}G -> ${state.money}G`);
 } finally {

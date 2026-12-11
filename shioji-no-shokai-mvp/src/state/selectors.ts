@@ -5,6 +5,7 @@ import { getRouteById } from "../data/routes";
 import { calculateTemplateOfferedReward } from "../domain/contract/contractSchedule";
 import { evaluateContractAcceptance } from "../domain/contract/contractAcceptance";
 import { calculateVoyageProgress } from "../domain/voyage/voyage";
+import { getAcceptedContract, getActiveAssignment } from "../domain/voyage/assignment";
 
 export interface BoardContract {
   offerId: string;
@@ -31,7 +32,7 @@ export function selectContractBoard(gameState: GameState): ContractBoardView {
     .filter((item) => getRouteById(item.template.routeId).fromPortId === selectedPortId);
   const tutorialAccepted =
     gameState.acceptedContractIds.includes(tutorialWheatContract.id) ||
-    gameState.acceptedContract?.templateId === tutorialWheatContract.id ||
+    getAcceptedContract(gameState)?.templateId === tutorialWheatContract.id ||
     gameState.tutorialCompleted;
   const showTutorial = selectedPortId === "port_selene" && !tutorialAccepted;
   const tutorialReward = showTutorial ? calculateTemplateOfferedReward(tutorialWheatContract) : null;
@@ -79,8 +80,8 @@ export function selectContractPlanning(
 }
 
 export function selectVoyageProgress(gameState: GameState): number {
-  const voyage = gameState.activeVoyage;
-  return voyage && gameState.acceptedContract
-    ? calculateVoyageProgress(voyage, gameState.acceptedContract, gameState.operationTime)
+  const assignment = getActiveAssignment(gameState);
+  return assignment
+    ? calculateVoyageProgress(assignment.voyage, assignment.contract, gameState.operationTime)
     : 0;
 }

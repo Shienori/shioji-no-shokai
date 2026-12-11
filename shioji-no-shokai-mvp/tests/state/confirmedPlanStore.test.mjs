@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf, contractOf, withAssignment } from '../helpers/assignment.mjs';
 import {createServer} from 'vite';
 import {fileURLToPath} from 'node:url';
 const previousStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
@@ -36,57 +37,57 @@ try {
     store.setState({gameState:initial});
     const result=acceptWithPlan(store,template.id,{now,stops:[{portId:stop.id,refuelTargetPercent:100}]});
     assert.equal(result?.kind,'accepted');
-    const state=store.getState().gameState;assert.ok(state.activeVoyage.plannedNavigation);assert.deepEqual(state.activeVoyage.plannedNavigation.route,built.route);
+    const state=store.getState().gameState;assert.ok(voyageOf(state).plannedNavigation);assert.deepEqual(voyageOf(state).plannedNavigation.route,built.route);
     return state;
   }
   const tick=time=>{now=time;store.getState().tick();return store.getState().gameState;};
-  let initial=begin(),departure=initial.activeVoyage.departedRealTime;
-  let state=tick(departure-1);assert.equal(state.activeVoyage.phase,'loading');assert.equal(state.ships[0].fuel.remainingTons,100);
-  state=tick(departure+1000);assert.equal(state.activeVoyage.phase,'sailing');assert.ok(state.ships[0].fuel.remainingTons<100);
-  let checkpoint=state.activeVoyage.plannedNavigation.checkpoint;
+  let initial=begin(),departure=voyageOf(initial).departedRealTime;
+  let state=tick(departure-1);assert.equal(voyageOf(state).phase,'loading');assert.equal(state.ships[0].fuel.remainingTons,100);
+  state=tick(departure+1000);assert.equal(voyageOf(state).phase,'sailing');assert.ok(state.ships[0].fuel.remainingTons<100);
+  let checkpoint=voyageOf(state).plannedNavigation.checkpoint;
   const legs=buildRouteWindLegs(built.route.sections[checkpoint.currentSectionIndex].hexIds);
   assert.equal(state.ships[0].currentHexId,legs[checkpoint.legIndex].hexId);
-  assert.deepEqual(state.activeVoyage.plannedNavigation.route,built.route);
+  assert.deepEqual(voyageOf(state).plannedNavigation.route,built.route);
   assert.equal(state.voyageMemos[0].plannedEtaRealTime,initial.voyageMemos[0].plannedEtaRealTime);
   const balance=state.ships[0].fuel.remainingTons;
   assert.equal(tick(now).ships[0].fuel.remainingTons,balance);
-  const saved=loadGame();assert.deepEqual(saved.activeVoyage.plannedNavigation,state.activeVoyage.plannedNavigation);
+  const saved=loadGame();assert.deepEqual(voyageOf(saved).plannedNavigation,voyageOf(state).plannedNavigation);
   store.setState({gameState:saved});assert.equal(tick(now).ships[0].fuel.remainingTons,balance);
-  state=tick(departure+2*86400000);assert.equal(state.activeVoyage.phase,'completed');
-  assert.equal(state.activeVoyage.plannedNavigation.checkpoint.portCalls.length,1);
+  state=tick(departure+2*86400000);assert.equal(voyageOf(state).phase,'completed');
+  assert.equal(voyageOf(state).plannedNavigation.checkpoint.portCalls.length,1);
   assert.equal(state.ships[0].currentHexId,getPortHexId(endpoints.toPortId));
-  assert.equal(state.voyageMemos[0].fuelConsumedTons,state.activeVoyage.plannedNavigation.checkpoint.totalFuelUsedTons);
+  assert.equal(state.voyageMemos[0].fuelConsumedTons,voyageOf(state).plannedNavigation.checkpoint.totalFuelUsedTons);
   assert.equal(state.voyageMemos[0].settlement,null);
   const finalBalance=state.ships[0].fuel.remainingTons;
   store.getState().settleContract();state=store.getState().gameState;
-  assert.equal(state.activeVoyage,null);assert.ok(state.voyageMemos[0].settlement);
+  assert.equal(voyageOf(state),null);assert.ok(state.voyageMemos[0].settlement);
   assert.equal(state.ships[0].fuel.remainingTons,finalBalance);
   assert.equal(state.voyageMemos[0].plannedEtaRealTime,initial.voyageMemos[0].plannedEtaRealTime);
   const money=state.money;store.getState().settleContract();assert.equal(store.getState().gameState.money,money);
-  initial=begin(.001);state=tick(initial.activeVoyage.departedRealTime+60000);
-  assert.equal(state.activeVoyage,null);assert.equal(state.acceptedContract,null);
+  initial=begin(.001);state=tick(voyageOf(initial).departedRealTime+60000);
+  assert.equal(voyageOf(state),null);assert.equal(contractOf(state),null);
   assert.equal(state.ships[0].currentPortId,endpoints.fromPortId);assert.equal(state.ships[0].fuel.remainingTons,100);
   // 燃料切れ時は未使用の前払金を即返金する
-  assert.equal(state.money,initial.money+initial.activeVoyage.fuelPrepayment.prepaidGold);assert.deepEqual(state.reputations,initial.reputations);
+  assert.equal(state.money,initial.money+voyageOf(initial).fuelPrepayment.prepaidGold);assert.deepEqual(state.reputations,initial.reputations);
   assert.equal(state.voyageMemos[0].fuelDepletionReturn.returnedToPortId,endpoints.fromPortId);
   const terminal=structuredClone(state.voyageMemos[0]);tick(now+1000);
   assert.deepEqual(store.getState().gameState.voyageMemos[0],terminal);
   initial=begin();const original=store.getState().gameState,raw=storage.get(SAVE_KEY);
-  failSave=true;now=initial.activeVoyage.departedRealTime+1000;
+  failSave=true;now=voyageOf(initial).departedRealTime+1000;
   assert.throws(()=>store.getState().tick(),/Simulated save failure/);
   assert.equal(store.getState().gameState,original);assert.equal(storage.get(SAVE_KEY),raw);failSave=false;
-  for(const change of [{plannedNavigation:null},{plannedNavigation:{...initial.activeVoyage.plannedNavigation,windModelVersion:'unsupported'}}]) {
-    const broken={...initial,activeVoyage:{...initial.activeVoyage,...change}};store.setState({gameState:broken});
+  for(const change of [{plannedNavigation:null},{plannedNavigation:{...voyageOf(initial).plannedNavigation,windModelVersion:'unsupported'}}]) {
+    const broken=withAssignment(initial,{...voyageOf(initial),...change},contractOf(initial));store.setState({gameState:broken});
     const previous=storage.get(SAVE_KEY);assert.throws(()=>store.getState().tick());
     assert.equal(store.getState().gameState,broken);assert.equal(storage.get(SAVE_KEY),previous);
   }
-  const orphan={...initial,acceptedContract:null};store.setState({gameState:orphan});assert.throws(()=>store.getState().tick());
+  const orphan=withAssignment(initial,voyageOf(initial),null);store.setState({gameState:orphan});assert.throws(()=>store.getState().tick());
   assert.equal(store.getState().gameState,orphan);
   // 燃料0・不正な残量では受注できず、保存もしない（自動補給もしない）
   for(const remaining of [0,-1,NaN]){
     now=start;storage.clear();const bad=structuredClone(seed);bad.ships[0].fuel.remainingTons=remaining;bad.money=20000;store.setState({gameState:bad});
     let result;try{result=acceptWithPlan(store,template.id,{now});}catch{result=undefined;}
-    assert.notEqual(result?.kind,'accepted');assert.equal(store.getState().gameState.activeVoyage,null);assert.equal(storage.size,0);
+    assert.notEqual(result?.kind,'accepted');assert.equal(voyageOf(store.getState().gameState),null);assert.equal(storage.size,0);
   }
   // 最終区間の到着と燃料切れが同時なら、到着として扱う
   const tie=advanceWindNavigation({

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf, contractOf } from '../helpers/assignment.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -35,8 +36,7 @@ try {
     storage.clear();
     const state = structuredClone(seed);
     state.selectedPortId = portId;
-    state.acceptedContract = null;
-    state.activeVoyage = null;
+    state.assignments = [];
     state.ships[0] = { ...state.ships[0], currentPortId: portId, currentHexId: getPortHexId(portId), status: 'docked', activeContractId: null };
     state.portOffers[portId] = templateIds.map(offer);
     store.setState({ gameState: state, selectedContractId: null, selectedShipId: null });
@@ -53,8 +53,8 @@ try {
     const otherPorts = Object.fromEntries(Object.entries(before.portOffers).filter(([id]) => id !== portId));
     assert.equal(acceptWithPlan(store, acceptedOffer.id)?.kind, 'accepted');
     const after = store.getState().gameState;
-    assert.ok(after.acceptedContract, 'fixture must be accepted');
-    assert.equal(after.acceptedContract.deadlineAt, acceptedOffer.deadlineAt);
+    assert.ok(contractOf(after), 'fixture must be accepted');
+    assert.equal(contractOf(after).deadlineAt, acceptedOffer.deadlineAt);
     const result = after.portOffers[portId];
     assert.equal(result.length, 3);
     assert.deepEqual(result.slice(0, remaining.length), remainingSnapshot);
@@ -110,7 +110,7 @@ try {
       const acceptance = evaluateContractAcceptance(getContractTemplateById(n1), before.ships[0], before, now, acceptedOffer.id);
       assert.equal(acceptance.canAccept, true, `pool-exhaustion fixture must be eligible: ${acceptance.reason}`);
       assert.equal(acceptWithPlan(store, acceptedOffer.id)?.kind, 'accepted');
-      assert.ok(store.getState().gameState.acceptedContract);
+      assert.ok(contractOf(store.getState().gameState));
       const result = store.getState().gameState.portOffers[portId];
       assert.equal(result.length, 2, 'pool exhaustion may leave fewer than three offers');
       assert.equal(new Set(result.map(item => item.templateId)).size, 2);

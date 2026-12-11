@@ -2,19 +2,22 @@
 import type { GameState } from "../domain/types";
 import { saveGame } from "../persistence/save";
 import { logDebug, logError } from "../debug/debugLog";
+import { getAcceptedContract, getActiveVoyage } from "../domain/voyage/assignment";
 
 export function diagnosticState(state: GameState) {
+  const activeVoyage = getActiveVoyage(state);
+  const acceptedContract = getAcceptedContract(state);
   return {
     money: state.money,
     operationTime: state.operationTime,
-    contractId: state.acceptedContract?.id,
-    voyageContractId: state.activeVoyage?.contractId,
-    shipId: state.activeVoyage?.shipId,
-    phase: state.activeVoyage?.phase,
-    settled: state.activeVoyage?.settled,
-    isPlannedVoyage: state.activeVoyage?.plannedNavigation !== undefined,
-    fuelPrepayment: state.activeVoyage?.fuelPrepayment
-      ? { ...state.activeVoyage.fuelPrepayment }
+    contractId: acceptedContract?.id,
+    voyageContractId: activeVoyage?.contractId,
+    shipId: activeVoyage?.shipId,
+    phase: activeVoyage?.phase,
+    settled: activeVoyage?.settled,
+    isPlannedVoyage: activeVoyage?.plannedNavigation !== undefined,
+    fuelPrepayment: activeVoyage?.fuelPrepayment
+      ? { ...activeVoyage.fuelPrepayment }
       : null,
   };
 }
