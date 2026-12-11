@@ -1,8 +1,9 @@
+import { useState } from "react";
 import type { AcceptedContract, PortId, Ship, Voyage } from "../../domain/types";
 import { getHomeShipView } from "../presenters/homeView";
 import { ShipIllustration } from "../common/ShipIllustration";
 import { HexMap } from "../map/HexMap";
-import { WorldMapTab } from "../map/WorldMapTab";
+import { ChartScreen } from "../map/ChartScreen";
 import { CancelBeforeDeparture } from "../fleet/CancelBeforeDeparture";
 import "../styles/home.css";
 
@@ -21,6 +22,7 @@ interface HomeScreenProps {
  * 上の船の枠は、のちに3Dの船を眺める場所になる（今は仮の絵）。
  */
 export function HomeScreen({ ships, voyage, contract, nowMs, onOpenShip, onOpenBoard, onCancelContract }: HomeScreenProps) {
+  const [chartOpen, setChartOpen] = useState(false);
   return <section className="home" aria-label="ホーム">
     {ships.map((ship) => {
       const shipVoyage = voyage?.shipId === ship.id ? voyage : null;
@@ -43,7 +45,7 @@ export function HomeScreen({ ships, voyage, contract, nowMs, onOpenShip, onOpenB
             <div className="kv"><span>積荷</span><span>{view.contract.cargoLabel}</span></div>
             <div className="kv"><span>到着期限</span><span>{view.contract.deadlineLabel}</span></div>
             <div className="kv"><span>報酬</span><span className="home-reward">{view.contract.rewardLabel}</span></div>
-            <div className="home-map"><HexMap fit="route" ships={[{ name: ship.name, hexId: view.map.currentHexId }]} routeHexIds={view.map.routeHexIds} currentHexId={view.map.currentHexId} ariaLabel={`${ship.name}の航路といまの位置`} /></div>
+            <button type="button" className="home-map" aria-label="海図を広げる" onClick={() => setChartOpen(true)}><HexMap fit="route" ships={[{ name: ship.name, hexId: view.map.currentHexId }]} routeHexIds={view.map.routeHexIds} currentHexId={view.map.currentHexId} ariaLabel={`${ship.name}の航路といまの位置`} /></button>
             {view.card.canCancel && <CancelBeforeDeparture onCancel={() => onCancelContract(ship.id)} />}
           </> : <>
             <p className="home-idle">依頼を受けていません。依頼板で次の仕事を選びましょう。</p>
@@ -53,9 +55,7 @@ export function HomeScreen({ ships, voyage, contract, nowMs, onOpenShip, onOpenB
         </div>
       </article>;
     })}
-    <details className="home-chart">
-      <summary>海図を広げる（風と予報）</summary>
-      <WorldMapTab ships={ships} voyage={voyage} contract={contract} currentRealTime={nowMs} />
-    </details>
+    <button type="button" className="btn btn-secondary home-chart-open" onClick={() => setChartOpen(true)}>海図を広げる（風と予報）</button>
+    {chartOpen && <ChartScreen ships={ships} voyage={voyage} contract={contract} nowMs={nowMs} onClose={() => setChartOpen(false)} />}
   </section>;
 }
