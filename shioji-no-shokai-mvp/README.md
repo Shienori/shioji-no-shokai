@@ -32,7 +32,7 @@ main への PR では、この3つが GitHub Actions（`.github/workflows/ci.yml
 | `state/` | zustand ストアと状態遷移（受注・時間経過と自動精算・取り消し・到着報告） |
 | `persistence/` | セーブの保存・読込・整合検査 |
 | `ui/` | 画面部品。`common` `contracts` `voyagePlan` `fleet` `map` `arrival`（到着報告） `styles`。`presenters/` は画面に出す文言・数値の整形（貨物・燃料・時刻・船の状況・位置の言い方・状態名・金額）で、画面の作り直しでも使い回せる |
-| `debug/` | デバッグ用の時間送りなど |
+| `debug/` | 開発者メニュー（画面下の折りたたみ）：時間送り・初期化・デバッグログ |
 
 依存の向きは `app → ui → state → persistence → domain・data`。`tests/architecture/` のテストで逆向きの import を検出します。
 `ui/` はストア（`state/gameStore.ts`）を直接使わず、状態と操作は `app/MainPage.tsx` から props で受け取ります（これもテストで検査）。

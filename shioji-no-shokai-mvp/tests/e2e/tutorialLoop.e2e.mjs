@@ -33,7 +33,8 @@ try {
   await assert.doesNotReject(page.getByRole('button', { name: '出発前に取り消す', exact: true }).waitFor({ timeout: 5000 }));
   const moneyAfterAccept = parseGold(await money.innerText());
 
-  // デバッグ操作で荷卸完了まで進めると、自動で精算されて到着報告が出る
+  // デバッグ操作は折りたたんだ開発者メニューの中にある。荷卸完了まで進めると、自動で精算されて到着報告が出る
+  await page.locator('.dev-panel > summary').click();
   const advance = page.getByRole('button', { name: 'デバッグ: 次の区切りへ進める' });
   const reportClose = page.getByRole('button', { name: '確認した', exact: true });
   for (let step = 0; step < 10 && !(await reportClose.isVisible()); step += 1) {
@@ -51,6 +52,16 @@ try {
   assert.ok(parseGold(await money.innerText()) >= moneyAfterAccept + finalAmount, '所持金が増えていない');
   await reportClose.click();
   assert.equal(await reportClose.count(), 0);
+
+  // 航海メモ：精算内訳が読め、Esc で閉じる
+  await page.getByRole('button', { name: '詳細', exact: true }).first().click();
+  await page.getByRole('button', { name: '航海メモ', exact: true }).click();
+  await page.getByRole('dialog', { name: '航海メモ' }).getByRole('button', { name: /V\.01/ }).click();
+  const memo = page.getByRole('dialog', { name: 'V.01' });
+  await assert.doesNotReject(memo.getByText('270G').first().waitFor({ timeout: 5000 }));
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('dialog').count(), 0, 'Esc で航海メモが閉じない');
+  await page.getByRole('button', { name: '戻る', exact: true }).click();
 
   // 依頼板：次の依頼を受注できる状態に戻っている
   await page.getByRole('button', { name: '依頼', exact: true }).click();

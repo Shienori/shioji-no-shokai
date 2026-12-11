@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import "../ui/styles/tokens.css";
 import "../ui/styles/globals.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
