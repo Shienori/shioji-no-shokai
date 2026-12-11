@@ -88,7 +88,7 @@ export function progressConfirmedPlanLifecycle(
 ): GameState {
   const assignment = getActiveAssignment(state);
   let voyage = assignment?.voyage ?? null;
-  if (!voyage || voyage.plannedNavigation === undefined) return state;
+  if (!voyage) return state;
 
   const contract = assignment!.contract;
   if (!contract || voyage.contractId !== contract.id) {
@@ -279,7 +279,7 @@ export function progressConfirmedPlanLifecycle(
         : {}),
   };
   const fuelConsumedTons =
-    voyage.plannedNavigation!.checkpoint.totalFuelUsedTons;
+    voyage.plannedNavigation.checkpoint.totalFuelUsedTons;
 
   return {
     ...state,

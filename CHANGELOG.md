@@ -12,6 +12,7 @@
 - `tsconfig.json` で使っていない変数・引数をエラーにした（`noUnusedLocals` `noUnusedParameters`）。船団一覧の使われていない引数を削除。
 - 画面（`ui/`）がストアを直接読み書きしないようにした。所持金・時刻・補給の検査と実行は `app/MainPage.tsx` から props で渡す。石炭補給は画面から状態を書き換えていたのを、ストアの `refuelShip` 操作にした。`tests/architecture/` のテストで `ui/` から `state/gameStore` への import を禁止。
 - 依頼カードがゲーム状態全体を受け取って受注可否を判定していたのを、`state/selectors.ts` の `selectBoardAcceptance` で先に判定して結果だけ渡すようにした。依頼板の判定時刻は描画ごとに1つにそろえた。
+- 確定計画のない旧方式の航海を扱う分岐を削除した（保存データの読込時点で弾いているため到達しない）。`Voyage.plannedNavigation` を必須にし、船団カードの旧方式の進捗・到着予想の計算、時刻表示の旧方式の到着見込み、デバッグ操作の旧方式向けの案内などを削除。
 
 ## 未リリース — 画面の小さな直し
 

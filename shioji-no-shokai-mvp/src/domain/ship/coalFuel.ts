@@ -1,6 +1,5 @@
 import type { ShipFuelState } from "../types";
 
-export const SHIONAMI_SHIP_ID = "ship_shionami";
 export const SHIONAMI_FUEL_CAPACITY_TONS = 5;
 export const SHIONAMI_REFERENCE_SPEED_KNOTS = 6;
 export const SHIONAMI_REFERENCE_CONSUMPTION_TONS_PER_VOYAGE_HOUR = 0.20;

@@ -15,7 +15,6 @@ export function diagnosticState(state: GameState) {
     shipId: activeVoyage?.shipId,
     phase: activeVoyage?.phase,
     settled: activeVoyage?.settled,
-    isPlannedVoyage: activeVoyage?.plannedNavigation !== undefined,
     fuelPrepayment: activeVoyage?.fuelPrepayment
       ? { ...activeVoyage.fuelPrepayment }
       : null,

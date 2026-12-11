@@ -12,7 +12,7 @@ export interface VoyageTimePresentationInput {
   clock: VoyageDisplayClock;
   unloadingDurationOperationMs: number | null;
 }
-type TimeBasis = "fixed-plan" | "existing-arrival-estimate" | "unloading-schedule";
+type TimeBasis = "fixed-plan" | "unloading-schedule";
 export type VoyageTimePresentation =
   | { kind: "none" }
   | { kind: "unavailable"; label: "時刻情報"; value: "確認できません"; notice: string }
@@ -61,15 +61,10 @@ export function getVoyageTimePresentation(input: VoyageTimePresentationInput): V
     case "loading":
     case "sailing": {
       if (voyage.settled) return unavailable("航海段階と精算状態が一致しません。");
-      if (voyage.plannedNavigation !== undefined) {
-        if (voyage.plannedNavigation === null) return unavailable("確定航路の進行状態を確認できません。");
-        return timeResult("到着予想時刻", "到着まで", "fixed-plan", voyage.forecastEtaRealTime, clock,
-          "現在は受注時の計画到着時刻を表示しています。風・積載減速を反映した現在の到着予測ではありません。");
-      }
-      const arrival = operationTimeToRealTime(voyage.estimatedArrivalAt, clock);
-      if (arrival === null) return unavailable("到着予想時刻を変換できません。");
-      return timeResult("到着予想時刻", "到着まで", "existing-arrival-estimate", arrival, clock,
-        "既存方式による到着見込みです。幅のある予測はまだ反映していません。");
+      // 保存データが壊れていて確定航路がないときは、ほかの方式で推定せず確認不可にする。
+      if (voyage.plannedNavigation == null) return unavailable("確定航路の進行状態を確認できません。");
+      return timeResult("到着予想時刻", "到着まで", "fixed-plan", voyage.forecastEtaRealTime, clock,
+        "現在は受注時の計画到着時刻を表示しています。風・積載減速を反映した現在の到着予測ではありません。");
     }
     case "unloading": {
       if (voyage.settled) return unavailable("荷卸し段階と精算状態が一致しません。");

@@ -14,8 +14,7 @@ export function NextVoyageBoundaryButton({ voyage, planningOpen, onAdvance = deb
   const statusId = useId();
   const reason = planningOpen ? "航海計画を閉じてから使用してください。"
     : !voyage ? "進行中の航海がありません。依頼を受注すると使用できます。"
-    : voyage.phase === "completed" || voyage.settled ? "航海は完了しています。まもなく自動で精算されます。"
-    : voyage.plannedNavigation === undefined ? "確定計画を使った航海が対象です。" : null;
+    : voyage.phase === "completed" || voyage.settled ? "航海は完了しています。まもなく自動で精算されます。" : null;
   async function advance() {
     if (locked.current || reason) return;
     locked.current = true;

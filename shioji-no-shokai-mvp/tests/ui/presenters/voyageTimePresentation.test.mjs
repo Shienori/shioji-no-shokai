@@ -13,8 +13,8 @@ try {
   const clock = { realTimeMs: real, operationTimeMs: operation };
   const contract = { id: 'contract-time-test' };
   const voyage = { contractId: contract.id, phase: 'sailing', settled: false,
-    estimatedArrivalAt: operation + 120000 * multiplier, forecastEtaRealTime: real + 180000,
-    arrivedAt: null, unloadingStartedAt: null, unloadingCompletedAt: null };
+    estimatedArrivalAt: operation + 120000 * multiplier, forecastEtaRealTime: real + 120000,
+    plannedNavigation: {}, arrivedAt: null, unloadingStartedAt: null, unloadingCompletedAt: null };
   const input = { voyage, contract, clock, unloadingDurationOperationMs: 60000 * multiplier };
   let assertions = 0;
   const eq = (actual, expected) => { assert.deepEqual(actual, expected); assertions++; };
@@ -35,22 +35,23 @@ try {
   bad({ voyage: { ...voyage, settled: true } });
   const arrival = present(input);
   eq(arrival.kind, 'time'); eq(arrival.label, '到着予想時刻');
-  eq(arrival.basis, 'existing-arrival-estimate');
+  eq(arrival.basis, 'fixed-plan');
   eq(arrival.realTimeMs, real + 120000); eq(arrival.remainingRealMs, 120000);
   eq(arrival.displayRealTimeMs, ceilTo1Minute(real + 120000));
   eq(arrival.value, formatDateTime(ceilTo1Minute(real + 120000)));
   eq(arrival.remainingLabel, '到着まで');
   eq(present({ ...input, voyage: { ...voyage, phase: 'loading' } }).realTimeMs, arrival.realTimeMs);
   eq(present({ ...input, unloadingDurationOperationMs: null }).realTimeMs, arrival.realTimeMs);
-  eq(present({ ...input, voyage: { ...voyage, estimatedArrivalAt: operation - multiplier * 1000 } }).remainingRealMs, 0);
-  bad({ voyage: { ...voyage, estimatedArrivalAt: NaN } });
+  eq(present({ ...input, voyage: { ...voyage, forecastEtaRealTime: real - 1000 } }).remainingRealMs, 0);
   // This adapter does not validate full plans; these are isolated display-input fixtures.
-  const planned = { ...voyage, plannedNavigation: {}, estimatedArrivalAt: NaN };
+  // 到着予想は受注時に確定した計画の時刻を使い、運航時間の見込み（estimatedArrivalAt）は使わない。
+  const planned = { ...voyage, forecastEtaRealTime: real + 180000, estimatedArrivalAt: NaN };
   const plan = present({ ...input, voyage: planned });
   eq(plan.basis, 'fixed-plan'); eq(plan.realTimeMs, planned.forecastEtaRealTime);
   assert.ok(plan.notice.includes('現在の到着予測ではありません')); assertions++;
   bad({ voyage: { ...planned, forecastEtaRealTime: Infinity } });
   bad({ voyage: { ...planned, plannedNavigation: null } });
+  bad({ voyage: { ...planned, plannedNavigation: undefined } });
   const unloading = { ...voyage, phase: 'unloading', arrivedAt: operation,
     unloadingStartedAt: operation, estimatedArrivalAt: NaN, forecastEtaRealTime: NaN };
   const handling = present({ ...input, voyage: unloading });
