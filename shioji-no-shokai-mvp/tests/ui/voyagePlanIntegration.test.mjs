@@ -38,7 +38,7 @@ try {
     const html = render(review);
     assert.ok(html.includes(`data-plan-eta="${review.prediction.plannedEtaRealTime}"`));
     assert.ok(html.includes(formatFuelTons(review.prediction.totalRequiredFuelTons)));
-    assert.ok(html.includes('途中補油は120G/tで有料です'));
+    assert.ok(html.includes('途中補油は40G/tで有料です'));
     assert.equal(html.includes('type="range"'), false);
     assert.match(html, /<details><summary>計算の詳細/);
     assert.equal(html.includes('<details open'), false);
@@ -56,7 +56,7 @@ try {
   const refilledShip = { ...poor, fuel: { ...poor.fuel, remainingTons: poor.fuel.capacityTons } };
   const refilledReview = createConfirmedPlanReview(contract.id, contract, refilledShip, built.route, ship.cruisingSpeedKnots, start, deadline);
   assert.ok(refilledReview.prediction.finalFuelTons !== null || refilledReview.prediction.hasFuelShortage);
-  assert.ok(render(refilledReview).includes('途中補油は120G/tで有料です'));
+  assert.ok(render(refilledReview).includes('途中補油は40G/tで有料です'));
   assert.equal(poor.fuel.remainingTons, 0);
   const mismatch = render(eco, max.selectedSpeedKnots);
   assert.equal(mismatch.includes('data-plan-eta='), false);

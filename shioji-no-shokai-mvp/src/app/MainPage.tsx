@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useGameStore } from "../state/gameStore";
 import { NextVoyageBoundaryButton } from "../debug/NextVoyageBoundaryButton";
 import { AppHeader } from "../ui/common/AppHeader";
@@ -10,9 +10,8 @@ import { WorldMapTab } from "../ui/map/WorldMapTab";
 import { FleetPanel } from "../ui/fleet/FleetPanel";
 import { ShipDetailScreen } from "../ui/fleet/ShipDetailScreen";
 import { SettlementPage } from "../ui/settlement/SettlementPage";
-import type { SettlementReturnTarget } from "../ui/settlement/SettlementPageTypes";
 import { createSettlementSnapshot } from "../ui/settlement/settlementPreview";
-import type { SettlementSnapshot } from "../ui/settlement/settlementPreview";
+import { selectUnreadArrivalReport } from "../state/arrivalReport";
 import { selectContractBoard, selectContractPlanning, selectVoyageProgress } from "../state/selectors";
 import { getAcceptedContract, getActiveVoyage } from "../domain/voyage/assignment";
 
@@ -28,10 +27,8 @@ export function MainPage() {
   const selectPort = useGameStore((state) => state.selectPort);
   const acceptContract = useGameStore((state) => state.acceptContract);
 
-  const [settlementReturnTo, setSettlementReturnTo] = useState<SettlementReturnTarget>("contracts");
-  const [isSettlementOpen, setIsSettlementOpen] = useState(false);
-  const [isSettlementCompleted, setIsSettlementCompleted] = useState(false);
-  const [settlementSnapshot, setSettlementSnapshot] = useState<SettlementSnapshot | null>(null);
+  const cancelContract = useGameStore((state) => state.cancelContract);
+  const markArrivalReportRead = useGameStore((state) => state.markArrivalReportRead);
 
   const selectedPortId = gameState.selectedPortId;
   const board = selectContractBoard(gameState);
@@ -44,6 +41,9 @@ export function MainPage() {
   const progress = selectVoyageProgress(gameState);
   const planningOpen = selectedContract !== null && selectedContractId !== null && selectedRewardAmount !== null;
   const background = useRef<HTMLDivElement>(null);
+  // 到着して自動精算された航海は、到着報告として一度だけ見せる。
+  const unreadReport = selectUnreadArrivalReport(gameState);
+  const arrivalReport = unreadReport ? createSettlementSnapshot(gameState, unreadReport) : null;
 
   useEffect(() => {
     const element = background.current;
@@ -51,29 +51,6 @@ export function MainPage() {
     if (planningOpen) element.setAttribute("inert", ""); else element.removeAttribute("inert");
     return () => element.removeAttribute("inert");
   }, [planningOpen]);
-
-  const openSettlementFromContracts = () => {
-    setSettlementReturnTo("contracts");
-    setSettlementSnapshot(createSettlementSnapshot(gameState));
-    setIsSettlementOpen(true);
-  };
-
-  const openSettlementFromFleet = () => {
-    setSettlementReturnTo("fleet");
-    setSettlementSnapshot(createSettlementSnapshot(gameState));
-    setIsSettlementOpen(true);
-  };
-
-  const handleSettlement = () => {
-    useGameStore.getState().settleContract();
-    setIsSettlementCompleted(true);
-  };
-
-  const handleSettlementBack = () => {
-    setIsSettlementOpen(false);
-    setIsSettlementCompleted(false);
-    setActiveTab(settlementReturnTo);
-  };
 
   const handleAccept = (selectionId: string, shipId: string, selectedSpeedKnots: number, review: ConfirmedPlanReview) => {
     // 計画を開いたあとに港を切り替えていたら、受注せずに閉じる。
@@ -95,10 +72,10 @@ export function MainPage() {
       <AppHeader />
       <TabBar activeTab={activeTab} onChange={setActiveTab} />
       <main className="page"><div className="page-body">
-        {isSettlementOpen && settlementSnapshot ? <SettlementPage voyageLabel={settlementSnapshot.voyageLabel} contractLabel={settlementSnapshot.contractLabel} shipName={settlementSnapshot.shipName} rewardAmount={settlementSnapshot.rewardAmount} amounts={settlementSnapshot.amounts} details={settlementSnapshot.details} status={isSettlementCompleted ? "settled" : "settlementPending"} returnTo={settlementReturnTo} onSettle={handleSettlement} onBack={handleSettlementBack} />
-          : activeTab === "contracts" ? <ContractBoard selectedPortId={selectedPortId} onSelectPort={(portId) => { selectContract(null); selectPort(portId); }} fixedContract={fixedContract} contracts={contracts} nextRefreshAt={gameState.nextRefreshAt} currentTime={Date.now()} acceptedContract={acceptedContract} voyage={voyage} progress={progress} operationTime={gameState.operationTime} gameState={gameState} ships={gameState.ships} onSelectContract={selectContract} onOpenSettlement={openSettlementFromContracts} />
+        {arrivalReport ? <SettlementPage voyageLabel={arrivalReport.voyageLabel} contractLabel={arrivalReport.contractLabel} shipName={arrivalReport.shipName} rewardAmount={arrivalReport.rewardAmount} amounts={arrivalReport.amounts} details={arrivalReport.details} onClose={() => markArrivalReportRead(arrivalReport.voyageNumber)} />
+          : activeTab === "contracts" ? <ContractBoard selectedPortId={selectedPortId} onSelectPort={(portId) => { selectContract(null); selectPort(portId); }} fixedContract={fixedContract} contracts={contracts} nextRefreshAt={gameState.nextRefreshAt} currentTime={Date.now()} acceptedContract={acceptedContract} voyage={voyage} progress={progress} operationTime={gameState.operationTime} gameState={gameState} ships={gameState.ships} onSelectContract={selectContract} />
           : activeTab === "chart" ? <WorldMapTab ships={gameState.ships} voyage={voyage} contract={acceptedContract} />
-          : <FleetPanel displayClock={displayClock} ships={gameState.ships} voyage={voyage} contract={acceptedContract} operationTime={gameState.operationTime} onSelectShip={selectShip} onOpenSettlement={openSettlementFromFleet} />}
+          : <FleetPanel displayClock={displayClock} ships={gameState.ships} voyage={voyage} contract={acceptedContract} operationTime={gameState.operationTime} onSelectShip={selectShip} onCancelContract={cancelContract} />}
       </div></main>
       <NextVoyageBoundaryButton voyage={voyage} planningOpen={planningOpen} />
       <button className="btn btn-secondary" type="button" onClick={() => useGameStore.getState().resetGame()}>デバッグ: 初期化</button>

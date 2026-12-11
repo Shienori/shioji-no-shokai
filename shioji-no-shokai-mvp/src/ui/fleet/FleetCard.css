@@ -144,3 +144,16 @@
   .fleet-card-actions .btn,
   .fleet-card-actions .ship-detail-button { flex: 1 1 auto; }
 }
+
+.fleet-cancel-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.fleet-cancel-confirm p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.8rem;
+}

@@ -13,7 +13,7 @@ useGameStore.setState({ resetGame: () => {
   try { originalReset(); }
   catch (error) { setDebugClockOffset(previous); throw error; }
 } });
-const labels = { departed: "積込完了・出港", portCall: "途中港への到着・補油", arrived: "目的港到着", completed: "荷卸完了・精算待ち", fuelDepleted: "燃料切れ帰還" };
+const labels = { departed: "積込完了・出港", portCall: "途中港への到着・補油", arrived: "目的港到着", completed: "荷卸完了（このあと自動で精算）", fuelDepleted: "燃料切れ帰還" };
 let locked = false;
 export async function debugAdvanceToNextBoundary(): Promise<string> {
   if (locked) throw new Error("別の時間送りを処理中です。");

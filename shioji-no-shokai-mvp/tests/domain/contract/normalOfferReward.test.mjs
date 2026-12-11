@@ -30,7 +30,7 @@ try {
     const distance = getShortestRouteDistanceNm(route.fromPortId, route.toPortId);
     const expected = Math.round(
       Math.max(template.quantity * lot.weightTonsPerLot, template.quantity * lot.volumeM3PerLot)
-      * lot.rewardMultiplier * (20 + 35 * (distance / 6) + distance),
+      * lot.rewardMultiplier * (2 + 3.5 * (distance / 6) + 0.1 * distance),
     );
     const offer = createOfferedContract(template, route, generatedAt);
     assert.equal(offer.offeredReward, expected);

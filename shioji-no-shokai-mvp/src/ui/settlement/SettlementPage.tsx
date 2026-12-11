@@ -3,25 +3,15 @@ import "./settlementPage.css";
 
 export function SettlementPage({
   voyageLabel,
-  contractLabel,
   shipName,
-  rewardAmount,
   amounts,
   details,
-  status,
-  returnTo,
-  onSettle,
-  onBack,
+  onClose,
 }: SettlementPageProps) {
-  const isSettled = status === "settled";
   const hasFuel =
     details.fuelConsumedTons !== null &&
     details.fuelRemainingTons !== null;
-
-  const returnLabel =
-    returnTo === "contracts"
-      ? "依頼へ戻る"
-      : "船団へ戻る";
+  const yen = (value: number) => `${value.toLocaleString("ja-JP")} G`;
 
   return (
     <div className="settlement-page">
@@ -29,129 +19,77 @@ export function SettlementPage({
         <p className="settlement-report-label">
           航海報告 / {voyageLabel}
         </p>
-
         <h1 className="settlement-title">
-          航海の精算
+          {shipName}が到着しました
         </h1>
       </header>
 
-      {isSettled ? (
-        <section className="settlement-completed-card">
-          <h2>精算が完了しました</h2>
+      <section className="settlement-detail-card">
+        <div className="settlement-amounts-box">
+          <h3>受け取った報酬</h3>
+          <dl className="settlement-amount-list">
+            <div>
+              <dt>報酬</dt>
+              <dd>{yen(amounts.offeredReward)}</dd>
+            </div>
+            {amounts.latePenalty > 0 && (
+              <div>
+                <dt>遅延による減額（20%）</dt>
+                <dd>-{yen(amounts.latePenalty)}</dd>
+              </div>
+            )}
+            {amounts.expenses.map((item) => (
+              <div key={item.id}>
+                <dt>{item.label}</dt>
+                <dd>-{yen(item.amount)}</dd>
+              </div>
+            ))}
+            <div>
+              <dt>経費 合計</dt>
+              <dd>-{yen(amounts.expense)}</dd>
+            </div>
+          </dl>
+          <div className="settlement-final-payout">
+            <span className="settlement-final-payout-label">受取額</span>
+            <span className="settlement-final-payout-value">{yen(amounts.finalPayout)}</span>
+          </div>
+        </div>
 
-          <p>
-            この航海の結果は、航海日誌に記録されました。
-          </p>
+        <div className="settlement-voyage-box">
+          <h3>航海の詳細</h3>
+          <dl className="settlement-detail-list">
+            <div>
+              <dt>航路</dt>
+              <dd>{details.routeLabel}</dd>
+            </div>
+            <div>
+              <dt>積荷</dt>
+              <dd>{details.cargoLabel}</dd>
+            </div>
+            <div>
+              <dt>到着状況</dt>
+              <dd>{details.arrivedOnTime ? "期限内に到着" : "期限に遅れて到着"}</dd>
+            </div>
+          </dl>
+        </div>
 
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={onBack}
-          >
-            {returnLabel}
+        {hasFuel && (
+          <div className="settlement-fuel-box">
+            <h3>燃料</h3>
+            <p className="settlement-fuel-values">
+              消費 {details.fuelConsumedTons!.toFixed(1)} t
+              ／
+              残量 {details.fuelRemainingTons!.toFixed(1)} t
+            </p>
+          </div>
+        )}
+
+        <div className="settlement-actions">
+          <button type="button" className="btn btn-primary settlement-confirm-button" onClick={onClose}>
+            確認した
           </button>
-        </section>
-      ) : (
-        <section className="settlement-detail-card">
-          <div className="settlement-amounts-box">
-            <h3>金額の計算</h3>
-
-            <dl className="settlement-amount-list">
-              <div>
-                <dt>契約報酬</dt>
-                <dd>{amounts.offeredReward.toLocaleString("ja-JP")} G</dd>
-              </div>
-
-              <div>
-                <dt>遅延ペナルティ</dt>
-                <dd>-{amounts.latePenalty.toLocaleString("ja-JP")} G</dd>
-              </div>
-
-              <div>
-                <dt>受取報酬</dt>
-                <dd>{amounts.receivedReward.toLocaleString("ja-JP")} G</dd>
-              </div>
-
-              <div>
-                <dt>経費</dt>
-                <dd>-{amounts.expense.toLocaleString("ja-JP")} G</dd>
-              </div>
-
-              {amounts.guaranteeAmount > 0 && (
-                <div>
-                  <dt>最低利益保証</dt>
-                  <dd>+{amounts.guaranteeAmount.toLocaleString("ja-JP")} G</dd>
-                </div>
-              )}
-            </dl>
-
-            <div className="settlement-final-payout">
-              <span className="settlement-final-payout-label">
-                最終受取額
-              </span>
-
-              <span className="settlement-final-payout-value">
-                {amounts.finalPayout.toLocaleString("ja-JP")} G
-              </span>
-            </div>
-          </div>
-
-          <div className="settlement-voyage-box">
-            <h3>航海の詳細</h3>
-
-            <dl className="settlement-detail-list">
-              <div>
-                <dt>航路</dt>
-                <dd>{details.routeLabel}</dd>
-              </div>
-
-              <div>
-                <dt>積荷</dt>
-                <dd>{details.cargoLabel}</dd>
-              </div>
-
-              <div>
-                <dt>到着状況</dt>
-                <dd>
-                  {details.arrivedOnTime
-                    ? "期限内に到着"
-                    : `到着遅延 ${details.arrivalLateHours}時間`}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          {hasFuel && (
-            <div className="settlement-fuel-box">
-              <h3>燃料</h3>
-
-              <p className="settlement-fuel-values">
-                消費 {details.fuelConsumedTons!.toFixed(1)} t
-                ／
-                残量 {details.fuelRemainingTons!.toFixed(1)} t
-              </p>
-            </div>
-          )}
-
-          <div className="settlement-actions">
-            <button
-              type="button"
-              className="btn btn-primary settlement-confirm-button"
-              onClick={onSettle}
-            >
-              精算する
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onBack}
-            >
-              {returnLabel}
-            </button>
-          </div>
-        </section>
-      )}
+        </div>
+      </section>
     </div>
   );
 }

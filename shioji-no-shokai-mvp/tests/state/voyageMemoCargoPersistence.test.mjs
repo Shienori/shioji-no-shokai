@@ -48,10 +48,8 @@ try {
   contractOf(state).cargoLotSnapshot.cargoName = snapshot.cargoName;
   assert.deepEqual(loadGame().voyageMemos[0].cargoLotSnapshot, snapshot);
   checks.push('acceptance copies snapshot independently and persists it immediately');
+  // 到着・荷揚げが終わると自動で精算される
   state = tick(start + 2 * 86400000);
-  assert.equal(voyageOf(state).phase, 'completed');
-  store.getState().settleContract();
-  state = store.getState().gameState;
   assert.equal(contractOf(state), null);
   assert.equal(voyageOf(state), null);
   assert.ok(state.voyageMemos[0].settlement);
@@ -97,12 +95,13 @@ try {
   assert.equal(state.ships[0].fuel.remainingTons, pendingFuel);
   const firstCopy = state.voyageMemos[0].cargoLotSnapshot;
   assert.equal(tick(now).voyageMemos[0].cargoLotSnapshot, firstCopy);
-  state = tick(start + 2 * 86400000);
+  state = structuredClone(store.getState().gameState);
   delete state.voyageMemos[0].cargoLotSnapshot;
   store.setState({ gameState: state });
-  store.getState().settleContract();
+  tick(start + 2 * 86400000);
+  assert.ok(store.getState().gameState.voyageMemos[0].settlement);
   assert.deepEqual(store.getState().gameState.voyageMemos[0].cargoLotSnapshot, pendingSnapshot);
-  checks.push('active memo preservation is idempotent and also runs before direct settlement');
+  checks.push('active memo preservation is idempotent and also runs before automatic settlement');
   const historical = structuredClone(seed);
   const oldMemo = structuredClone(completedMemo);
   delete oldMemo.cargoLotSnapshot;

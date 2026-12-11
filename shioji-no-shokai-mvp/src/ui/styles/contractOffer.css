@@ -24,3 +24,15 @@
 .fleet-card-actions{display:flex;gap:8px;margin-top:12px}
 .fleet-card-actions .btn-primary{flex:1}
 .fleet-card-actions .ship-detail-button{flex:1}
+
+.contract-offer-net {
+  display: block;
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.contract-detail-net .contract-detail-note {
+  font-size: 0.75rem;
+  opacity: 0.75;
+  margin: 4px 0 0;
+}

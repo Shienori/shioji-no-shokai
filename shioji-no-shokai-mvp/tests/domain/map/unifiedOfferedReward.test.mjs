@@ -21,17 +21,17 @@ try {
     calculateOfferedReward({ cargoId, quantityLots, baseDistanceNm });
 
   // Explicit 30nm fixture, not an assertion about the current world map.
-  // 運賃トン（tとm³の大きい方）×品目係数×(20＋35×基準時間＋距離)。30海里＝5時間で1運賃トンあたり225。
-  assert.equal(reward('cargo_wheat', 10), 3375); // 10t・15m³ → 15運賃トン
-  assert.equal(reward('cargo_wheat', 2), 675);
-  assert.equal(reward('cargo_salt', 1), 225);
-  assert.equal(reward('cargo_ship_nails', 1), 225); // 重さ側 1t
-  assert.equal(reward('cargo_planks', 1), 360); // 2m³×0.8
-  assert.equal(reward('cargo_beams', 1), 450); // 2.5m³×0.8
-  assert.equal(reward('cargo_charcoal', 1), 360);
-  assert.equal(reward('cargo_tableware', 1), 495); // 2m³×1.1
-  assert.equal(reward('cargo_silk', 1), 405); // 1.5m³×1.2
-  assert.equal(reward('cargo_wheat', 10, 60), 6450);
+  // 運賃トン（tとm³の大きい方）×品目係数×(2＋3.5×基準時間＋0.1×距離)。30海里＝5時間で1運賃トンあたり22.5。
+  assert.equal(reward('cargo_wheat', 10), 338); // 10t・15m³ → 15運賃トン
+  assert.equal(reward('cargo_wheat', 2), 68);
+  assert.equal(reward('cargo_salt', 1), 23);
+  assert.equal(reward('cargo_ship_nails', 1), 23); // 重さ側 1t
+  assert.equal(reward('cargo_planks', 1), 36); // 2m³×0.8
+  assert.equal(reward('cargo_beams', 1), 45); // 2.5m³×0.8
+  assert.equal(reward('cargo_charcoal', 1), 36);
+  assert.equal(reward('cargo_tableware', 1), 50); // 2m³×1.1
+  assert.equal(reward('cargo_silk', 1), 40); // 1.5m³×1.2
+  assert.equal(reward('cargo_wheat', 10, 60), 645);
   passed += 10;
 
   const coefficients = {

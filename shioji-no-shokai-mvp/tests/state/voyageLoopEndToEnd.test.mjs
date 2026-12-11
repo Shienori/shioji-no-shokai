@@ -31,24 +31,26 @@ try {
     assert.ok(voyageOf(g())?.plannedNavigation);assert.ok(contractOf(g()));
     return endpoints;
   }
-  function sailUntilCompleted() {
-    for(let i=0;i<2000&&voyageOf(g())?.phase!=='completed';i++){now+=60000;store.getState().tick();}
-    assert.equal(voyageOf(g())?.phase,'completed');
+  // 到着・荷揚げが終わると自動で精算される。精算直前の所持金を返す。
+  function sailUntilSettled() {
+    let before=g().money;
+    for(let i=0;i<2000&&voyageOf(g())!==null;i++){before=g().money;now+=60000;store.getState().tick();}
+    assert.equal(voyageOf(g()),null);
+    return before;
   }
 
   // 1航海目：チュートリアル依頼
   const startMoney=g().money;
   const first=planAndAccept(tutorialWheatContract.id,tutorialWheatContract);
-  sailUntilCompleted();
-  const beforeSettle=g().money;
-  store.getState().settleContract();
+  const beforeSettle=sailUntilSettled();
   let state=g();
   assert.ok(state.money>beforeSettle,'精算で所持金が増える');
   assert.equal(voyageOf(state),null);assert.equal(contractOf(state),null);
   assert.equal(state.ships[0].status,'docked');assert.equal(state.ships[0].currentPortId,first.toPortId);
   assert.ok(state.voyageMemos[0].settlement);
-  // 二重精算しない
-  const settledMoney=state.money;store.getState().settleContract();assert.equal(g().money,settledMoney);
+  // 到着報告を読んでも所持金は変わらない（二重精算しない）
+  const settledMoney=state.money;store.getState().markArrivalReportRead(state.voyageMemos[0].voyageNumber);store.getState().tick();assert.equal(g().money,settledMoney);
+  assert.equal(g().voyageMemos[0].arrivalReportRead,true);
   // 精算後の保存を読み込める
   const reloaded=loadGame();assert.equal(voyageOf(reloaded),null);assert.equal(reloaded.money,settledMoney);
 
@@ -62,8 +64,7 @@ try {
   const secondTemplate=getContractTemplateById(offer.templateId);
   planAndAccept(offer.id,secondTemplate,offer.deadlineAt);
   assert.equal(g().voyageMemos.length,2);
-  sailUntilCompleted();
-  store.getState().settleContract();
+  sailUntilSettled();
   state=g();
   assert.equal(voyageOf(state),null);assert.ok(state.money>settledMoney);
   assert.ok(state.voyageMemos.every(memo=>memo.settlement));

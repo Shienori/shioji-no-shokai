@@ -29,30 +29,30 @@ try {
   await page.getByRole('button', { name: '最終確認へ', exact: true }).click();
   await page.getByRole('button', { name: 'この計画で受注を確定', exact: true }).click();
 
-  // 船団：デバッグ操作で荷卸完了まで進める
-  const advance = page.getByRole('button', { name: 'デバッグ: 次の区切りへ進める' });
-  const settleButton = page.getByRole('button', { name: '精算する', exact: true });
-  for (let step = 0; step < 10 && !(await settleButton.isVisible()); step += 1) {
-    await advance.click();
-    await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'));
-  }
-  assert.ok(await settleButton.isVisible(), '荷卸完了まで進まなかった');
+  // 船団：出発前は取り消しボタンがある
+  await assert.doesNotReject(page.getByRole('button', { name: '出発前に取り消す', exact: true }).waitFor({ timeout: 5000 }));
+  const moneyAfterAccept = parseGold(await money.innerText());
 
-  // 精算画面：最終受取額だけ所持金が増える
-  await settleButton.click();
+  // デバッグ操作で荷卸完了まで進めると、自動で精算されて到着報告が出る
+  const advance = page.getByRole('button', { name: 'デバッグ: 次の区切りへ進める' });
+  const reportClose = page.getByRole('button', { name: '確認した', exact: true });
+  for (let step = 0; step < 10 && !(await reportClose.isVisible()); step += 1) {
+    if (await advance.isEnabled()) await advance.click();
+    await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'));
+    await page.waitForTimeout(1500); // 1秒ごとの時間経過で自動精算される
+  }
+  assert.ok(await reportClose.isVisible(), '到着報告が出なかった');
+  assert.equal(await page.getByRole('button', { name: '精算する' }).count(), 0, '精算ボタンが残っている');
+
+  // 到着報告：受取額だけ所持金が増えている（燃料の前払い残りも戻る）
   const finalText = await page.locator('.settlement-final-payout-value').innerText();
   const finalAmount = parseGold(finalText);
-  assert.ok(finalAmount > 0, `最終受取額が0以下: ${finalText}`);
-  const moneyBeforeSettle = parseGold(await money.innerText());
-  await page.getByRole('button', { name: '精算する', exact: true }).click();
-  await assert.doesNotReject(page.waitForFunction(
-    (expected) => document.querySelector('header .money')?.textContent === `${expected}G`,
-    moneyBeforeSettle + finalAmount,
-    { timeout: 5000 },
-  ));
+  assert.equal(finalAmount, 393, `受取額が想定と違う: ${finalText}`);
+  assert.ok(parseGold(await money.innerText()) >= moneyAfterAccept + finalAmount, '所持金が増えていない');
+  await reportClose.click();
+  assert.equal(await reportClose.count(), 0);
 
   // 依頼板：次の依頼を受注できる状態に戻っている
-  await page.getByRole('button', { name: '船団へ戻る', exact: true }).click();
   await page.getByRole('button', { name: '依頼', exact: true }).click();
   await page.getByRole('button', { name: 'アルデラ港', exact: true }).click(); // 船は到着港アルデラにいる
   await assert.doesNotReject(page.getByText('受注可能').first().waitFor({ timeout: 5000 }));

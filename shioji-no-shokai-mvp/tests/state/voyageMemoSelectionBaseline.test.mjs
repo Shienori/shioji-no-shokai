@@ -67,20 +67,18 @@ try {
   console.log('PASS active memo match requires contract, ship and accepted time for cargo and fuel');
 
   state = begin();
-  now += 2 * 86400000;
-  store.getState().tick();
-  state = store.getState().gameState;
-  assert.equal(voyageOf(state).phase, 'completed');
   base = state.voyageMemos[0];
   state.voyageMemos = [
     copyMemo(base, 1),
     copyMemo(base, 2, { shipId: 'other_ship', acceptedAt: base.acceptedAt - 1 }),
     copyMemo(base, 3, { contractId: 'other_contract' }),
-    copyMemo(base, 4, { settlement: { offeredReward: 1, latePenalty: 0, receivedReward: 1, expense: 0, guaranteeAmount: 0, finalPayout: 1 } }),
+    copyMemo(base, 4, { settlement: { offeredReward: 1, latePenalty: 0, receivedReward: 1, expenses: [], expense: 0, fuelCost: 0, finalPayout: 1, settledAtRealTime: 1 }, arrivalReportRead: true }),
   ];
   const untouched = structuredClone(state.voyageMemos[3]);
   store.setState({ gameState: state });
-  store.getState().settleContract();
+  // 到着・荷揚げが終わると自動で精算される
+  now += 2 * 86400000;
+  store.getState().tick();
   state = store.getState().gameState;
   // 現行仕様：精算は契約・船・受注時刻がすべて一致する未精算メモに記録する
   assert.ok(state.voyageMemos[0].settlement);

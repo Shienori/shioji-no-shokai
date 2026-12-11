@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { calculateContractNet } from "../../domain/contract/contractExpenses";
 import type { ContractTemplate, Ship } from "../../domain/types";
 import type { ConfirmedVoyageRoute } from "../../domain/voyage/voyagePlanTypes";
 import type { ConfirmedPlanReview, PlanAcceptanceResult } from "../../domain/voyage/confirmedPlanReview";
@@ -167,6 +168,12 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
               <div className="requirement-item"><span className="requirement-label">必要容積</span><span className="requirement-value">{cargo?.volumeLabel ?? "確認不可"}</span></div>
             </div>
             <div className="contract-detail-reward"><span className="label">報酬</span><span className="value">{rewardLabel}</span></div>
+            {validReward && (() => { const money = calculateContractNet(rewardAmount, contract); return <div className="contract-detail-net">
+              {money.expenses.map((item) => <div key={item.id} className="kv"><span>{item.label}</span><span>-{item.amount.toLocaleString("ja-JP")} G</span></div>)}
+              <div className="kv"><span>経費</span><span>-{money.expenseTotal.toLocaleString("ja-JP")} G</span></div>
+              <div className="kv"><span>差引（受取見込み）</span><span>{money.net.toLocaleString("ja-JP")} G</span></div>
+              <p className="contract-detail-note">期限に遅れると報酬は20%減ります。燃料代は別にかかります。</p>
+            </div>; })()}
           </div>
           <div className="card"><h3>使用する船</h3><div className="ship-select-list">{ships.map(item => {
             const eligible = !!cargo && item.kind === "powered" && eligibleShips.some(candidate => candidate.id === item.id);

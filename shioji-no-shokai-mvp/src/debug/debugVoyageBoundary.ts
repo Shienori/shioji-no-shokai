@@ -9,14 +9,14 @@ export type DebugBoundaryResult =
   | { kind: "found"; event: DebugBoundaryKind; atRealTime: number; state: GameState }
   | { kind: "unavailable"; reason: string };
 
-/** Calculates a candidate only. Does not publish, save, settle, or change any clock. */
+/** Calculates a candidate only. Does not publish, save, settle, or change any clock. Settlement happens on the next normal tick. */
 export function findNextDebugVoyageBoundary(
   state: GameState,
   readWind?: WindNavigationInput["readWind"],
   maxAdvanceMs = 7 * 86400000,
 ): DebugBoundaryResult {
   const voyage = getActiveVoyage(state);
-  if (!voyage || voyage.phase === "completed" || voyage.settled) return { kind: "unavailable", reason: "進行中の航海がありません。完了後は通常の精算を行ってください。" };
+  if (!voyage || voyage.phase === "completed" || voyage.settled) return { kind: "unavailable", reason: "進行中の航海がありません。完了した航海は自動で精算されます。" };
   if (voyage.plannedNavigation === undefined) return { kind: "unavailable", reason: "この機能は確定計画の航海を対象とします。" };
   const start = state.lastRealTimeSyncedAt;
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(maxAdvanceMs) || maxAdvanceMs <= 0 || maxAdvanceMs > 7 * 86400000 || !Number.isSafeInteger(start + maxAdvanceMs)) throw new RangeError("Invalid debug boundary time");

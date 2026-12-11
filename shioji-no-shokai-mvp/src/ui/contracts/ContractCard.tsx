@@ -5,6 +5,7 @@ import { getCargoPresentation } from "../../domain/cargo/cargoPresentation";
 import { calculateContractSchedule } from "../../domain/contract/contractSchedule";
 import { formatDateTime, formatDuration } from "../../domain/time/time";
 import { evaluateContractAcceptance } from "../../domain/contract/contractAcceptance";
+import { calculateContractNet } from "../../domain/contract/contractExpenses";
 import "../styles/contractOffer.css";
 
 interface ContractCardProps {
@@ -24,6 +25,7 @@ export function ContractCard({ contract, onSelect, gameState, ships, offerId, no
   const toPort = getPortById(route.toPortId);
   const { voyageDurationMs, estimatedArrivalAt, deadlineAt } = calculateContractSchedule(contract, route, now);
   const checks = gameState && ships ? ships.map((ship) => evaluateContractAcceptance(contract, ship, gameState, now, offerId)) : [];
+  const money = calculateContractNet(contract.offeredReward, contract);
   const canAccept = checks.some((check) => check.canAccept);
   const rejectionReason = canAccept ? null : checks.find((check) => check.reason)?.reason ?? null;
   return <button className="contract-card contract-offer-card" type="button" onClick={onSelect}>
@@ -45,7 +47,10 @@ export function ContractCard({ contract, onSelect, gameState, ships, offerId, no
     </div>
     <div className="contract-offer-footer">
       <div className="contract-offer-deadline"><span className="contract-fact-label">到着期限</span><span>{formatDateTime(deadlineAt)}</span></div>
-      <div className="contract-offer-reward"><span className="contract-fact-label">報酬</span><span className="contract-offer-amount">{contract.offeredReward.toLocaleString("ja-JP")} G</span></div>
+      <div className="contract-offer-reward">
+        <span className="contract-fact-label">報酬</span><span className="contract-offer-amount">{money.offeredReward.toLocaleString("ja-JP")} G</span>
+        <span className="contract-offer-net">経費 {money.expenseTotal.toLocaleString("ja-JP")} G ／ 差引 {money.net.toLocaleString("ja-JP")} G</span>
+      </div>
     </div>
   </button>;
 }

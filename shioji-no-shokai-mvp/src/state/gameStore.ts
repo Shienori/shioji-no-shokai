@@ -7,7 +7,8 @@ import { logError, logInfo } from "../debug/debugLog";
 import { createInitialGameState, loadInitialGameState } from "./initialState";
 import { advanceGameState } from "./clock";
 import { acceptContractTransition } from "./acceptContract";
-import { settleContractTransition } from "./settleContract";
+import { cancelContractTransition } from "./cancelContract";
+import { markArrivalReportRead } from "./arrivalReport";
 import { diagnosticState, persist } from "./persist";
 import { getActiveVoyage } from "../domain/voyage/assignment";
 
@@ -29,7 +30,8 @@ interface GameStore {
     selectedSpeedKnots: number,
     reviewedPlan: ConfirmedPlanReview,
   ) => PlanAcceptanceResult | void;
-  settleContract: () => void;
+  cancelContract: (shipId: ShipId) => boolean;
+  markArrivalReportRead: (voyageNumber: number) => void;
   resetGame: () => void;
 }
 
@@ -107,27 +109,29 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
   },
 
-  settleContract: () => {
+  cancelContract: (shipId) => {
     const current = get().gameState;
-
-    logInfo("settleContract", "精算を開始", { ...diagnosticState(current) });
-
     try {
-      const result = settleContractTransition(current);
-      if (result.kind === "rejected") return;
-
-      persist(result.next, "settleContract");
+      const result = cancelContractTransition(current, shipId, Date.now());
+      if (result.kind === "rejected") return false;
+      persist(result.next, "cancelContract");
       set({ gameState: result.next });
-
-      logInfo("settleContract", "精算成功", {
+      logInfo("cancelContract", "出発前に取り消し", {
         contractId: result.contractId,
-        finalPayout: result.finalPayout,
-        money: result.next.money,
+        fuelRefundGold: result.fuelRefundGold,
+        cancellationFee: result.cancellationFee,
       });
+      return true;
     } catch (error) {
-      logError("settleContract", "精算失敗", error, diagnosticState(current));
+      logError("cancelContract", "取り消し失敗", error, diagnosticState(current));
       throw error;
     }
+  },
+
+  markArrivalReportRead: (voyageNumber) => {
+    const next = markArrivalReportRead(get().gameState, voyageNumber);
+    persist(next, "markArrivalReportRead");
+    set({ gameState: next });
   },
 
   resetGame: () => {
