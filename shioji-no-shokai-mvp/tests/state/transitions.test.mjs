@@ -1,5 +1,6 @@
 // ストアを通さない状態遷移（受注・時間経過・精算）を直接確かめる。入力の状態は書き換えない。
 import assert from 'node:assert/strict';
+import { voyageOf, contractOf } from '../helpers/assignment.mjs';
 import { createServer } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { loadPlannedAcceptance } from '../helpers/plannedAcceptance.mjs';
@@ -32,7 +33,7 @@ try {
   const accepted = acceptContractTransition(initial, request, start);
   assert.equal(accepted.kind, 'accepted');
   assert.equal(JSON.stringify(initial), frozen, '受注で元の状態が書き換わった');
-  assert.equal(accepted.next.acceptedContract.id, accepted.contractId);
+  assert.equal(contractOf(accepted.next).id, accepted.contractId);
   assert.equal(accepted.next.voyageMemos.length, 1);
   assert.equal(accepted.next.tutorialCompleted, true);
 
@@ -43,15 +44,15 @@ try {
 
   // 時間を進めると荷卸完了まで進み、精算できる
   let state = accepted.next;
-  for (let minute = 1; minute <= 6 * 60 && state.activeVoyage.phase !== 'completed'; minute += 1) {
+  for (let minute = 1; minute <= 6 * 60 && voyageOf(state).phase !== 'completed'; minute += 1) {
     state = advanceGameState(state, start + minute * 60_000);
   }
-  assert.equal(state.activeVoyage.phase, 'completed');
+  assert.equal(voyageOf(state).phase, 'completed');
   const settled = settleContractTransition(state);
   assert.equal(settled.kind, 'settled');
   assert.equal(settled.next.money, state.money + settled.finalPayout);
-  assert.equal(settled.next.activeVoyage, null);
-  assert.equal(settled.next.acceptedContract, null);
+  assert.equal(voyageOf(settled.next), null);
+  assert.equal(contractOf(settled.next), null);
   assert.equal(settled.next.voyageMemos[0].settlement.finalPayout, settled.finalPayout);
   assert.equal(settleContractTransition(settled.next).kind, 'rejected');
 

@@ -3,6 +3,7 @@ import { saveGame } from "../persistence/save";
 import { findNextDebugVoyageBoundary } from "./debugVoyageBoundary";
 import { getDebugClockOffset, getUnshiftedRealTime, restoreDebugClock, setDebugClockOffset } from "./debugClock";
 import type { DebugClockState } from "./debugClock";
+import { getActiveVoyage } from "../domain/voyage/assignment";
 
 restoreDebugClock(useGameStore.getState().gameState);
 const originalReset = useGameStore.getState().resetGame;
@@ -21,7 +22,7 @@ export async function debugAdvanceToNextBoundary(): Promise<string> {
     await new Promise<void>(resolve => setTimeout(resolve, 0));
     const store = useGameStore.getState();
     if (store.selectedContractId !== null) throw new Error("依頼・航海計画の画面を閉じてください。");
-    const active = store.gameState.activeVoyage;
+    const active = getActiveVoyage(store.gameState);
     if (!active || active.phase === "completed" || active.settled || active.plannedNavigation === undefined) throw new Error("進行中の確定計画航海がありません。");
     store.tick();
     const source = useGameStore.getState().gameState;

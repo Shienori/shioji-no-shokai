@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf } from '../helpers/assignment.mjs';
 import {createServer} from 'vite';
 import {fileURLToPath} from 'node:url';
 import {createElement} from 'react';
@@ -28,24 +29,24 @@ try {
  const docked=structuredClone(initialShip);docked.fuel.capacityTons=100;docked.fuel.remainingTons=100;
  const voyage=createConfirmedPlanVoyage({contract,ship:docked,route:built.route,selectedSpeedKnots:docked.cruisingSpeedKnots,operationTime:0});
  const ship={...docked,status:'loading',activeContractId:contract.id};
- const initial={operationTime:0,ships:[ship],activeVoyage:voyage,acceptedContract:contract,
+ const initial={operationTime:0,ships:[ship],assignments:[{shipId:voyage.shipId,contract,voyage}],
  voyageMemos:[{contractId:contract.id,shipId:ship.id,acceptedAt:start,settlement:null,plannedEtaRealTime:voyage.forecastEtaRealTime}]};
  const calm=(_id,time)=>({wind:{speedMps:0,fromDeg:null},startsAt:time,endsAt:time+86400000});
  const at=time=>progressConfirmedPlanLifecycle({...initial,operationTime:(time-start)*GAME_TIME_MULTIPLIER},time,calm);
  const original=JSON.stringify(initial),loading=present(ship,voyage,contract);assert.equal(loading.progress,0);
  assert.deepEqual(loading.routeHexIds,built.route.sections.flatMap((section,index)=>index?section.hexIds.slice(1):section.hexIds));
- const sailing=at(voyage.departedRealTime+1000),model=present(sailing.ships[0],sailing.activeVoyage,contract);
+ const sailing=at(voyage.departedRealTime+1000),model=present(sailing.ships[0],voyageOf(sailing),contract);
  assert.ok(model.progress>0&&model.progress<1);assert.equal(model.plannedEtaRealTime,voyage.forecastEtaRealTime);
- const full=at(voyage.departedRealTime+86400000),arrived=present(full.ships[0],full.activeVoyage,contract);
+ const full=at(voyage.departedRealTime+86400000),arrived=present(full.ships[0],voyageOf(full),contract);
  assert.equal(arrived.progress,1);assert.equal(arrived.nextPortId,null);assert.equal(arrived.portCalls.length,1);
- assert.equal(arrived.actualArrivalRealTime,full.activeVoyage.plannedNavigation.checkpoint.processedRealTime);
- const afterStop=at(arrived.portCalls[0].arrivedAtRealTime),stopModel=present(afterStop.ships[0],afterStop.activeVoyage,contract);
+ assert.equal(arrived.actualArrivalRealTime,voyageOf(full).plannedNavigation.checkpoint.processedRealTime);
+ const afterStop=at(arrived.portCalls[0].arrivedAtRealTime),stopModel=present(afterStop.ships[0],voyageOf(afterStop),contract);
  assert.equal(stopModel.currentSectionIndex,1);assert.equal(stopModel.portCalls.length,1);
  assert.equal(JSON.stringify(initial),original);
- assert.deepEqual(present(JSON.parse(JSON.stringify(afterStop.ships[0])),JSON.parse(JSON.stringify(afterStop.activeVoyage)),contract),stopModel);
- const html=renderToStaticMarkup(createElement(PlannedShipVoyageStatus,{ship:full.ships[0],voyage:full.activeVoyage,contract}));
+ assert.deepEqual(present(JSON.parse(JSON.stringify(afterStop.ships[0])),JSON.parse(JSON.stringify(voyageOf(afterStop))),contract),stopModel);
+ const html=renderToStaticMarkup(createElement(PlannedShipVoyageStatus,{ship:full.ships[0],voyage:voyageOf(full),contract}));
  for(const label of ['計画ETA（受注時固定）','実到着（荷卸し前）','補油処理済み','航路距離の進捗','受注時に確定した全区間の航路と実船位'])assert.ok(html.includes(label),label);
- const integrated=renderToStaticMarkup(createElement(ShipDetailScreen,{ship:sailing.ships[0],voyage:sailing.activeVoyage,contract,operationTime:sailing.operationTime,voyageMemos:[],onBack:()=>{}}));
+ const integrated=renderToStaticMarkup(createElement(ShipDetailScreen,{ship:sailing.ships[0],voyage:voyageOf(sailing),contract,operationTime:sailing.operationTime,voyageMemos:[],onBack:()=>{}}));
  assert.ok(integrated.includes('現在状況（確定計画）'));assert.ok(integrated.includes(`data-plan-eta="${voyage.forecastEtaRealTime}"`));
  const broken={...voyage,plannedNavigation:null};
  assert.throws(()=>present(ship,broken,contract));

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf, contractOf } from '../helpers/assignment.mjs';
 import {createServer} from 'vite';
 import {fileURLToPath} from 'node:url';
 const previousStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
@@ -10,7 +11,7 @@ try {
   server=await createServer({root:fileURLToPath(new URL('../../',import.meta.url)),server:{middlewareMode:true},appType:'custom'});
   const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
   const {SAVE_KEY,SAVE_VERSION,GAME_TIME_MULTIPLIER}=await load('data/gameConstants');
-  assert.equal(SAVE_VERSION,9);assert.equal(SAVE_KEY,'shioji-no-shokai:save:v9');
+  assert.equal(SAVE_VERSION,10);assert.equal(SAVE_KEY,'shioji-no-shokai:save:v10');
   const {saveGame,loadGame}=await load('persistence/save');
   const {assertValidPlannedSave}=await load('persistence/plannedSaveValidation');
   storage.set('shioji-no-shokai:save:v7','old-v7-sentinel');assert.equal(loadGame(),null);
@@ -28,7 +29,7 @@ try {
   const docked=structuredClone(seed.ships[0]);docked.fuel.capacityTons=100;docked.fuel.remainingTons=100;
   store.setState({gameState:{...seed,money:20000,ships:[docked]}});
   assert.equal(acceptWithPlan(store,template.id,{now,stops:[{portId:stop.id,refuelTargetPercent:100}]})?.kind,'accepted');
-  const loading=store.getState().gameState,voyage=loading.activeVoyage;
+  const loading=store.getState().gameState,voyage=voyageOf(loading);
   assert.deepEqual(voyage.plannedNavigation.route,built.route);
   const calm=(_id,time)=>({wind:{speedMps:0,fromDeg:null},startsAt:time,endsAt:time+86400000});
   const at=(state,time)=>progressConfirmedPlanLifecycle({...state,currentGameTime:time,lastRealTimeSyncedAt:time,
@@ -42,25 +43,25 @@ try {
   const departure=voyage.departedRealTime;
   const sailing=at(loading,departure+1000);now=departure+1000;roundtrip(sailing);
   const full=at(loading,departure+86400000);now=departure+86400000;roundtrip(full);
-  const arrival=full.activeVoyage.plannedNavigation.checkpoint.processedRealTime;
+  const arrival=voyageOf(full).plannedNavigation.checkpoint.processedRealTime;
   const unloading=at(loading,arrival);now=arrival;roundtrip(unloading);
-  const call=full.activeVoyage.plannedNavigation.checkpoint.portCalls[0];
+  const call=voyageOf(full).plannedNavigation.checkpoint.portCalls[0];
   const afterCall=at(loading,call.arrivedAtRealTime);now=call.arrivedAtRealTime;roundtrip(afterCall);
   const restored=loadGame();assert.deepEqual(at(restored,departure+86400000),full);
   const mutations=[
-    state=>{state.activeVoyage.plannedNavigation=null;},
-    state=>{state.activeVoyage.plannedNavigation.shipId='wrong';},
-    state=>{state.activeVoyage.plannedNavigation.windModelVersion='unsupported';},
-    state=>{state.activeVoyage.plannedNavigation.route.sections[0].hexIds.reverse();},
-    state=>{state.activeVoyage.plannedNavigation.checkpoint.currentSectionIndex=999;},
-    state=>{state.activeVoyage.plannedNavigation.checkpoint.distanceIntoLegNm=-1;},
-    state=>{state.activeVoyage.plannedNavigation.checkpoint.portCalls=[];},
-    state=>{state.activeVoyage.plannedNavigation.checkpoint.portCalls[0].addedFuelTons+=1;},
-    state=>{state.activeVoyage.forecastEtaRealTime+=1000;},
+    state=>{voyageOf(state).plannedNavigation=null;},
+    state=>{voyageOf(state).plannedNavigation.shipId='wrong';},
+    state=>{voyageOf(state).plannedNavigation.windModelVersion='unsupported';},
+    state=>{voyageOf(state).plannedNavigation.route.sections[0].hexIds.reverse();},
+    state=>{voyageOf(state).plannedNavigation.checkpoint.currentSectionIndex=999;},
+    state=>{voyageOf(state).plannedNavigation.checkpoint.distanceIntoLegNm=-1;},
+    state=>{voyageOf(state).plannedNavigation.checkpoint.portCalls=[];},
+    state=>{voyageOf(state).plannedNavigation.checkpoint.portCalls[0].addedFuelTons+=1;},
+    state=>{voyageOf(state).forecastEtaRealTime+=1000;},
     state=>{state.voyageMemos[0].plannedEtaRealTime+=1000;},
-    state=>{delete state.activeVoyage.departedRealTime;},
+    state=>{delete voyageOf(state).departedRealTime;},
     state=>{delete state.ships[0].fuel;},
-    state=>{state.acceptedContract=null;},
+    state=>{state.assignments[0].contract=null;},
   ];
   for(const mutate of mutations) {
     const broken=structuredClone(afterCall);mutate(broken);
@@ -72,11 +73,11 @@ try {
     storage.set(SAVE_KEY,raw);assert.throws(()=>loadGame());assert.equal(storage.get(SAVE_KEY),raw);
   }
   // 計画のない旧方式の航海を含む保存は読み込まない（移行もしない）
-  const legacyVoyage=structuredClone(afterCall);delete legacyVoyage.activeVoyage.plannedNavigation;
+  const legacyVoyage=structuredClone(afterCall);delete voyageOf(legacyVoyage).plannedNavigation;
   const legacyRaw=JSON.stringify({version:SAVE_VERSION,savedAtRealTime:now,gameState:legacyVoyage});storage.set(SAVE_KEY,legacyRaw);
   assert.throws(()=>loadGame(),/旧方式の航海/);assert.equal(storage.get(SAVE_KEY),legacyRaw);
   storage.delete(SAVE_KEY);assert.equal(loadGame(),null);assert.equal(storage.get('shioji-no-shokai:save:v7'),'old-v7-sentinel');
-  console.log('V9 planned save isolation, resume and corruption rejection assertions passed');
+  console.log('V10 planned save isolation, resume and corruption rejection assertions passed');
 } finally {
   if(server)await server.close();Date.now=originalNow;
   if(previousStorage)Object.defineProperty(globalThis,'localStorage',previousStorage);else delete globalThis.localStorage;

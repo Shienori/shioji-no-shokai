@@ -2,6 +2,7 @@ import type { GameState } from "../domain/types";
 import type { WindNavigationInput } from "../domain/voyage/windNavigation";
 import { progressConfirmedPlanLifecycle } from "../domain/voyage/confirmedPlanLifecycle";
 import { GAME_TIME_MULTIPLIER } from "../data/gameConstants";
+import { getActiveVoyage } from "../domain/voyage/assignment";
 
 export type DebugBoundaryKind = "departed" | "portCall" | "arrived" | "completed" | "fuelDepleted";
 export type DebugBoundaryResult =
@@ -14,7 +15,7 @@ export function findNextDebugVoyageBoundary(
   readWind?: WindNavigationInput["readWind"],
   maxAdvanceMs = 7 * 86400000,
 ): DebugBoundaryResult {
-  const voyage = state.activeVoyage;
+  const voyage = getActiveVoyage(state);
   if (!voyage || voyage.phase === "completed" || voyage.settled) return { kind: "unavailable", reason: "進行中の航海がありません。完了後は通常の精算を行ってください。" };
   if (voyage.plannedNavigation === undefined) return { kind: "unavailable", reason: "この機能は確定計画の航海を対象とします。" };
   const start = state.lastRealTimeSyncedAt;
@@ -23,12 +24,12 @@ export function findNextDebugVoyageBoundary(
   const initialCalls = voyage.plannedNavigation.checkpoint.portCalls.length;
   const contractId = voyage.contractId;
   function eventAt(candidate: GameState): DebugBoundaryKind | null {
-    if (!candidate.activeVoyage) {
+    const current = getActiveVoyage(candidate);
+    if (!current) {
       const memo = candidate.voyageMemos.find(item => item.contractId === contractId && item.fuelDepletionReturn !== undefined);
       if (memo) return "fuelDepleted";
       throw new Error("Voyage disappeared without a depletion record");
     }
-    const current = candidate.activeVoyage;
     if (current.phase === "completed") return "completed";
     if (current.phase === "unloading" && voyage!.phase !== "unloading") return "arrived";
     if (current.plannedNavigation!.checkpoint.portCalls.length > initialCalls) return "portCall";

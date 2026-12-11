@@ -6,6 +6,7 @@ import { GAME_TIME_MULTIPLIER, FUEL_PRICE_GOLD_PER_TON } from "../../data/gameCo
 import { getPortHexId } from "../../data/map/hexMap";
 import { getRouteById } from "../../data/routes";
 import { isValidShipFuel } from "../ship/coalFuel";
+import { getActiveAssignment } from "./assignment";
 
 interface FuelPaymentResult {
   prepayment: FuelPrepayment | undefined;
@@ -85,10 +86,11 @@ export function progressConfirmedPlanLifecycle(
   currentRealTime: number,
   readActualWind?: WindNavigationInput["readWind"],
 ): GameState {
-  let voyage = state.activeVoyage;
+  const assignment = getActiveAssignment(state);
+  let voyage = assignment?.voyage ?? null;
   if (!voyage || voyage.plannedNavigation === undefined) return state;
 
-  const contract = state.acceptedContract;
+  const contract = assignment!.contract;
   if (!contract || voyage.contractId !== contract.id) {
     throw new Error("Missing planned contract");
   }
@@ -194,8 +196,7 @@ export function progressConfirmedPlanLifecycle(
       return {
         ...state,
         money: state.money + payment.refundGold,
-        activeVoyage: null,
-        acceptedContract: null,
+        assignments: state.assignments.filter((item) => item.shipId !== returnedShip.id),
         ships: state.ships.map((item) =>
           item.id === returnedShip.id ? returnedShip : item,
         ),
@@ -283,7 +284,7 @@ export function progressConfirmedPlanLifecycle(
   return {
     ...state,
     money: state.money + refundGold,
-    activeVoyage: voyage,
+    assignments: state.assignments.map((item) => (item.shipId === voyage!.shipId ? { ...item, voyage: voyage! } : item)),
     ships: state.ships.map((item) =>
       item.id === updatedShip.id ? updatedShip : item,
     ),

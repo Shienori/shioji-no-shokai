@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { voyageOf, contractOf } from '../helpers/assignment.mjs';
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
@@ -51,13 +52,13 @@ try {
   const offer = offers[0], retained = offers.slice(1);
   assert.equal(acceptWithPlan(store, offer.id)?.kind, "accepted");
   const accepted = store.getState().gameState;
-  assert.equal(accepted.acceptedContract?.shipperId, miraSaltGuild.id);
-  assert.equal(accepted.acceptedContract?.deadlineAt, offer.deadlineAt);
-  assert.ok(accepted.activeVoyage);
-  assert.equal(accepted.activeVoyage.contractId, accepted.acceptedContract.id);
+  assert.equal(contractOf(accepted)?.shipperId, miraSaltGuild.id);
+  assert.equal(contractOf(accepted)?.deadlineAt, offer.deadlineAt);
+  assert.ok(voyageOf(accepted));
+  assert.equal(voyageOf(accepted).contractId, contractOf(accepted).id);
   assert.equal(accepted.portOffers.port_mira.length, 3);
   for (const item of retained) assert.deepEqual(accepted.portOffers.port_mira.find(o => o.id === item.id), item);
-  assert.equal(accepted.voyageMemos.at(-1)?.contractId, accepted.acceptedContract.id);
+  assert.equal(accepted.voyageMemos.at(-1)?.contractId, contractOf(accepted).id);
   console.log(JSON.stringify({ result: "success", verified: ["shipper", "cargo", "8 templates", "capacity", "reputation initialization", "offer generation", "acceptance", "deadline retention", "replenishment", "memo reference"] }));
 } finally {
   if (server) await server.close();

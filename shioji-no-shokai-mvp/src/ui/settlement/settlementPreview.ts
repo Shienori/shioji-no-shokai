@@ -3,6 +3,7 @@ import type { GameState } from "../../domain/types";
 import { getRouteById } from "../../data/routes";
 import { settleContract } from "../../domain/settlement/settlement";
 import type { SettlementAmounts, SettlementDetail } from "./SettlementPageTypes";
+import { getAcceptedContract, getActiveVoyage } from "../../domain/voyage/assignment";
 
 export interface SettlementSnapshot {
   voyageLabel: string;
@@ -23,8 +24,8 @@ const EMPTY_AMOUNTS: SettlementAmounts = {
 };
 
 export function createSettlementSnapshot(gameState: GameState): SettlementSnapshot {
-  const voyage = gameState.activeVoyage;
-  const contract = gameState.acceptedContract;
+  const voyage = getActiveVoyage(gameState);
+  const contract = getAcceptedContract(gameState);
   const memo = voyage
     ? gameState.voyageMemos.find((item) => item.contractId === voyage.contractId && item.shipId === voyage.shipId)
     : null;

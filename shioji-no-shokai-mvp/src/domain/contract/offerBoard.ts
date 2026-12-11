@@ -9,6 +9,7 @@ import {
 import { ports } from "../../data/ports";
 import { getRouteById } from "../../data/routes";
 import { createOfferedContract } from "./contractSchedule";
+import { getAcceptedContract } from "../voyage/assignment";
 
 export const CONTRACT_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 export const OFFERS_PER_PORT = 3;
@@ -115,7 +116,7 @@ export function replenishAcceptedOffer(
 export function refreshContractsIfDue(state: GameState, now: number): GameState {
   if (state.nextRefreshAt > now) return state;
 
-  const acceptedTemplateId = state.acceptedContract?.templateId ?? null;
+  const acceptedTemplateId = getAcceptedContract(state)?.templateId ?? null;
 
   const portOffers = Object.fromEntries(
     ports.map((port) => {

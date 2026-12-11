@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf, contractOf } from '../helpers/assignment.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -65,12 +66,12 @@ try {
     const review = planReview(state, contract.id, { now, speed });
     assert.equal(store.getState().acceptContract(contract.id, state.ships[0].id, speed, review)?.kind, 'accepted');
     const accepted = store.getState().gameState;
-    assert.ok(accepted.activeVoyage);
-    assert.ok(accepted.acceptedContract);
+    assert.ok(voyageOf(accepted));
+    assert.ok(contractOf(accepted));
     assert.ok(writes > 0);
     assert.equal(accepted.ships[0].cruisingSpeedKnots, 6);
     assert.deepEqual(accepted.ships[0].fuel, fuelBefore);
-    assert.equal(accepted.activeVoyage.plannedNavigation.settings.selectedSpeedKnots, speed);
+    assert.equal(voyageOf(accepted).plannedNavigation.settings.selectedSpeedKnots, speed);
   }
   console.log('PASS economical, standard and full speed are accepted with the planned speed');
 } finally {

@@ -14,6 +14,7 @@ import type { SettlementReturnTarget } from "../ui/settlement/SettlementPageType
 import { createSettlementSnapshot } from "../ui/settlement/settlementPreview";
 import type { SettlementSnapshot } from "../ui/settlement/settlementPreview";
 import { selectContractBoard, selectContractPlanning, selectVoyageProgress } from "../state/selectors";
+import { getAcceptedContract, getActiveVoyage } from "../domain/voyage/assignment";
 
 export function MainPage() {
   const gameState = useGameStore((state) => state.gameState);
@@ -38,7 +39,8 @@ export function MainPage() {
   const { selectedOffer, selectedContract, selectedRewardAmount, eligibleShips, acceptReason } =
     selectContractPlanning(gameState, board, selectedContractId, Date.now());
   const selectedShip = selectedShipId === null ? null : gameState.ships.find((ship) => ship.id === selectedShipId) ?? null;
-  const voyage = gameState.activeVoyage;
+  const voyage = getActiveVoyage(gameState);
+  const acceptedContract = getAcceptedContract(gameState);
   const progress = selectVoyageProgress(gameState);
   const planningOpen = selectedContract !== null && selectedContractId !== null && selectedRewardAmount !== null;
   const background = useRef<HTMLDivElement>(null);
@@ -85,7 +87,7 @@ export function MainPage() {
   };
 
   if (selectedShip && !planningOpen) return <div className="phone">
-    <ShipDetailScreen displayClock={displayClock} ship={selectedShip} voyage={voyage} contract={gameState.acceptedContract} operationTime={gameState.operationTime} voyageMemos={gameState.voyageMemos} onBack={() => selectShip(null)} />
+    <ShipDetailScreen displayClock={displayClock} ship={selectedShip} voyage={voyage} contract={acceptedContract} operationTime={gameState.operationTime} voyageMemos={gameState.voyageMemos} onBack={() => selectShip(null)} />
   </div>;
 
   return <div className="phone">
@@ -94,9 +96,9 @@ export function MainPage() {
       <TabBar activeTab={activeTab} onChange={setActiveTab} />
       <main className="page"><div className="page-body">
         {isSettlementOpen && settlementSnapshot ? <SettlementPage voyageLabel={settlementSnapshot.voyageLabel} contractLabel={settlementSnapshot.contractLabel} shipName={settlementSnapshot.shipName} rewardAmount={settlementSnapshot.rewardAmount} amounts={settlementSnapshot.amounts} details={settlementSnapshot.details} status={isSettlementCompleted ? "settled" : "settlementPending"} returnTo={settlementReturnTo} onSettle={handleSettlement} onBack={handleSettlementBack} />
-          : activeTab === "contracts" ? <ContractBoard selectedPortId={selectedPortId} onSelectPort={(portId) => { selectContract(null); selectPort(portId); }} fixedContract={fixedContract} contracts={contracts} nextRefreshAt={gameState.nextRefreshAt} currentTime={Date.now()} acceptedContract={gameState.acceptedContract} voyage={voyage} progress={progress} operationTime={gameState.operationTime} gameState={gameState} ships={gameState.ships} onSelectContract={selectContract} onOpenSettlement={openSettlementFromContracts} />
-          : activeTab === "chart" ? <WorldMapTab ships={gameState.ships} voyage={voyage} contract={gameState.acceptedContract} />
-          : <FleetPanel displayClock={displayClock} ships={gameState.ships} voyage={voyage} contract={gameState.acceptedContract} operationTime={gameState.operationTime} onSelectShip={selectShip} onOpenSettlement={openSettlementFromFleet} />}
+          : activeTab === "contracts" ? <ContractBoard selectedPortId={selectedPortId} onSelectPort={(portId) => { selectContract(null); selectPort(portId); }} fixedContract={fixedContract} contracts={contracts} nextRefreshAt={gameState.nextRefreshAt} currentTime={Date.now()} acceptedContract={acceptedContract} voyage={voyage} progress={progress} operationTime={gameState.operationTime} gameState={gameState} ships={gameState.ships} onSelectContract={selectContract} onOpenSettlement={openSettlementFromContracts} />
+          : activeTab === "chart" ? <WorldMapTab ships={gameState.ships} voyage={voyage} contract={acceptedContract} />
+          : <FleetPanel displayClock={displayClock} ships={gameState.ships} voyage={voyage} contract={acceptedContract} operationTime={gameState.operationTime} onSelectShip={selectShip} onOpenSettlement={openSettlementFromFleet} />}
       </div></main>
       <NextVoyageBoundaryButton voyage={voyage} planningOpen={planningOpen} />
       <button className="btn btn-secondary" type="button" onClick={() => useGameStore.getState().resetGame()}>デバッグ: 初期化</button>

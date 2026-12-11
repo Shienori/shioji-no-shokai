@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf, contractOf } from '../helpers/assignment.mjs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
@@ -103,8 +104,8 @@ try {
   }
   assert.notDeepEqual(approaches[0].at(-2), approaches[1].at(-2));
   checks.push('Mira has connected approaches from Aldera and Rigel sides');
-  assert.equal(SAVE_VERSION, 9);
-  assert.equal(SAVE_KEY, 'shioji-no-shokai:save:v9');
+  assert.equal(SAVE_VERSION, 10);
+  assert.equal(SAVE_KEY, 'shioji-no-shokai:save:v10');
   const legacySaves = [6, 7].map(version => ({
     key: `shioji-no-shokai:save:v${version}`,
     value: JSON.stringify({ version, savedAtRealTime: now, gameState: { playerId: `legacy-v${version}-only` } }),
@@ -125,17 +126,17 @@ try {
   assert.equal(seed.portOffers.port_mira.length, 3);
   for (const ship of seed.ships) assert.equal(ship.currentHexId, getPortHexId(ship.currentPortId));
   saveGame(seed);
-  assert.equal(JSON.parse(storage.get(SAVE_KEY)).version, 9);
+  assert.equal(JSON.parse(storage.get(SAVE_KEY)).version, 10);
   assert.deepEqual(JSON.parse(JSON.stringify(loadGame())), JSON.parse(JSON.stringify(seed)));
   assertLegacyUntouched();
   const { tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
   assert.equal(acceptWithPlan(store, tutorialWheatContract.id, { now })?.kind, 'accepted');
   const accepted = store.getState().gameState;
-  assert.ok(accepted.acceptedContract);
-  assert.ok(accepted.activeVoyage);
-  assert.equal(accepted.activeVoyage.contractId, accepted.acceptedContract.id);
+  assert.ok(contractOf(accepted));
+  assert.ok(voyageOf(accepted));
+  assert.equal(voyageOf(accepted).contractId, contractOf(accepted).id);
   assert.deepEqual(JSON.parse(JSON.stringify(loadGame())), JSON.parse(JSON.stringify(accepted)));
-  assert.equal(JSON.parse(storage.get(SAVE_KEY)).version, 9);
+  assert.equal(JSON.parse(storage.get(SAVE_KEY)).version, 10);
   const tutorialRoute = getRouteById(tutorialWheatContract.routeId);
   assert.equal(accepted.ships[0].currentHexId, getPortHexId(tutorialRoute.fromPortId));
   assertLegacyUntouched();

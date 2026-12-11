@@ -9,6 +9,7 @@ import { advanceGameState } from "./clock";
 import { acceptContractTransition } from "./acceptContract";
 import { settleContractTransition } from "./settleContract";
 import { diagnosticState, persist } from "./persist";
+import { getActiveVoyage } from "../domain/voyage/assignment";
 
 export type MainTab = "contracts" | "fleet" | "chart";
 
@@ -47,10 +48,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
       persist(next, "tick");
       set({ gameState: next });
 
-      if (current.activeVoyage?.phase !== next.activeVoyage?.phase) {
+      const beforePhase = getActiveVoyage(current)?.phase;
+      const afterPhase = getActiveVoyage(next)?.phase;
+      if (beforePhase !== afterPhase) {
         logInfo("progressVoyageIfActive", "航海状態が変化", {
-          before: current.activeVoyage?.phase,
-          after: next.activeVoyage?.phase,
+          before: beforePhase,
+          after: afterPhase,
         });
       }
     } catch (error) {

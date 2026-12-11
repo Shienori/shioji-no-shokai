@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf } from '../helpers/assignment.mjs';
 import {createServer} from 'vite';
 import {fileURLToPath} from 'node:url';
 const previousStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage'),storage=new Map();let failSave=false;
@@ -26,15 +27,15 @@ try {
  const accept=r=>store.getState().acceptContract(r.offerId,r.shipId,r.selectedSpeedKnots,r);
  let initial=begin(),r=review(),before=JSON.stringify(initial);assert.equal(JSON.stringify(initial),before);
  assert.equal(accept(r).kind,'accepted');let state=store.getState().gameState;
- assert.ok(state.activeVoyage.plannedNavigation);assert.equal(Object.hasOwn(state.activeVoyage,'fuelNavigation'),false);
- assert.deepEqual(state.activeVoyage.plannedNavigation.route,built.route);
+ assert.ok(voyageOf(state).plannedNavigation);assert.equal(Object.hasOwn(voyageOf(state),'fuelNavigation'),false);
+ assert.deepEqual(voyageOf(state).plannedNavigation.route,built.route);
  assert.equal(state.ships[0].fuel.remainingTons,100);// 受注時に途中補油分の燃料代を前払いする
- assert.ok(state.activeVoyage.fuelPrepayment.prepaidGold>0);assert.equal(state.money,initial.money-state.activeVoyage.fuelPrepayment.prepaidGold);
- assert.equal(state.voyageMemos[0].plannedEtaRealTime,state.activeVoyage.forecastEtaRealTime);
- const saved=loadGame();assert.deepEqual(saved.activeVoyage.plannedNavigation,state.activeVoyage.plannedNavigation);
+ assert.ok(voyageOf(state).fuelPrepayment.prepaidGold>0);assert.equal(state.money,initial.money-voyageOf(state).fuelPrepayment.prepaidGold);
+ assert.equal(state.voyageMemos[0].plannedEtaRealTime,voyageOf(state).forecastEtaRealTime);
+ const saved=loadGame();assert.deepEqual(voyageOf(saved).plannedNavigation,voyageOf(state).plannedNavigation);
  const count=state.voyageMemos.length;accept(r);assert.equal(store.getState().gameState.voyageMemos.length,count);
- const departure=state.activeVoyage.departedRealTime;now=departure+1000;store.getState().tick();
- state=store.getState().gameState;assert.equal(state.activeVoyage.phase,'sailing');assert.ok(state.ships[0].fuel.remainingTons<100);
+ const departure=voyageOf(state).departedRealTime;now=departure+1000;store.getState().tick();
+ state=store.getState().gameState;assert.equal(voyageOf(state).phase,'sailing');assert.ok(state.ships[0].fuel.remainingTons<100);
  begin();r=review();now+=120000;const unchanged=store.getState().gameState;
  const update=accept(r);assert.equal(update.kind,'reviewRequired');assert.equal(store.getState().gameState,unchanged);assert.equal(storage.size,0);
  assert.equal(accept(update.review).kind,'accepted');

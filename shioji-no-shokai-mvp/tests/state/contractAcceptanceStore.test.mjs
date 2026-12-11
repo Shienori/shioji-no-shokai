@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf, contractOf } from '../helpers/assignment.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -43,7 +44,7 @@ try {
     storage.clear();
     const state = structuredClone(seed);
     state.selectedPortId = portId;
-    state.acceptedContract = null; state.activeVoyage = null;
+    state.assignments = [];
     state.tutorialCompleted = false; state.acceptedContractIds = []; state.voyageMemos = [];
     state.ships[0].status = 'docked'; state.ships[0].activeContractId = null;
     state.portOffers = { ...state.portOffers, [portId]: structuredClone(offers) };
@@ -70,19 +71,19 @@ try {
   reset();
   assert.equal(accept(b.id)?.kind, 'accepted');
   let state = store.getState().gameState;
-  assert.equal(state.acceptedContract.templateId, template.id);
-  assert.equal(state.acceptedContract.deadlineAt, b.deadlineAt);
+  assert.equal(contractOf(state).templateId, template.id);
+  assert.equal(contractOf(state).deadlineAt, b.deadlineAt);
   assert.ok(state.portOffers[portId].some(offer => offer.id === a.id));
   assert.ok(!state.portOffers[portId].some(offer => offer.id === b.id));
   assert.equal(state.portOffers[portId].length, 3);
-  assert.equal(state.activeVoyage.contractId, state.acceptedContract.id);
-  assert.equal(state.ships[0].activeContractId, state.acceptedContract.id);
-  assert.equal(state.voyageMemos[0].contractId, state.acceptedContract.id);
+  assert.equal(voyageOf(state).contractId, contractOf(state).id);
+  assert.equal(state.ships[0].activeContractId, contractOf(state).id);
+  assert.equal(state.voyageMemos[0].contractId, contractOf(state).id);
   checks.push('second duplicate accepted with exact deadline; only selected offer consumed; references agree');
   const loaded = loadGame();
-  assert.equal(loaded.acceptedContract.id, state.acceptedContract.id);
-  assert.equal(loaded.activeVoyage.contractId, loaded.acceptedContract.id);
-  assert.equal(loaded.acceptedContract.deadlineAt, b.deadlineAt);
+  assert.equal(contractOf(loaded).id, contractOf(state).id);
+  assert.equal(voyageOf(loaded).contractId, contractOf(loaded).id);
+  assert.equal(contractOf(loaded).deadlineAt, b.deadlineAt);
   checks.push('save/load retains accepted identity, deadline and voyage reference');
   const acceptedSnapshot = JSON.stringify(state);
   const second = staleReview(b.id);
@@ -104,12 +105,12 @@ try {
   const fixture = reset([{ ...a, deadlineAt: now }, b]);
   assert.equal(evaluateContractAcceptance(template, fixture.ships[0], fixture, now, b.id).canAccept, true);
   assert.equal(accept(b.id)?.kind, 'accepted');
-  assert.equal(store.getState().gameState.acceptedContract.deadlineAt, b.deadlineAt);
+  assert.equal(contractOf(store.getState().gameState).deadlineAt, b.deadlineAt);
   checks.push('expired sibling does not block valid selected duplicate');
   reset([]);
   assert.equal(accept(tutorialWheatContract.id)?.kind, 'accepted');
   state = store.getState().gameState;
-  assert.equal(state.acceptedContract.templateId, tutorialWheatContract.id);
+  assert.equal(contractOf(state).templateId, tutorialWheatContract.id);
   assert.equal(state.tutorialCompleted, true);
   assert.deepEqual(state.portOffers[portId], []);
   checks.push('fixed tutorial works without a normal offer');

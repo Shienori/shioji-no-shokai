@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { voyageOf, contractOf } from '../helpers/assignment.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -44,8 +45,8 @@ try {
     assert.equal(after.lastRealTimeSyncedAt, before.lastRealTimeSyncedAt);
     assert.equal(after.reputations, before.reputations);
     assert.equal(after.voyageMemos, before.voyageMemos);
-    assert.equal(after.acceptedContract, before.acceptedContract);
-    assert.equal(after.activeVoyage, before.activeVoyage);
+    assert.equal(contractOf(after), contractOf(before));
+    assert.equal(voyageOf(after), voyageOf(before));
     assert.equal(writes, 1);
     assert.equal(loadGame().ships[0].fuel.remainingTons, after.ships[0].fuel.remainingTons);
     assert.equal(refuelShipAtPort(id).ok, false);
@@ -60,8 +61,8 @@ try {
   }
   for (const status of ['loading', 'sailing', 'unloading']) reject(state => { state.ships[0].status = status; });
   reject(state => { state.ships[0].activeContractId = 'busy'; });
-  reject(state => { state.activeVoyage = { shipId: id }; });
-  reject(state => { state.acceptedContract = { id: 'orphan' }; });
+  reject(state => { state.assignments = [{ shipId: id, contract: { id: 'busy' }, voyage: { shipId: id } }]; });
+  reject(state => { state.assignments = [{ shipId: id, contract: { id: 'orphan' }, voyage: null }]; });
   reject(state => { state.ships[0].kind = 'sailing'; });
   reject(state => { state.ships[0].currentHexId = 'missing_hex'; });
   reject(state => { state.ships[0].currentPortId = ports.find(port => port.id !== state.ships[0].currentPortId).id; });

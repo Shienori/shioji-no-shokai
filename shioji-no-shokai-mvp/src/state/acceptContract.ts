@@ -4,7 +4,6 @@ import { getContractTemplateById, tutorialWheatContract } from "../data/contract
 import { getPortById } from "../data/ports";
 import { getRouteById } from "../data/routes";
 import { getPortHexId } from "../data/map/hexMap";
-import { SAVE_VERSION } from "../data/gameConstants";
 import { createConfirmedPlanVoyage } from "../domain/voyage/confirmedPlanVoyage";
 import { createConfirmedPlanReview } from "../domain/voyage/confirmedPlanReview";
 import type { ConfirmedPlanReview } from "../domain/voyage/confirmedPlanReview";
@@ -46,7 +45,7 @@ export function acceptContractTransition(
 ): AcceptContractTransition {
   const { offerId, shipId, selectedSpeedKnots: speed, reviewedPlan } = request;
 
-  if (current.acceptedContract || current.activeVoyage) {
+  if (current.assignments.length > 0) {
     return rejected("進行中の航海があるため受注できません", diagnosticState(current));
   }
 
@@ -100,7 +99,6 @@ export function acceptContractTransition(
 
   if (
     !reviewedPlan ||
-    SAVE_VERSION !== 9 ||
     ship.kind !== "powered" ||
     reviewedPlan.offerId !== offerId ||
     reviewedPlan.templateId !== template.id ||
@@ -181,8 +179,7 @@ export function acceptContractTransition(
     lastRealTimeSyncedAt: now,
     money: current.money - fuelPrepaidGold,
     ships: current.ships.map((item) => (item.id === shipId ? updatedShip : item)),
-    activeVoyage: voyage,
-    acceptedContract,
+    assignments: [...current.assignments, { shipId, contract: acceptedContract, voyage }],
     portOffers,
     acceptedContractIds: [...current.acceptedContractIds, acceptedContract.id],
     voyageMemos: [...current.voyageMemos, voyageMemo],

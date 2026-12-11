@@ -6,14 +6,16 @@ import { settleContract } from "../domain/settlement/settlement";
 import { preserveActiveMemoCargo, recordMemoSettlement } from "../domain/voyage/voyageMemo";
 import { logDebug, logWarn } from "../debug/debugLog";
 import { diagnosticState } from "./persist";
+import { getActiveAssignment } from "../domain/voyage/assignment";
 
 export type SettleContractTransition =
   | { kind: "rejected" }
   | { kind: "settled"; next: GameState; contractId: string; finalPayout: number };
 
 export function settleContractTransition(current: GameState): SettleContractTransition {
-  const voyage = current.activeVoyage;
-  const contract = current.acceptedContract;
+  const assignment = getActiveAssignment(current);
+  const voyage = assignment?.voyage ?? null;
+  const contract = assignment?.contract ?? null;
 
   if (!voyage || !contract || voyage.settled || voyage.phase !== "completed") {
     logWarn("settleContract", "精算できる状態ではありません", diagnosticState(current));
@@ -50,8 +52,7 @@ export function settleContractTransition(current: GameState): SettleContractTran
     ...state,
     money: state.money + settlement.finalPayout,
     // 精算後は航海を終了し、船を着港先で待機させて次の依頼を受注可能にする。
-    activeVoyage: null,
-    acceptedContract: null,
+    assignments: state.assignments.filter((item) => item.shipId !== voyage.shipId),
     ships: state.ships.map((item) => (item.id === updatedShip.id ? updatedShip : item)),
     voyageMemos: recordMemoSettlement(state.voyageMemos, contract, voyage, settlement),
   };

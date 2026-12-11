@@ -9,6 +9,7 @@ import { getHeavyLoadSpeedFactor } from "../domain/voyage/voyage";
 import { getRouteById } from "../data/routes";
 import { getPortHexId } from "../data/map/hexMap";
 import { GAME_TIME_MULTIPLIER, FUEL_PRICE_GOLD_PER_TON } from "../data/gameConstants";
+import { getActiveAssignment } from "../domain/voyage/assignment";
 
 function requireValue(condition: boolean, message: string): void {
   if (!condition) throw new Error(`Invalid planned save: ${message}`);
@@ -16,11 +17,14 @@ function requireValue(condition: boolean, message: string): void {
 const near = (a: number, b: number) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a - b));
 /** No clock/wind reads, navigation, repair or migration. Never replaces saved routes/checkpoints. */
 export function assertValidPlannedSave(state: GameState): void {
-  const voyage = state.activeVoyage;
+  requireValue(Array.isArray(state.assignments) && state.assignments.length <= 1, "assignments");
+  const assignment = getActiveAssignment(state);
+  const voyage = assignment?.voyage ?? null;
   if (!voyage || voyage.plannedNavigation === undefined) return;
   const plan = voyage.plannedNavigation;
   requireValue(plan !== null && typeof plan === "object", "missing plan");
-  const contract = state.acceptedContract;
+  const contract = assignment!.contract ?? null;
+  requireValue(assignment!.shipId === voyage.shipId, "assignment ship");
   requireValue(contract !== null && contract.id === voyage.contractId, "contract reference");
   if (!contract) throw new Error("Missing planned contract");
   requireValue(["loading", "sailing", "unloading", "completed"].includes(voyage.phase) && voyage.settled === false, "phase");
