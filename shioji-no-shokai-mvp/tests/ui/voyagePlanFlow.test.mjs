@@ -32,8 +32,25 @@ try {
   for (const marker of ['<RouteWeatherEditor ', '<PlanWeatherChart ', 'createWorldPlanForecast', '<VoyagePlanConfirmation ']) assert.equal(source.includes(marker), false);
   assert.ok(source.includes('step !== 3 || !confirmation || locked.current'));
   assert.ok(source.includes('setDiscardOpen(true)')); assert.ok(source.includes('getVoyagePlanPreviousStep(step)'));
-  assert.ok(source.includes('getClientRects().length > 0'));
+  // Tab のフォーカス一周は ui/common/useModalDialog.ts に切り出してある
+  assert.ok(source.includes('trapTabFocus(event, dialog)'));
+  const dialogSource = await readFile(new URL('../../src/ui/common/useModalDialog.ts', import.meta.url), 'utf8');
+  assert.ok(dialogSource.includes('getClientRects().length > 0'));
   const main = await readFile(new URL('../../src/app/MainPage.tsx', import.meta.url), 'utf8'); assert.ok(main.includes('element.setAttribute("inert", "")'));
   const css = await readFile(new URL('../../src/ui/styles/voyagePlanFlow.css', import.meta.url), 'utf8'); assert.ok(css.includes('position: fixed')); assert.ok(css.includes('.voyage-flow-panel[hidden]'));
+  // 受注計画の判定（ui/voyagePlan/voyagePlanFlow.ts）
+  const flow = await server.ssrLoadModule('/src/ui/voyagePlan/voyagePlanFlow.ts');
+  const ship = structuredClone(initialShip);
+  assert.equal(flow.getSpeedModeLabel(ship, ship.economicalSpeedKnots), '節約');
+  assert.equal(flow.getSpeedModeLabel(ship, ship.standardSpeedKnots), '標準');
+  assert.equal(flow.getSpeedModeLabel(ship, ship.maxSpeedKnots), '全速');
+  assert.deepEqual(flow.getPlanOverviewAcceptance({ rewardAmount: 270, hasCargo: true, ships: [ship], eligibleShips: [ship], acceptReason: null }), { canAccept: true, reason: '受注条件を満たす船がありません' });
+  assert.deepEqual(flow.getPlanOverviewAcceptance({ rewardAmount: -1, hasCargo: true, ships: [ship], eligibleShips: [ship], acceptReason: null }), { canAccept: false, reason: '報酬を確認できません' });
+  assert.deepEqual(flow.getPlanOverviewAcceptance({ rewardAmount: 270, hasCargo: false, ships: [ship], eligibleShips: [ship], acceptReason: null }), { canAccept: false, reason: '貨物情報を確認できません' });
+  assert.deepEqual(flow.getPlanOverviewAcceptance({ rewardAmount: 270, hasCargo: true, ships: [ship], eligibleShips: [], acceptReason: '積めません' }), { canAccept: false, reason: '積めません' });
+  assert.equal(flow.canUseShipForPlan(ship, [ship]), true);
+  assert.equal(flow.canUseShipForPlan(ship, []), false);
+  assert.equal(flow.canUseShipForPlan({ ...ship, fuel: { ...ship.fuel, remainingTons: 0 } }, [ship]), false);
+  assert.equal(flow.canConfirmPlan(ship, [ship], ship.standardSpeedKnots, null), false, '計画が作れないと最終確認へ進めない');
   console.log('Three-step planning initial rendering and flow helpers passed; browser navigation, focus and clicks not tested.');
 } finally { if (server) await server.close(); }

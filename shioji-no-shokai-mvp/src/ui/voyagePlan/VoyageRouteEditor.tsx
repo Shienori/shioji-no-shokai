@@ -9,11 +9,11 @@ import type { ConfirmedVoyageRoute, VoyagePlanRouteDraft } from "../../domain/vo
 import type { Ship } from "../../domain/types";
 import { FUEL_PRICE_GOLD_PER_TON } from "../../data/gameConstants";
 import { getMapCenter, getMapViewBox, MAP_HEX_SIZE } from "../map/mapGeometry";
+import { applyHexTap, countWaypoints, createInitialRouteDraft, findSeaHexAtPoint, isRouteDraftEdited, removeStop, removeWaypoint, replaceWaypoint, setStopRefuelTarget } from "./routeDraftEdits";
 import { MAP_COLORS } from "../map/HexMap";
 
 interface Props { departurePortId: string; destinationPortId: string; onEditedChange: (edited: boolean, route: ConfirmedVoyageRoute) => void; acceptanceEnabled?: boolean; autoRefuelParams?: { ship: Ship; speed: number; baseRealTime: number; loadingDurationOperationMs: number }; onRefuelDeparture?: () => void; }
 type RefuelMethod = "departure" | "enRoute";
-const initialDraft = (): VoyagePlanRouteDraft => ({ stops: [], legs: [{ waypointHexIds: [] }] });
 const cells = new Map(hexMap.map(hex => [hex.id, hex]));
 const points = (q: number, r: number) => {
   const center = getMapCenter({ q, r });
@@ -23,13 +23,13 @@ const points = (q: number, r: number) => {
   }).join(" ");
 };
 export function VoyageRouteEditor({ departurePortId, destinationPortId, onEditedChange, acceptanceEnabled = false, autoRefuelParams, onRefuelDeparture }: Props) {
-  const [history, setHistory] = useState<VoyagePlanRouteDraft[]>([initialDraft()]);
+  const [history, setHistory] = useState<VoyagePlanRouteDraft[]>([createInitialRouteDraft()]);
   const [refuelMethod, setRefuelMethod] = useState<RefuelMethod>("enRoute");
   const draft = history[history.length - 1];
   const endpoints = useMemo(() => ({ departurePortId, destinationPortId }), [departurePortId, destinationPortId]);
   const result = useMemo(() => buildVoyagePlanRoute(endpoints, draft), [endpoints, draft]);
-  const shortest = useMemo(() => buildVoyagePlanRoute(endpoints, initialDraft()), [endpoints]);
-  const edited = draft.stops.length > 0 || draft.legs.some(leg => leg.waypointHexIds.length > 0);
+  const shortest = useMemo(() => buildVoyagePlanRoute(endpoints, createInitialRouteDraft()), [endpoints]);
+  const edited = isRouteDraftEdited(draft);
   const [sectionIndex, setSectionIndex] = useState(0);
   const [selectedStop, setSelectedStop] = useState<number | null>(null);
   const [message, setMessage] = useState("");
@@ -45,44 +45,15 @@ export function VoyageRouteEditor({ departurePortId, destinationPortId, onEdited
     if (!checked.ok) { setMessage(checked.message); return; }
     setHistory(previous => [...previous.slice(-49), next]); setMessage(""); setCandidate(null);
   }
-  function replaceWaypoint(section: number, index: number, id: string): VoyagePlanRouteDraft {
-    return { ...draft, legs: draft.legs.map((leg, n) => n === section
-      ? { waypointHexIds: leg.waypointHexIds.map((old, i) => i === index ? id : old) } : leg) };
-  }
-  function nearestRouteIndex(id: string) {
-    if (!result.ok) return 0;
-    const center = getMapCenter(cells.get(id)!);
-    const ids = result.route.sections[activeSection].hexIds;
-    let best = 0, distance = Infinity;
-    ids.forEach((hexId, index) => {
-      const point = getMapCenter(cells.get(hexId)!);
-      const value = Math.hypot(point.x - center.x, point.y - center.y);
-      if (value < distance) { best = index; distance = value; }
-    });
-    return best;
-  }
   function selectHex(id: string) {
     if (suppressClick.current) { suppressClick.current = false; return; }
     if (!result.ok) return;
-    const hex = cells.get(id)!;
-    const leg = draft.legs[activeSection];
-    const routeIds = result.route.sections[activeSection].hexIds;
-    const insertion = nearestRouteIndex(id);
-    const split = leg.waypointHexIds.filter(point => routeIds.indexOf(point) <= insertion).length;
-    if (hex.kind === "sea") {
-      if (leg.waypointHexIds.includes(id)) { setMessage("通過地点は地図上でドラッグ、または一覧の削除ボタンで編集できます。"); return; }
-      const ids = [...leg.waypointHexIds]; ids.splice(split, 0, id);
-      commit({ ...draft, legs: draft.legs.map((item, n) => n === activeSection ? { waypointHexIds: ids } : item) });
-    } else if (hex.kind === "port" && hex.portId) {
-      if (hex.portId === departurePortId || hex.portId === destinationPortId) { setMessage("出発港と最終目的港は固定です。"); return; }
-      const existing = draft.stops.findIndex(stop => stop.portId === hex.portId);
-      if (existing >= 0) { setSelectedStop(existing); setMessage(""); return; }
-      const stops = [...draft.stops]; stops.splice(activeSection, 0, { portId: hex.portId, refuelTargetPercent: 100 });
-      const legs = [...draft.legs]; legs.splice(activeSection, 1,
-        { waypointHexIds: leg.waypointHexIds.slice(0, split) }, { waypointHexIds: leg.waypointHexIds.slice(split) });
-      const next = { stops, legs };
-      if (buildVoyagePlanRoute(endpoints, next).ok) setSelectedStop(activeSection);
-      commit(next);
+    const tap = applyHexTap(draft, activeSection, result.route.sections[activeSection].hexIds, id, endpoints);
+    if (tap.kind === "message") setMessage(tap.message);
+    else if (tap.kind === "selectStop") { setSelectedStop(tap.index); setMessage(""); }
+    else if (tap.kind === "commit") {
+      if (tap.selectStopIfValid !== undefined && buildVoyagePlanRoute(endpoints, tap.draft).ok) setSelectedStop(tap.selectStopIfValid);
+      commit(tap.draft);
     }
   }
   function move(event: ReactPointerEvent<SVGSVGElement>) {
@@ -93,10 +64,8 @@ export function VoyageRouteEditor({ departurePortId, destinationPortId, onEdited
     const matrix = event.currentTarget.getScreenCTM();
     if (!matrix) return;
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    const nearest = hexMap.filter(hex => hex.kind === "sea").map(hex => ({ hex, center: getMapCenter(hex) }))
-      .sort((a, b) => Math.hypot(a.center.x - point.x, a.center.y - point.y) - Math.hypot(b.center.x - point.x, b.center.y - point.y))[0];
-    current.draft = nearest && Math.hypot(nearest.center.x - point.x, nearest.center.y - point.y) <= MAP_HEX_SIZE
-      ? replaceWaypoint(current.section, current.waypoint, nearest.hex.id) : null;
+    const seaHexId = findSeaHexAtPoint(point);
+    current.draft = seaHexId ? replaceWaypoint(draft, current.section, current.waypoint, seaHexId) : null;
     setCandidate(current.draft);
   }
   function finish(event: ReactPointerEvent<SVGSVGElement>, cancel = false) {
@@ -144,13 +113,13 @@ export function VoyageRouteEditor({ departurePortId, destinationPortId, onEdited
     </select></label>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
       <button type="button" disabled={history.length < 2} onClick={() => { setHistory(old => old.slice(0, -1)); setSelectedStop(null); setMessage(""); }}>取り消し</button>
-      <button type="button" onClick={() => { commit(initialDraft()); setSectionIndex(0); setSelectedStop(null); }}>最短ルートへ戻す</button>
+      <button type="button" onClick={() => { commit(createInitialRouteDraft()); setSectionIndex(0); setSelectedStop(null); }}>最短ルートへ戻す</button>
       <button type="button" disabled={zoom <= 1} onClick={() => setZoom(old => Math.max(1, old / 1.25))}>縮小</button>
       <button type="button" disabled={zoom >= 4} onClick={() => setZoom(old => Math.min(4, old * 1.25))}>拡大</button>
       <button type="button" onClick={() => setZoom(1)}>全体表示</button>
     </div>
     <p>計画距離 {result.totalDistanceNm}海里 ／ 最短との差 {shortest.ok ? result.totalDistanceNm - shortest.totalDistanceNm : "—"}海里</p>
-    <p>通過地点 {draft.legs.reduce((sum, leg) => sum + leg.waypointHexIds.length, 0)} / 8。拡大時は地図をスクロールして移動できます。</p>
+    <p>通過地点 {countWaypoints(draft)} / 8。拡大時は地図をスクロールして移動できます。</p>
     <div style={{ overflow: "auto", maxHeight: "55vh", borderRadius: 12, background: MAP_COLORS.sea }}>
       <svg viewBox={getMapViewBox(worldMap.terrain.map(getMapCenter))} aria-label="編集可能な航路海図" style={{ display: "block", width: `${zoom * 100}%`, minWidth: zoom > 1 ? 600 * zoom : undefined }}
         onPointerMove={move} onPointerUp={event => finish(event)} onPointerCancel={event => finish(event, true)}
@@ -176,15 +145,12 @@ export function VoyageRouteEditor({ departurePortId, destinationPortId, onEdited
     </div>
     {candidate && <p role="status">{preview?.ok ? "候補航路：指を離すと確定します。" : preview && !preview.ok ? preview.message : "候補を確認中"}</p>}
     <p role="status" aria-live="polite">{message}</p>
-    {draft.legs.map((leg, section) => <div key={section}>{leg.waypointHexIds.map((id, index) => <p key={`${index}-${id}`}>通過地点 {section + 1}-{index + 1}：{id} <button type="button" onClick={() => commit({ ...draft, legs: draft.legs.map((item, n) => n === section ? { waypointHexIds: item.waypointHexIds.filter((_, i) => i !== index) } : item) })}>削除</button></p>)}</div>)}
+    {draft.legs.map((leg, section) => <div key={section}>{leg.waypointHexIds.map((id, index) => <p key={`${index}-${id}`}>通過地点 {section + 1}-{index + 1}：{id} <button type="button" onClick={() => commit(removeWaypoint(draft, section, index))}>削除</button></p>)}</div>)}
     {draft.stops.map((stop, index) => <div key={stop.portId} style={{ border: selectedStop === index ? "2px solid #2563eb" : "1px solid #cbd5e1", padding: 8, marginTop: 8 }}>
       <p>途中港 {index + 1}：{getPortById(stop.portId).name}</p>
-      <label>補油後の目標 {stop.refuelTargetPercent}% <input type="range" min={0} max={100} step={1} value={stop.refuelTargetPercent} onChange={event => commit({ ...draft, stops: draft.stops.map((item, n) => n === index ? { ...item, refuelTargetPercent: Number(event.target.value) } : item) })} /></label>
-      {[50, 100].map(value => <button key={value} type="button" onClick={() => commit({ ...draft, stops: draft.stops.map((item, n) => n === index ? { ...item, refuelTargetPercent: value } : item) })}>{value === 50 ? "半載（50%）" : "満載（100%）"}</button>)}
-      <button type="button" onClick={() => {
-        const legs = [...draft.legs]; legs.splice(index, 2, { waypointHexIds: [...legs[index].waypointHexIds, ...legs[index + 1].waypointHexIds] });
-        commit({ stops: draft.stops.filter((_, n) => n !== index), legs }); setSelectedStop(null);
-      }}>寄港を削除</button><p>{`燃料単価 ${FUEL_PRICE_GOLD_PER_TON}G/t。目標以上の燃料は減らしません。`}</p>
+      <label>補油後の目標 {stop.refuelTargetPercent}% <input type="range" min={0} max={100} step={1} value={stop.refuelTargetPercent} onChange={event => commit(setStopRefuelTarget(draft, index, Number(event.target.value)))} /></label>
+      {[50, 100].map(value => <button key={value} type="button" onClick={() => commit(setStopRefuelTarget(draft, index, value))}>{value === 50 ? "半載（50%）" : "満載（100%）"}</button>)}
+      <button type="button" onClick={() => { commit(removeStop(draft, index)); setSelectedStop(null); }}>寄港を削除</button><p>{`燃料単価 ${FUEL_PRICE_GOLD_PER_TON}G/t。目標以上の燃料は減らしません。`}</p>
     </div>)}
   </section>;
 }

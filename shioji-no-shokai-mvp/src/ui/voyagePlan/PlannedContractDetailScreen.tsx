@@ -1,36 +1,29 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { calculateContractNet } from "../../domain/contract/contractExpenses";
 import type { ContractTemplate, Ship } from "../../domain/types";
 import type { ConfirmedVoyageRoute } from "../../domain/voyage/voyagePlanTypes";
 import type { ConfirmedPlanReview, PlanAcceptanceResult } from "../../domain/voyage/confirmedPlanReview";
 import { createConfirmedPlanReview } from "../../domain/voyage/confirmedPlanReview";
 import { calculateContractSchedule } from "../../domain/contract/contractSchedule";
-import { getCargoPresentation, getLotCapacityForDisplay } from "../presenters/cargoPresentation";
+import { getCargoPresentation } from "../presenters/cargoPresentation";
 import { getContractCargoLot } from "../../domain/cargo/lotContract";
-import { getShortestSailingDistanceNm } from "../../domain/map/routeDistance";
-import { isSelectedSpeedWithinLimits } from "../../domain/ship/voyageSpeedValidation";
 import { getRouteById } from "../../data/routes";
-import { getPortById } from "../../data/ports";
-import { findShipperById } from "../../data/shippers";
-import { getConsigneeByPortId } from "../../data/consignees";
-import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
 import { VoyageRouteEditor } from "./VoyageRouteEditor";
-import { CapacityGauge } from "../contracts/CapacityGauge";
+import { ContractOverviewCard } from "./ContractOverviewCard";
+import { ShipSelectList } from "./ShipSelectList";
 import { VoyagePlanReviewDetails } from "./VoyagePlanReviewDetails";
 import { SpeedSelectionPanel, FuelCalculationPanel } from "./VoyagePlanCalculationPanel";
 import { PortRefuelPanel } from "../fleet/PortRefuelPanel";
 import type { PortRefuelControls } from "../fleet/PortRefuelPanel";
 import "../styles/voyagePlanFlow.css";
 import "../styles/contractOffer.css";
-import { formatGold } from "../presenters/money";
+import { useModalBodyLock, trapTabFocus } from "../common/useModalDialog";
+import {
+  VOYAGE_PLAN_STEPS as steps, canConfirmPlan, canUseShipForPlan, getPlanOverviewAcceptance, getSpeedModeLabel,
+  getVoyagePlanNextStep, getVoyagePlanPreviousStep, isValidRewardAmount,
+} from "./voyagePlanFlow";
+import type { PlanStep } from "./voyagePlanFlow";
 
-type PlanStep = 1 | 2 | 3;
-const steps = ["依頼・船選択", "航海計画", "最終確認"] as const;
-export function getVoyagePlanNextStep(step: PlanStep, canProceed: boolean): PlanStep {
-  return canProceed && step < 3 ? (step + 1) as PlanStep : step;
-}
-export function getVoyagePlanPreviousStep(step: PlanStep): PlanStep { return Math.max(1, step - 1) as PlanStep; }
-const date = (time: number) => formatDateTime(ceilTo1Minute(time));
+export { getVoyagePlanNextStep, getVoyagePlanPreviousStep } from "./voyagePlanFlow";
 
 export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, ships, eligibleShips, acceptReason, offeredDeadlineAt, money, refuelControls, onAccept, onClose }: Props) {
   const [step, setStep] = useState<PlanStep>(1);
@@ -56,14 +49,8 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
   const speed = selectedSpeed ?? ship?.standardSpeedKnots ?? ship?.cruisingSpeedKnots;
   const endpoints = getRouteById(contract.routeId);
   const cargo = getCargoPresentation(contract);
-  const distanceLabel = useMemo(() => {
-    try { return `${getShortestSailingDistanceNm(endpoints.fromPortId, endpoints.toPortId).toLocaleString("ja-JP")} 海里`; }
-    catch { return "計算できません"; }
-  }, [endpoints.fromPortId, endpoints.toPortId]);
-  const validReward = typeof rewardAmount === "number" && Number.isSafeInteger(rewardAmount) && rewardAmount >= 0;
-  const rewardLabel = validReward ? formatGold(rewardAmount) : "報酬を確認できません";
-  const overviewCanAccept = validReward && !!cargo && ships.some(item => item.kind === "powered" && eligibleShips.some(candidate => candidate.id === item.id));
-  const overviewReason = !validReward ? "報酬を確認できません" : !cargo ? "貨物情報を確認できません" : acceptReason ?? "受注条件を満たす船がありません";
+  const validReward = isValidRewardAmount(rewardAmount);
+  const overview = getPlanOverviewAcceptance({ rewardAmount, hasCargo: !!cargo, ships, eligibleShips, acceptReason });
   const autoRefuelParams = ship && speed !== undefined ? {
     ship,
     speed,
@@ -77,24 +64,18 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
       return createConfirmedPlanReview(offerId, contract, ship, route, speed, baseTime, deadline);
     } catch { return null; }
   }, [offerId, contract, ship, route, speed, offeredDeadlineAt, endpoints, baseTime]);
-  const canUseShip = ship !== null && ship.kind === "powered" && eligibleShips.some(item => item.id === ship.id) && (ship.fuel?.remainingTons ?? 0) > 0;
-  const canConfirm = canUseShip && preview !== null && ship !== null && speed !== undefined &&
-    (speed === ship.economicalSpeedKnots || speed === ship.standardSpeedKnots || speed === ship.maxSpeedKnots) &&
-    isSelectedSpeedWithinLimits(ship, speed);
-  useEffect(() => {
-    const previous = document.activeElement;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = overflow;
-      if (previous instanceof HTMLElement && previous.isConnected) requestAnimationFrame(() => { if (previous.isConnected) previous.focus(); });
-    };
-  }, []);
+  const canUseShip = canUseShipForPlan(ship, eligibleShips);
+  const canConfirm = canConfirmPlan(ship, eligibleShips, speed, preview);
+  useModalBodyLock();
   useEffect(() => { dialog.current?.focus(); body.current?.scrollTo({ top: 0 }); }, [step, discardOpen]);
   function requestClose() {
     if (locked.current || finished) return;
     if (shipId !== null || routeEdited || selectedSpeed !== null) setDiscardOpen(true);
     else onClose();
+  }
+  function selectShip(nextShipId: string) {
+    if (shipId === nextShipId) return;
+    setShipId(nextShipId); setSelectedSpeed(null); setBaseTime(Date.now()); setConfirmation(null); setMessage("");
   }
   function back() { setStep(getVoyagePlanPreviousStep(step)); setConfirmation(null); setMessage(""); }
   function forward() {
@@ -136,12 +117,7 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
   return <div className="voyage-flow-backdrop">
     <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="voyage-flow" data-active-step={step} onKeyDown={event => {
       if (event.key === "Escape") { event.preventDefault(); if (discardOpen) setDiscardOpen(false); else requestClose(); }
-      if (event.key === "Tab") {
-        const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not([disabled]), summary, input:not([disabled]), select:not([disabled]), [href], [tabindex="0"]') ?? []).filter(item => item.getClientRects().length > 0);
-        const first = controls[0], last = controls[controls.length - 1];
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last?.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-      }
+      trapTabFocus(event, dialog);
     }}>
       <header className="voyage-flow-header">
         <div><h2 id={titleId}>{discardOpen ? "計画を閉じますか" : steps[step - 1]}</h2><p>{cargo?.cargoName ?? "貨物情報確認不可"}の輸送依頼 ／ {step} / 3</p></div>
@@ -151,40 +127,9 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
       <div ref={body} className="voyage-flow-body">
         {discardOpen && <section aria-label="編集内容の破棄確認"><h3>編集内容を破棄しますか？</h3><p>船・航路・補油設定・速力を破棄して依頼板へ戻ります。まだ受注していません。</p></section>}
         <section className="voyage-flow-panel" data-flow-step="1" hidden={discardOpen || step !== 1}>
-          <div className="card contract-detail-overview">
-            <div className="contract-offer-main">
-              <span className="contract-offer-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4 9 16 3 28 9v14l-12 6-12-6V9Z" /><path d="m4 9 12 6 12-6M16 15v14M10 6l12 6v6" /></svg></span>
-              <div className="contract-offer-content"><h3>{cargo?.cargoName ?? "貨物情報確認不可"}の輸送</h3><p className="contract-offer-meta">{getPortById(endpoints.fromPortId).name} → {getPortById(endpoints.toPortId).name}</p></div>
-            </div>
-            <span className={`contract-acceptance-badge ${overviewCanAccept ? "is-available" : "is-unavailable"}`}>{overviewCanAccept ? "受注可能" : "受注不可"}{!overviewCanAccept && `：${overviewReason}`}</span>
-            <div className="kv"><span>依頼主</span><span>{findShipperById(contract.shipperId)?.name ?? "不明な依頼主"}</span></div>
-            <div className="kv"><span>荷受人</span><span>{getConsigneeByPortId(endpoints.toPortId).role}（{getPortById(endpoints.toPortId).name}）</span></div>
-            {contract.purpose && <div className="kv"><span>依頼の内容</span><span>{contract.purpose}</span></div>}
-            <div className="kv"><span>貨物・数量</span><span>{cargo?.label ?? "貨物情報を確認できません"}</span></div>
-            <div className="kv"><span>距離</span><span>{distanceLabel}</span></div>
-            <div className="kv"><span>到着期限</span><span>{date(offeredDeadlineAt ?? calculateContractSchedule(contract, endpoints, baseTime).deadlineAt)}</span></div>
-            <div className="requirement-grid contract-detail-capacity">
-              <div className="requirement-item"><span className="requirement-label">必要重量</span><span className="requirement-value">{cargo?.weightLabel ?? "確認不可"}</span></div>
-              <div className="requirement-item"><span className="requirement-label">必要容積</span><span className="requirement-value">{cargo?.volumeLabel ?? "確認不可"}</span></div>
-            </div>
-            <div className="contract-detail-reward"><span className="label">報酬</span><span className="value">{rewardLabel}</span></div>
-            {validReward && (() => { const money = calculateContractNet(rewardAmount, contract); return <div className="contract-detail-net">
-              {money.expenses.map((item) => <div key={item.id} className="kv"><span>{item.label}</span><span>-{formatGold(item.amount)}</span></div>)}
-              <div className="kv"><span>経費</span><span>{money.expenseTotal > 0 ? "-" : ""}{formatGold(money.expenseTotal)}</span></div>
-              <div className="kv"><span>差引（受取見込み）</span><span>{formatGold(money.net)}</span></div>
-              <p className="contract-detail-note">期限に遅れると報酬は20%減ります。燃料代は別にかかります。</p>
-            </div>; })()}
-          </div>
-          <div className="card"><h3>使用する船</h3><div className="ship-select-list">{ships.map(item => {
-            const eligible = !!cargo && item.kind === "powered" && eligibleShips.some(candidate => candidate.id === item.id);
-            const capacity = getLotCapacityForDisplay(item);
-            return <button type="button" key={item.id} disabled={!eligible} className={`ship-select-item${shipId === item.id ? " selected" : ""}`} onClick={() => {
-              if (shipId !== item.id) { setShipId(item.id); setSelectedSpeed(null); setBaseTime(Date.now()); setConfirmation(null); setMessage(""); }
-            }}><span>{item.name} {!eligible && "（受注不可）"}</span>
-              <CapacityGauge requiredLabel="必要貨物重量" maximumLabel="最大貨物重量" required={cargo?.requiredCargoWeight ?? 0} maximum={capacity?.maxCargoWeightTons ?? null} unit="t" />
-              <CapacityGauge requiredLabel="必要貨物容積" maximumLabel="最大貨物容積" required={cargo?.requiredCargoVolume ?? 0} maximum={capacity?.maxCargoVolumeM3 ?? null} unit="m³" />
-            </button>;
-          })}</div></div>
+          <ContractOverviewCard contract={contract} cargo={cargo} rewardAmount={rewardAmount} acceptance={overview}
+            deadlineAt={offeredDeadlineAt ?? calculateContractSchedule(contract, endpoints, baseTime).deadlineAt} />
+          <ShipSelectList ships={ships} eligibleShips={eligibleShips} cargo={cargo} selectedShipId={shipId} onSelect={selectShip} />
           {!canUseShip && <p role="status">{acceptReason ?? "受注可能な船を選択してください。"}</p>}
         </section>
         <section className="voyage-flow-panel" data-flow-step="2" hidden={discardOpen || step !== 2}>
@@ -193,7 +138,7 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
           {ship && speed !== undefined && <FuelCalculationPanel ship={ship} speed={speed} review={preview} money={money} onRefresh={() => { setBaseTime(Date.now()); setConfirmation(null); setMessage(""); }} />}
         </section>
         <section className="voyage-flow-panel" data-flow-step="3" hidden={discardOpen || step !== 3}>
-          <h3>最終受注確認</h3>{confirmation && <><p>速力：{confirmation.selectedSpeedKnots === confirmation.ship.economicalSpeedKnots ? "節約" : confirmation.selectedSpeedKnots === confirmation.ship.standardSpeedKnots ? "標準" : "全速"} · {confirmation.selectedSpeedKnots}ノット</p><VoyagePlanReviewDetails review={confirmation} money={money} rewardAmount={reviewedRewardAmount} /></>}
+          <h3>最終受注確認</h3>{confirmation && <><p>速力：{getSpeedModeLabel(confirmation.ship, confirmation.selectedSpeedKnots)} · {confirmation.selectedSpeedKnots}ノット</p><VoyagePlanReviewDetails review={confirmation} money={money} rewardAmount={reviewedRewardAmount} /></>}
         </section>
         {!discardOpen && <p role="status" aria-live="polite">{message}</p>}
       </div>
