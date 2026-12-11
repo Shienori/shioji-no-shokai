@@ -88,7 +88,7 @@ export function assertValidPlannedSave(state: GameState): void {
   } else requireValue(voyage.arrivedAt === null && voyage.unloadingStartedAt === null && voyage.unloadingCompletedAt === null &&
     voyage.completedAtWorldTime === null && near(voyage.estimatedArrivalAt, voyage.loadingStartedAt + (prediction.plannedEtaRealTime - contract.acceptedAt) * GAME_TIME_MULTIPLIER), "pre-arrival fields");
   const memos = state.voyageMemos.filter(memo => memo.contractId === contract.id && memo.shipId === ship.id &&
-    memo.acceptedAt === contract.acceptedAt && memo.settlement === null && !memo.fuelDepletionReturn);
+    memo.acceptedAt === contract.acceptedAt && memo.settlement === null && !memo.cancellation && !memo.fuelDepletionReturn);
   requireValue(memos.length === 1 && near(memos[0].plannedEtaRealTime, voyage.forecastEtaRealTime) &&
     near(memos[0].acceptedOperationTime, voyage.loadingStartedAt) && near(memos[0].fuelConsumedTons ?? 0, checkpoint.totalFuelUsedTons), "active memo");
   const added = checkpoint.portCalls.reduce((sum, record) => sum + record.addedFuelTons, 0);

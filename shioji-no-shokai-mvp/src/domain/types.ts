@@ -73,8 +73,11 @@ export interface Ship { id: ShipId; name: string; kind: ShipKind; role: ShipRole
 export interface Voyage { id: string; shipId: ShipId; contractId: ContractId; phase: VoyagePhase; loadingStartedAt: OperationTimeMs; loadingCompletedAt: OperationTimeMs; departedAt: OperationTimeMs; departedRealTime: RealTimeMs; lastProcessedRealTime: RealTimeMs; currentSeaHexIndex: number; distanceIntoHexNm: number; shipSpeedKnots: number; forecastEtaRealTime: RealTimeMs; estimatedArrivalAt: OperationTimeMs; arrivalDeadlineAt: OperationTimeMs; arrivedAt: OperationTimeMs | null; arrivalLateHours: number; isOnTime: boolean; unloadingStartedAt: OperationTimeMs | null; unloadingCompletedAt: OperationTimeMs | null; completedAtWorldTime: RealTimeMs | null; settled: boolean; fuelPrepayment?: FuelPrepayment;
   plannedNavigation?: PlannedVoyageState;
 }
-export interface VoyageMemoSettlement { offeredReward: Gold; latePenalty: Gold; receivedReward: Gold; expense: Gold; fuelCost: Gold; guaranteeAmount: Gold; finalPayout: Gold; }
-export interface VoyageMemo { voyageNumber: number; label: string; contractId: ContractId; shipId: ShipId; shipName: string; routeLabel: string; cargoLabel: string; acceptedAt: RealTimeMs; acceptedOperationTime: OperationTimeMs; plannedEtaRealTime: RealTimeMs; actualArrivalRealTime: RealTimeMs | null; etaDiffMinutes: number | null; settlement: VoyageMemoSettlement | null; fuelConsumedTons?: FuelTons; fuelDepletionReturn?: FuelDepletionReturn; cargoLotSnapshot?: CargoLotSnapshot; }
+export interface VoyageMemoExpense { id: string; label: string; amount: Gold; }
+export interface VoyageMemoSettlement { offeredReward: Gold; latePenalty: Gold; receivedReward: Gold; expenses: VoyageMemoExpense[]; expense: Gold; fuelCost: Gold; finalPayout: Gold; settledAtRealTime: RealTimeMs; }
+/** 出発前の取り消しの記録。 */
+export interface VoyageMemoCancellation { cancelledAtRealTime: RealTimeMs; cancellationFee: Gold; fuelRefundGold: Gold; reputationChange: number; }
+export interface VoyageMemo { voyageNumber: number; label: string; contractId: ContractId; shipId: ShipId; shipName: string; routeLabel: string; cargoLabel: string; acceptedAt: RealTimeMs; acceptedOperationTime: OperationTimeMs; plannedEtaRealTime: RealTimeMs; actualArrivalRealTime: RealTimeMs | null; etaDiffMinutes: number | null; settlement: VoyageMemoSettlement | null; /** 到着報告を読んだか（精算済みのときだけ意味がある）。 */ arrivalReportRead?: boolean; cancellation?: VoyageMemoCancellation; fuelConsumedTons?: FuelTons; fuelDepletionReturn?: FuelDepletionReturn; cargoLotSnapshot?: CargoLotSnapshot; }
 /** 船ごとの仕事：引き受けた依頼と、その航海。依頼は1隻につき1件まで。 */
 export interface ShipAssignment { shipId: ShipId; contract: AcceptedContract; voyage: Voyage; }
 export interface ReputationState { shipperId: ShipperId; value: number; }

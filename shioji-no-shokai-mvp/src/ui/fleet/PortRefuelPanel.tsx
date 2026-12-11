@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { isValidShipFuel } from "../../domain/ship/coalFuel";
 import { useGameStore } from "../../state/gameStore";
+import { FUEL_PRICE_GOLD_PER_TON } from "../../data/gameConstants";
 import { checkPortRefuel, refuelShipAtPort } from "../../state/portRefuel";
 
 function tons(value: number): string {
@@ -24,7 +25,7 @@ export function PortRefuelPanel({ shipId }: { shipId: string }) {
   }
   return <section className="contract-card fleet-card">
     <h3>石炭補給</h3>
-    <p className="contract-card-detail">当面は全港共通120G/t。港で停泊中、依頼の精算後に補給できます。目標積載量を選び、補給ボタンで確定してください。</p>
+    <p className="contract-card-detail">{`当面は全港共通${FUEL_PRICE_GOLD_PER_TON}G/t。港で停泊中（依頼を受けていないとき）に補給できます。`}目標積載量を選び、補給ボタンで確定してください。</p>
     {fuel && targetTons !== undefined && <>
       <div className="kv"><span>現在残量</span><span>{tons(fuel.remainingTons)}</span></div>
       <div className="kv"><span>最大搭載量</span><span>{tons(fuel.capacityTons)}</span></div>

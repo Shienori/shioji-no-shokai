@@ -168,13 +168,18 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
                     <div className="kv"><span>燃料切れ日時</span><span>{formatDateTime(selectedMemo.fuelDepletionReturn.occurredAtRealTime)}</span></div>
                     <div className="kv"><span>復帰港</span><span>{portName(selectedMemo.fuelDepletionReturn.returnedToPortId)}</span></div>
                     <div className="kv"><span>無料補充量</span><span>{formatCargoMeasure(selectedMemo.fuelDepletionReturn.fuelRefilledTons, "t")}</span></div>
+                  </div> : selectedMemo.cancellation ? <div className="voyage-memo-settlement">
+                    <p>出発前に取り消しました。燃料の前払いは全額返金し、依頼主の評判が下がりました。</p>
+                    <div className="kv"><span>取り消し日時</span><span>{formatDateTime(selectedMemo.cancellation.cancelledAtRealTime)}</span></div>
+                    <div className="kv"><span>燃料前払いの返金</span><span>+{selectedMemo.cancellation.fuelRefundGold}G</span></div>
+                    <div className="kv"><span>取り消し料</span><span>-{selectedMemo.cancellation.cancellationFee}G</span></div>
                   </div> : selectedMemo.settlement ? (
                     <div className="voyage-memo-settlement">
-                      <div className="kv"><span>提示報酬</span><span>{selectedMemo.settlement.offeredReward}G</span></div>
+                      <div className="kv"><span>報酬</span><span>{selectedMemo.settlement.offeredReward}G</span></div>
                       <div className="kv"><span>遅延減額</span><span>-{selectedMemo.settlement.latePenalty}G</span></div>
                       <div className="kv"><span>減額後報酬</span><span>{selectedMemo.settlement.receivedReward}G</span></div>
                       <div className="kv"><span>経費</span><span>-{selectedMemo.settlement.expense}G</span></div>
-                      <div className="kv"><span>最低利益保証</span><span>+{selectedMemo.settlement.guaranteeAmount}G</span></div>
+                      {selectedMemo.settlement.expenses.map((item) => <div key={item.id} className="kv"><span>・{item.label}</span><span>-{item.amount}G</span></div>)}
                       <div className="kv voyage-memo-final"><span>最終受取額</span><span>{selectedMemo.settlement.finalPayout}G</span></div>
                     </div>
                   ) : (

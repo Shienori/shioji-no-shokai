@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { AcceptedContract, Ship, Voyage } from "../../domain/types";
 import { getPortById } from "../../data/ports";
 import { getRouteById } from "../../data/routes";
@@ -5,6 +6,7 @@ import { getHexById } from "../../data/map/hexMap";
 import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
 import { calculateVoyageProgress } from "../../domain/voyage/voyage";
 import { getPlannedShipPresentation } from "../../domain/voyage/plannedShipPresentation";
+import { canCancelBeforeDeparture } from "../../domain/contract/cancellation";
 import "./FleetCard.css";
 
 interface FleetCardProps {
@@ -13,7 +15,7 @@ interface FleetCardProps {
   contract: AcceptedContract | null;
   operationTime: number;
   onSelectShip: (shipId: string) => void;
-  onOpenSettlement: () => void;
+  onCancelContract: (shipId: string) => void;
 }
 
 function getSeaLabel(hexId: string) {
@@ -26,7 +28,7 @@ const STATUS_LABELS = {
   loading: "積込中",
   sailing: "航海中",
   unloading: "揚荷中",
-  completed: "精算待ち",
+  completed: "到着",
 } as const;
 
 export function FleetCard({
@@ -35,14 +37,15 @@ export function FleetCard({
   contract,
   operationTime,
   onSelectShip,
-  onOpenSettlement,
+  onCancelContract,
 }: FleetCardProps) {
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
   const isPlanned = voyage?.plannedNavigation !== undefined;
   const route = contract ? getRouteById(contract.routeId) : null;
   const fromPort = route ? getPortById(route.fromPortId) : null;
   const toPort = route ? getPortById(route.toPortId) : null;
-  const canSettle = voyage?.phase === "completed" && !voyage.settled;
   const hasArrived = voyage?.phase === "completed";
+  const canCancel = canCancelBeforeDeparture(voyage);
 
   let statusLabel: string = voyage ? STATUS_LABELS[voyage.phase] : STATUS_LABELS[ship.status];
   let progress = 0;
@@ -96,8 +99,7 @@ export function FleetCard({
       <div className="contract-card-heading">
         <h3>{ship.name}</h3>
         <span className="contract-card-detail">{statusLabel}</span>
-        {canSettle && <span className="fleet-badge fleet-badge--settlement">精算可能</span>}
-        {!canSettle && hasArrived && <span className="fleet-badge fleet-badge--arrival">到着</span>}
+        {hasArrived && <span className="fleet-badge fleet-badge--arrival">到着</span>}
         {fuelWarning && <span className="fleet-badge fleet-badge--warning">燃料少</span>}
       </div>
 
@@ -128,14 +130,21 @@ export function FleetCard({
       </div>
 
       <div className="fleet-card-actions">
-        {canSettle && (
-          <button
-            className="btn btn-primary"
-            type="button"
-            onClick={onOpenSettlement}
-          >
-            精算する
+        {canCancel && !confirmingCancel && (
+          <button className="btn btn-secondary" type="button" onClick={() => setConfirmingCancel(true)}>
+            出発前に取り消す
           </button>
+        )}
+        {canCancel && confirmingCancel && (
+          <div className="fleet-cancel-confirm" role="group" aria-label="取り消しの確認">
+            <p>取り消すと依頼主の評判が下がります。燃料の前払いは全額戻ります。</p>
+            <button className="btn btn-primary" type="button" onClick={() => { setConfirmingCancel(false); onCancelContract(ship.id); }}>
+              取り消す
+            </button>
+            <button className="btn btn-secondary" type="button" onClick={() => setConfirmingCancel(false)}>
+              やめる
+            </button>
+          </div>
         )}
         <button
           className="ship-detail-button"

@@ -3,7 +3,7 @@ import type { ConfirmedPlanReview } from "../../domain/voyage/confirmedPlanRevie
 import { calculateFuelPrepaymentSummary } from "../../domain/voyage/fuelPrepayment";
 import { PLAN_FUEL_MESSAGES } from "../../domain/voyage/voyagePlanPrediction";
 import { formatFuelTons } from "../../domain/ship/fuelPresentation";
-import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
+import { FUEL_PRICE_GOLD_PER_TON, GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
 import { getPortById } from "../../data/ports";
 import { PlanSpeedSelector } from "./PlanSpeedSelector";
 import "../styles/voyagePlanFlow.css";
@@ -54,7 +54,7 @@ export function FuelCalculationPanel({ ship, speed, review, money, onRefresh }: 
       {fuelPrepayment && <div className="kv"><span>途中補油前払金（合計）</span><span>{fuelPrepayment.totalPrepaymentGold.toLocaleString("ja-JP")}G</span></div>}
       {fuelPrepayment && <div className="kv"><span>予想返金額（合計）</span><span>{fuelPrepayment.sections.reduce((sum, section) => sum + section.estimatedRefundGold, 0).toLocaleString("ja-JP")}G</span></div>}
       {fuelPrepayment && money !== undefined && <div className="kv"><span>支払い後の残高</span><span>{(money - fuelPrepayment.totalPrepaymentGold).toLocaleString("ja-JP")}G</span></div>}
-      <p>到着時刻・燃料は計画値です。途中補油は120G/tで有料です。</p>
+      <p>{`到着時刻・燃料は計画値です。途中補油は${FUEL_PRICE_GOLD_PER_TON}G/tで有料です。`}</p>
       <details><summary>計算の詳細</summary>
         <p>{plan.notice}</p>
         <p>現在燃料 {formatFuelTons(review.ship.fuel?.remainingTons ?? null)} ／ 距離 {plan.totalDistanceNm}海里</p>

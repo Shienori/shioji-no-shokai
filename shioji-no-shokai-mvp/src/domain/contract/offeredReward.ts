@@ -23,7 +23,8 @@ export function calculateOfferedReward(input: OfferedRewardInput): number {
   }
   const cargoQ = Math.max(totals.totalWeightTons, totals.totalVolumeM3) * lot.rewardMultiplier;
   const baseTimeHours = baseDistanceNm / 6;
-  const amount = Math.round(cargoQ * (20 + 35 * baseTimeHours + baseDistanceNm));
+  // 運賃 = 運賃トン × 貨物倍率 × (2 + 3.5×基準時間 + 0.1×距離)
+  const amount = Math.round(cargoQ * (2 + 3.5 * baseTimeHours + 0.1 * baseDistanceNm));
   if (!Number.isSafeInteger(amount) || amount < 0) {
     throw new RangeError("Invalid offered reward");
   }

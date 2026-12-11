@@ -53,17 +53,16 @@ try {
   assert.equal(tick(now).ships[0].fuel.remainingTons,balance);
   const saved=loadGame();assert.deepEqual(voyageOf(saved).plannedNavigation,voyageOf(state).plannedNavigation);
   store.setState({gameState:saved});assert.equal(tick(now).ships[0].fuel.remainingTons,balance);
-  state=tick(departure+2*86400000);assert.equal(voyageOf(state).phase,'completed');
-  assert.equal(voyageOf(state).plannedNavigation.checkpoint.portCalls.length,1);
-  assert.equal(state.ships[0].currentHexId,getPortHexId(endpoints.toPortId));
-  assert.equal(state.voyageMemos[0].fuelConsumedTons,voyageOf(state).plannedNavigation.checkpoint.totalFuelUsedTons);
-  assert.equal(state.voyageMemos[0].settlement,null);
-  const finalBalance=state.ships[0].fuel.remainingTons;
-  store.getState().settleContract();state=store.getState().gameState;
+  // 荷揚げまで終わると自動で精算され、到着報告（未読）が残る。
+  state=tick(departure+2*86400000);
   assert.equal(voyageOf(state),null);assert.ok(state.voyageMemos[0].settlement);
-  assert.equal(state.ships[0].fuel.remainingTons,finalBalance);
+  assert.equal(state.voyageMemos[0].arrivalReportRead,false);
+  assert.equal(state.ships[0].currentHexId,getPortHexId(endpoints.toPortId));
+  assert.equal(state.ships[0].status,'docked');
+  assert.ok(state.voyageMemos[0].fuelConsumedTons>0);
+  const finalBalance=state.ships[0].fuel.remainingTons;
   assert.equal(state.voyageMemos[0].plannedEtaRealTime,initial.voyageMemos[0].plannedEtaRealTime);
-  const money=state.money;store.getState().settleContract();assert.equal(store.getState().gameState.money,money);
+  const money=state.money;state=tick(now+1000);assert.equal(state.money,money);assert.equal(state.ships[0].fuel.remainingTons,finalBalance);
   initial=begin(.001);state=tick(voyageOf(initial).departedRealTime+60000);
   assert.equal(voyageOf(state),null);assert.equal(contractOf(state),null);
   assert.equal(state.ships[0].currentPortId,endpoints.fromPortId);assert.equal(state.ships[0].fuel.remainingTons,100);

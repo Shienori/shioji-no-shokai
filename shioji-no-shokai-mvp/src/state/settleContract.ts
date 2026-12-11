@@ -1,4 +1,5 @@
-// 精算：報酬を受け取り、航海を終えて船を着港先で待機させる。
+// 精算：到着・荷揚げが終わったら自動で報酬を受け取り、航海を終えて船を着港先で待機させる。
+// 呼び出しは時間経過（state/clock.ts）から。画面には到着報告として出す。
 import type { GameState, Ship } from "../domain/types";
 import { getRouteById } from "../data/routes";
 import { getPortHexId } from "../data/map/hexMap";
@@ -12,7 +13,7 @@ export type SettleContractTransition =
   | { kind: "rejected" }
   | { kind: "settled"; next: GameState; contractId: string; finalPayout: number };
 
-export function settleContractTransition(current: GameState): SettleContractTransition {
+export function settleContractTransition(current: GameState, now: number): SettleContractTransition {
   const assignment = getActiveAssignment(current);
   const voyage = assignment?.voyage ?? null;
   const contract = assignment?.contract ?? null;
@@ -54,7 +55,7 @@ export function settleContractTransition(current: GameState): SettleContractTran
     // 精算後は航海を終了し、船を着港先で待機させて次の依頼を受注可能にする。
     assignments: state.assignments.filter((item) => item.shipId !== voyage.shipId),
     ships: state.ships.map((item) => (item.id === updatedShip.id ? updatedShip : item)),
-    voyageMemos: recordMemoSettlement(state.voyageMemos, contract, voyage, settlement),
+    voyageMemos: recordMemoSettlement(state.voyageMemos, contract, voyage, settlement, now),
   };
 
   return { kind: "settled", next, contractId: contract.id, finalPayout: settlement.finalPayout };

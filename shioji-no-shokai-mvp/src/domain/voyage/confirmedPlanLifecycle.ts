@@ -125,7 +125,7 @@ export function progressConfirmedPlanLifecycle(
       memo.contractId === contract.id &&
       memo.shipId === ship.id &&
       memo.acceptedAt === contract.acceptedAt &&
-      memo.settlement === null &&
+      memo.settlement === null && !memo.cancellation &&
       !memo.fuelDepletionReturn
     ) {
       memoIndex = index;

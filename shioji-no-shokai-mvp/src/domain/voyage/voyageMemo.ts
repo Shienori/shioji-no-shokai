@@ -43,7 +43,7 @@ export function preserveActiveMemoCargo(state: GameState): GameState {
       memo.contractId === contract.id &&
       memo.shipId === ship.id &&
       memo.acceptedAt === contract.acceptedAt &&
-      memo.settlement === null &&
+      memo.settlement === null && !memo.cancellation &&
       !memo.fuelDepletionReturn,
   );
 
@@ -103,23 +103,27 @@ export function recordMemoSettlement(
   contract: AcceptedContract,
   voyage: Voyage,
   settlement: SettlementResult,
+  settledAtRealTime: number,
 ): VoyageMemo[] {
   return memos.map((memo) =>
     memo.contractId === contract.id &&
     memo.shipId === voyage.shipId &&
     memo.acceptedAt === contract.acceptedAt &&
-    memo.settlement === null
+    memo.settlement === null &&
+    !memo.cancellation
       ? {
           ...memo,
           settlement: {
             offeredReward: settlement.offeredReward,
             latePenalty: settlement.latePenalty,
             receivedReward: settlement.receivedReward,
+            expenses: settlement.expenses,
             expense: settlement.expense,
             fuelCost: settlement.fuelCostGold,
-            guaranteeAmount: settlement.guaranteeAmount,
             finalPayout: settlement.finalPayout,
+            settledAtRealTime,
           },
+          arrivalReportRead: false,
         }
       : memo,
   );

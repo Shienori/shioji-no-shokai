@@ -7,6 +7,7 @@ import { buildVoyagePlanRoute } from "../../domain/voyage/voyagePlanRoute";
 import { suggestAutoRoute } from "../../domain/voyage/autoRefuelPlan";
 import type { ConfirmedVoyageRoute, VoyagePlanRouteDraft } from "../../domain/voyage/voyagePlanTypes";
 import type { Ship } from "../../domain/types";
+import { FUEL_PRICE_GOLD_PER_TON } from "../../data/gameConstants";
 import { getMapCenter, getMapViewBox, MAP_HEX_SIZE } from "../map/mapGeometry";
 import { MAP_COLORS } from "../map/HexMap";
 
@@ -183,7 +184,7 @@ export function VoyageRouteEditor({ departurePortId, destinationPortId, onEdited
       <button type="button" onClick={() => {
         const legs = [...draft.legs]; legs.splice(index, 2, { waypointHexIds: [...legs[index].waypointHexIds, ...legs[index + 1].waypointHexIds] });
         commit({ stops: draft.stops.filter((_, n) => n !== index), legs }); setSelectedStop(null);
-      }}>寄港を削除</button><p>燃料単価 120G/t。目標以上の燃料は減らしません。</p>
+      }}>寄港を削除</button><p>{`燃料単価 ${FUEL_PRICE_GOLD_PER_TON}G/t。目標以上の燃料は減らしません。`}</p>
     </div>)}
   </section>;
 }
