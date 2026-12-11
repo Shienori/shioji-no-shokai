@@ -133,7 +133,7 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
           {!canUseShip && <p role="status">{acceptReason ?? "受注可能な船を選択してください。"}</p>}
         </section>
         <section className="voyage-flow-panel" data-flow-step="2" hidden={discardOpen || step !== 2}>
-          <VoyageRouteEditor departurePortId={endpoints.fromPortId} destinationPortId={endpoints.toPortId} onEditedChange={handleRoute} acceptanceEnabled autoRefuelParams={autoRefuelParams} onRefuelDeparture={() => { if (shipId !== null) setRefuelShipId(shipId); }} />
+          <VoyageRouteEditor departurePortId={endpoints.fromPortId} destinationPortId={endpoints.toPortId} onEditedChange={handleRoute} autoRefuelParams={autoRefuelParams} onRefuelDeparture={() => { if (shipId !== null) setRefuelShipId(shipId); }} />
           {ship && speed !== undefined && <SpeedSelectionPanel ship={ship} speed={speed} onSpeedChange={value => { setSelectedSpeed(value); setConfirmation(null); setMessage(""); }} />}
           {ship && speed !== undefined && <FuelCalculationPanel ship={ship} speed={speed} review={preview} money={money} onRefresh={() => { setBaseTime(Date.now()); setConfirmation(null); setMessage(""); }} />}
         </section>

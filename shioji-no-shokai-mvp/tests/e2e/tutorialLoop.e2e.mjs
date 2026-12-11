@@ -31,7 +31,8 @@ try {
   await page.getByRole('button', { name: '最終確認へ', exact: true }).click();
   await page.getByRole('button', { name: 'この計画で受注を確定', exact: true }).click();
 
-  // 受注するとホームへ戻り、船の行き先と到着予定が出る。出発前は取り消しボタンがある
+  // 受注すると「受注しました」のお知らせが出て、ホームへ戻り、船の行き先と到着予定が出る。出発前は取り消しボタンがある
+  await assert.doesNotReject(page.locator('.toast').getByText('受注しました').waitFor({ timeout: 5000 }));
   await assert.doesNotReject(page.locator('.home-headline').getByText('積み込み中').waitFor({ timeout: 5000 }));
   assert.match(await page.locator('.home-eta').innerText(), /到着予定\s*(明日 )?\d{2}:\d{2}ごろ/);
   await assert.doesNotReject(page.getByRole('button', { name: '出発前に取り消す', exact: true }).waitFor({ timeout: 5000 }));

@@ -45,18 +45,19 @@ export function FuelCalculationPanel({ ship, speed, review, money, onRefresh }: 
   const matching = review === null || (review.shipId === ship.id && review.selectedSpeedKnots === speed);
   const fuelPrepayment = plan && review ? calculateFuelPrepaymentSummary(review.route, review.ship, plan) : null;
   return <section className="card" aria-label="到着予想と燃料" data-selected-speed={speed}>
-    <h3>到着予想と燃料</h3>
-    <button type="button" className="btn btn-secondary" onClick={onRefresh}>時刻を更新</button>
+    <h3>到着の目安と石炭</h3>
     {plan && review && matching ? <>
-      <div className="kv"><span>到着予想時刻</span><span data-plan-eta={plan.plannedEtaRealTime}>{date(plan.plannedEtaRealTime)}</span></div>
-      <p>必要燃料 {formatFuelTons(plan.totalRequiredFuelTons)} ／ 到着時残量 {formatFuelTons(plan.finalFuelTons)}</p>
+      <div className="kv plan-eta-row"><span>到着予想時刻</span><span data-plan-eta={plan.plannedEtaRealTime}>{date(plan.plannedEtaRealTime)}</span></div>
+      <div className="kv"><span>使う石炭</span><span>{formatFuelTons(plan.totalRequiredFuelTons)}</span></div>
+      <div className="kv"><span>着いたときの残り</span><span>{formatFuelTons(plan.finalFuelTons)}</span></div>
       {plan.sections.map((section, index) => section.fuelAssessment !== "sufficient" && <p key={index} role="alert">区間{index + 1}：{fuelLabels[section.fuelAssessment]}。{section.fuelAssessment === "unreachable" ? "前区間の燃料不足を確認してください。" : PLAN_FUEL_MESSAGES[section.fuelAssessment]}</p>)}
-      {!plan.hasFuelShortage && plan.sections.every(section => section.fuelAssessment === "sufficient") && <p role="status">燃料：充足</p>}
+      {!plan.hasFuelShortage && plan.sections.every(section => section.fuelAssessment === "sufficient") && <p role="status" className="plan-fuel-ok">✓ 石炭は足ります</p>}
       {plan.hasFuelShortage && <p role="alert">燃料不足。到着時刻は条件付きの計画値です。</p>}
       {fuelPrepayment && <div className="kv"><span>途中補油前払金（合計）</span><span>{formatGoldCompact(fuelPrepayment.totalPrepaymentGold)}</span></div>}
       {fuelPrepayment && <div className="kv"><span>予想返金額（合計）</span><span>{formatGoldCompact(fuelPrepayment.sections.reduce((sum, section) => sum + section.estimatedRefundGold, 0))}</span></div>}
       {fuelPrepayment && money !== undefined && <div className="kv"><span>支払い後の残高</span><span>{formatGoldCompact(money - fuelPrepayment.totalPrepaymentGold)}</span></div>}
-      <p>{`到着時刻・燃料は計画値です。途中補油は${FUEL_PRICE_GOLD_PER_TON}G/tで有料です。`}</p>
+      <p className="route-editor-note">{`到着時刻・燃料は計画値です。途中補油は${FUEL_PRICE_GOLD_PER_TON}G/tで有料です。`}</p>
+      <button type="button" className="route-tool plan-refresh" onClick={onRefresh}>いまの時刻で計算し直す</button>
       <details><summary>計算の詳細</summary>
         <p>{plan.notice}</p>
         <p>現在燃料 {formatFuelTons(review.ship.fuel?.remainingTons ?? null)} ／ 距離 {plan.totalDistanceNm}海里</p>
@@ -69,6 +70,9 @@ export function FuelCalculationPanel({ ship, speed, review, money, onRefresh }: 
           {index < plan.sections.length - 1 && <p>前払金 {formatGoldCompact(fuelPrepayment?.sections[index]?.prepaymentGold ?? 0)} ／ 予想返金額 {formatGoldCompact(fuelPrepayment?.sections[index]?.estimatedRefundGold ?? 0)}</p>}
         </div>)}
       </details>
-    </> : <p role="alert">航路・船・速力・燃料を確認してください。</p>}
+    </> : <>
+      <p role="alert">航路・船・速力・燃料を確認してください。</p>
+      <button type="button" className="route-tool plan-refresh" onClick={onRefresh}>いまの時刻で計算し直す</button>
+    </>}
   </section>;
 }

@@ -39,7 +39,7 @@ try {
  const directReview=createConfirmedPlanReview(contract.id,contract,initialShip,direct.route,initialShip.cruisingSpeedKnots,now,now+86400000);
  const directHtml=renderToStaticMarkup(createElement(VoyagePlanReviewDetails,{review:directReview}));assert.equal(directHtml.includes('途中寄港'),false);
  const detail=renderToStaticMarkup(createElement(PlannedContractDetailScreen,{offerId:contract.id,contract,ships:[initialShip],eligibleShips:[initialShip],acceptReason:null,offeredDeadlineAt:now+86400000,onAccept:()=>{},onClose:()=>{}}));
- assert.ok(detail.includes('最終確認へ'));assert.ok(detail.includes('編集した航路は最終確認へ引き継ぎます'));
+ assert.ok(detail.includes('最終確認へ'));assert.ok(detail.includes('確定するまでお金も燃料も使いません'));
  assert.equal(detail.includes('編集結果の受注・保存はまだ未接続'),false);
  console.log('Plan review details essential fields, collapsed details, warnings and connected route editor rendering assertions passed; browser interaction not verified');
 } finally {if(server)await server.close();}
