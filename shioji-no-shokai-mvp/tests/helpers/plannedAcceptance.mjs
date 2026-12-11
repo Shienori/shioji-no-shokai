@@ -4,9 +4,9 @@ export async function loadPlannedAcceptance(server) {
   const load = name => server.ssrLoadModule('/src/' + name + '.ts');
   const { getRouteById } = await load('data/routes');
   const { tutorialWheatContract, getContractTemplateById } = await load('data/contracts');
-  const { buildVoyagePlanRoute } = await load('domain/voyagePlanRoute');
-  const { createConfirmedPlanReview } = await load('domain/confirmedPlanReview');
-  const { calculateContractSchedule } = await load('domain/contractSchedule');
+  const { buildVoyagePlanRoute } = await load('domain/voyage/voyagePlanRoute');
+  const { createConfirmedPlanReview } = await load('domain/voyage/confirmedPlanReview');
+  const { calculateContractSchedule } = await load('domain/contract/contractSchedule');
 
   /** 現在の状態から、指定の依頼（提示IDまたはチュートリアルID）の確定計画を作る。 */
   function planReview(state, offerId, { shipId, speed, now = Date.now(), stops = [] } = {}) {

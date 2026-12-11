@@ -1,9 +1,9 @@
 import type { GameState, ShipId } from "../domain/types";
-import { isValidShipFuel } from "../domain/coalFuel";
-import { getHexById } from "../data/hexMap";
+import { isValidShipFuel } from "../domain/ship/coalFuel";
+import { getHexById } from "../data/map/hexMap";
 import { getPortById } from "../data/ports";
 import { FUEL_PRICE_GOLD_PER_TON } from "../data/gameConstants";
-import { saveGame } from "../domain/save";
+import { saveGame } from "../persistence/save";
 import { useGameStore } from "./gameStore";
 
 export interface PortRefuelCheck {

@@ -12,7 +12,9 @@
 - `tsconfig.json` に `noEmit` を追加し、ビルド時に `src/` へ `.js` が出力されないようにした。
 - `package-lock.json` と `.gitignore` を追加。
 - main への PR と push でビルド・テスト・ブラウザ確認を実行する `.github/workflows/ci.yml` を追加。
-- ゲームの挙動は変更なし。
+- `src/` を新しいフォルダ構成（`app` `data` `domain/<区分>` `state` `persistence` `ui/<区分>` `debug`）に移動。海図JSONを `docs/l-coast-map-proposal.json` から `src/data/map/lCoastMap.json` へ移動。
+- テストを `tests/domain/<区分>/`・`tests/state/`・`tests/ui/` に整理し、フォルダ間の依存の向きを確かめるテストを追加。
+- ゲームの挙動は変更なし（ビルド結果のJSは移動前と同一）。
 
 ## 未リリース — 未使用コード・旧方式の整理
 

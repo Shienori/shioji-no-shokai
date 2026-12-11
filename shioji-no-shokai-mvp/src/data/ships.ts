@@ -1,5 +1,5 @@
 import type { Ship } from "../domain/types";
-import { createInitialShionamiFuel } from "../domain/coalFuel";
+import { createInitialShionamiFuel } from "../domain/ship/coalFuel";
 
 export const initialShip: Ship = {
   id: "ship_shionami",

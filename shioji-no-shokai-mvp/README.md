@@ -22,6 +22,21 @@ npm run test:e2e  # ブラウザでチュートリアル依頼を1周する確�
 `npm run test:e2e` を初めて動かすときは `npx playwright install chromium` でブラウザを入れてください。
 main への PR では、この3つが GitHub Actions（`.github/workflows/ci.yml`）で自動実行されます。
 
+## フォルダ構成（src/）
+
+| フォルダ | 中身 |
+|---|---|
+| `app/` | 起動と画面の切り替え（`main.tsx`, `App.tsx`, `MainPage.tsx`） |
+| `data/` | 固定データ（港・貨物・依頼・船・定数）。`data/map/` に海図JSON |
+| `domain/` | ルールと計算（React やストアに依存しない）。`time` `map` `weather` `ship` `cargo` `contract` `voyage` `settlement` に分割 |
+| `state/` | zustand ストア |
+| `persistence/` | セーブの保存・読込・整合検査 |
+| `ui/` | 画面部品。`common` `contracts` `voyagePlan` `fleet` `map` `settlement` `styles` |
+| `debug/` | デバッグ用の時間送りなど |
+
+依存の向きは `app → ui → state → persistence → domain・data`。`tests/architecture/` のテストで逆向きの import を検出します。
+テストも `tests/domain/<区分>/`・`tests/state/`・`tests/ui/` に同じ区切りで置いています。
+
 ## MVP
 
 - 固定契約1件の受注
