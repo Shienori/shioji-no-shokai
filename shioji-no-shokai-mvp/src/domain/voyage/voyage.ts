@@ -39,19 +39,3 @@ export function calculateArrivalLateHours(arrivedAt: number, arrivalDeadlineAt: 
   if (arrivedAt <= arrivalDeadlineAt) return 0;
   return (arrivedAt - arrivalDeadlineAt) / HOUR_MS;
 }
-
-export function calculateVoyageProgress(voyage: Voyage, contract: AcceptedContract, operationTime: number): number {
-  if (voyage.phase === "loading") {
-    const total = voyage.loadingCompletedAt - voyage.loadingStartedAt;
-    return Math.min(1, Math.max(0, (operationTime - voyage.loadingStartedAt) / total));
-  }
-  if (voyage.phase === "sailing") {
-    const total = voyage.estimatedArrivalAt - voyage.departedAt;
-    return Math.min(1, Math.max(0, (operationTime - voyage.departedAt) / total));
-  }
-  if (voyage.phase === "unloading") {
-    const total = getContractCargoLot(contract).unloadingDurationMs;
-    return Math.min(1, Math.max(0, (operationTime - (voyage.unloadingStartedAt ?? 0)) / total));
-  }
-  return 1;
-}

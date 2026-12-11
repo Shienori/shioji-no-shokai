@@ -22,27 +22,30 @@ try {
 
   // 依頼のない船：いる港と燃料だけ
   const docked = store.getState().gameState.ships[0];
-  const idle = getFleetCardView(docked, null, null);
+  const now = Date.now();
+  const idle = getFleetCardView(docked, null, null, now);
   assert.deepEqual(idle, {
-    statusLabel: '待機中', progressPercent: 0, currentLocation: 'セレネ港', routeLabel: '-', etaLabel: '-',
+    statusLabel: '待機中', progressPercent: 0, currentLocation: 'セレネ港', routeLabel: null, etaLabel: null, hasContract: false,
     fuelWarning: false, hasArrived: false, canCancel: false,
   });
   const lowFuel = { ...docked, fuel: { ...docked.fuel, remainingTons: docked.fuel.capacityTons * 0.2 } };
-  assert.equal(getFleetCardView(lowFuel, null, null).fuelWarning, true);
+  assert.equal(getFleetCardView(lowFuel, null, null, now).fuelWarning, true);
 
   // 受注直後（積込中）：確定計画から航路と到着予想を出し、出発前なので取り消せる
   assert.equal(acceptWithPlan(store, tutorialWheatContract.id)?.kind, 'accepted');
   const state = store.getState().gameState;
-  const loading = getFleetCardView(state.ships[0], voyageOf(state), contractOf(state));
+  const loading = getFleetCardView(state.ships[0], voyageOf(state), contractOf(state), state.currentGameTime);
   assert.equal(loading.statusLabel, '積込中');
   assert.equal(loading.routeLabel, 'セレネ港 → アルデラ港');
-  assert.notEqual(loading.etaLabel, '-');
+  // 到着予定は受注時に決めた計画の時刻を「22:06ごろ（あと…）」で出す
+  assert.equal(loading.hasContract, true);
+  assert.match(loading.etaLabel, /^(明日 )?\d{2}:\d{2}ごろ（あと.+）$/);
   assert.equal(loading.canCancel, true);
   assert.equal(loading.hasArrived, false);
 
   // 確定計画が壊れていれば「確認不可」
   const broken = { ...voyageOf(state), plannedNavigation: null };
-  assert.equal(getFleetCardView(state.ships[0], broken, contractOf(state)).statusLabel, '確認不可');
+  assert.equal(getFleetCardView(state.ships[0], broken, contractOf(state), state.currentGameTime).statusLabel, '確認不可');
   console.log('fleet card view assertions passed');
 } finally {
   if (server) await server.close();

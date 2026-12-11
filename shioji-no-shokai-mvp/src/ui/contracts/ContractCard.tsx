@@ -4,7 +4,8 @@ import { getPortById } from "../../data/ports";
 import { getRouteById } from "../../data/routes";
 import { getCargoPresentation } from "../presenters/cargoPresentation";
 import { calculateContractSchedule } from "../../domain/contract/contractSchedule";
-import { formatDateTime, formatDuration } from "../../domain/time/time";
+import { formatDuration } from "../../domain/time/time";
+import { formatClockTime } from "../presenters/arrivalTime";
 import { calculateContractNet } from "../../domain/contract/contractExpenses";
 import { getContractCargoLot } from "../../domain/cargo/lotContract";
 import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
@@ -45,11 +46,11 @@ export function ContractCard({ contract, onSelect, acceptance, now = Date.now() 
         {acceptance && <span className={`contract-acceptance-badge ${acceptance.canAccept ? "is-available" : "is-unavailable"}`}>
           {acceptance.canAccept ? "受注可能" : "受注不可"}{!acceptance.canAccept && acceptance.reason && `：${acceptance.reason}`}
         </span>}
-        <p className="contract-offer-timing">航海所要時間：{formatDuration(voyageDurationMs)} / 到着目安：{formatDateTime(estimatedArrivalAt)}</p>
+        <p className="contract-offer-timing">航海 {formatDuration(voyageDurationMs)} ・ いま受けると {formatClockTime(estimatedArrivalAt, now)}ごろ着</p>
       </div>
     </div>
     <div className="contract-offer-footer">
-      <div className="contract-offer-deadline"><span className="contract-fact-label">到着期限</span><span>{formatDateTime(deadlineAt)}</span></div>
+      <div className="contract-offer-deadline"><span className="contract-fact-label">到着期限</span><span>{formatClockTime(deadlineAt, now)}</span></div>
       <div className="contract-offer-reward">
         <span className="contract-fact-label">報酬</span><span className="contract-offer-amount">{formatGold(money.offeredReward)}</span>
         <span className="contract-offer-net">経費 {formatGold(money.expenseTotal)} ／ 差引 {formatGold(money.net)}</span>

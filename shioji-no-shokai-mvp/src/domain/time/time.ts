@@ -1,6 +1,6 @@
 import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
 
-const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"] as const;
 
 export function advanceOperationTime(lastOperationTime: number, lastRealTime: number, currentRealTime: number): number {
   const realElapsed = Math.max(0, currentRealTime - lastRealTime);

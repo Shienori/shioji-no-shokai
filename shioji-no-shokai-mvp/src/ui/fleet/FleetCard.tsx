@@ -9,6 +9,8 @@ interface FleetCardProps {
   contract: AcceptedContract | null;
   onSelectShip: (shipId: string) => void;
   onCancelContract: (shipId: string) => void;
+  /** 到着予定の「あと何分」を出す基準の時刻。 */
+  nowMs: number;
 }
 
 export function FleetCard({
@@ -17,10 +19,11 @@ export function FleetCard({
   contract,
   onSelectShip,
   onCancelContract,
+  nowMs,
 }: FleetCardProps) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
-  const { statusLabel, progressPercent, currentLocation, routeLabel, etaLabel, fuelWarning, hasArrived, canCancel } =
-    getFleetCardView(ship, voyage, contract);
+  const { statusLabel, progressPercent, currentLocation, routeLabel, etaLabel, hasContract, fuelWarning, hasArrived, canCancel } =
+    getFleetCardView(ship, voyage, contract, nowMs);
 
   return (
     <article className={`contract-card fleet-card fleet-card--${ship.status}`}>
@@ -31,31 +34,23 @@ export function FleetCard({
         {fuelWarning && <span className="fleet-badge fleet-badge--warning">燃料少</span>}
       </div>
 
-      <div className="contract-card-route">
-        <span>{routeLabel}</span>
-      </div>
+      {routeLabel && <p className="contract-card-route">{routeLabel}</p>}
 
-      <div className="contract-card-route">
-        <span>現在位置</span>
-        <span className="contract-route-arrow">→</span>
-        <span>{currentLocation}</span>
-      </div>
+      <div className="kv"><span>いまの位置</span><span>{currentLocation}</span></div>
 
-      <div className="progress-block">
-        <div className="progress-heading">
-          <span>進捗</span>
-          <span>{progressPercent}%</span>
+      {hasContract && <>
+        <div className="progress-block">
+          <div className="progress-heading">
+            <span>航路の進み具合</span>
+            <span>{progressPercent}%</span>
+          </div>
+          <div className="progress">
+            <div style={{ width: `${progressPercent}%` }} />
+          </div>
         </div>
-        <div className="progress">
-          <div style={{ width: `${progressPercent}%` }} />
-        </div>
-      </div>
-
-      <div className="contract-card-route">
-        <span>到着予想</span>
-        <span className="contract-route-arrow">→</span>
-        <span>{etaLabel}</span>
-      </div>
+        <div className="kv"><span>到着予定</span><span>{etaLabel}</span></div>
+      </>}
+      {!hasContract && <p className="contract-card-detail">依頼を受けていません。依頼板から次の依頼を選べます。</p>}
 
       <div className="fleet-card-actions">
         {canCancel && !confirmingCancel && (

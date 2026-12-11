@@ -22,13 +22,7 @@
 - 未実装：複数船・船の購入、船の成長（改装・装備）、復興の演出、依頼主・荷受人の名前、ストーリー。
 - 開発コマンド：`npm test`（全テスト）・`npm run build`・`npm run test:e2e`（チュートリアル1周）。main への PR で CI が動く。
 - コードの分け方（UI作り直しの前提）：画面は `ui/`、ルールと計算は `domain/`、状態と操作は `state/`。画面はストアを直接読まず、`app/MainPage.tsx` から props で値と操作を受け取る（テストで検査）。画面に出す文言・数値の整形は `ui/presenters/`、受注計画の進め方は `ui/voyagePlan/voyagePlanFlow.ts`、航路エディタの編集操作は `ui/voyagePlan/routeDraftEdits.ts` にあり、画面部品を作り直しても使い回せる。
-- 画面の見た目：色・文字・余白は `ui/styles/tokens.css` の変数で持つ（テーマ「夜の港」が標準）。下から出る小さな画面は `ui/common/Sheet.tsx`（Esc・背景タップで閉じる）。金額は `ui/presenters/money.ts` で「1,234 G」。開発用の操作とデバッグログは画面下の折りたたみ「開発者メニュー」（`debug/DevPanel.tsx`）。
-
-## UI作り直しのときに見る点
-
-挙動を変えないリファクタリングでは直さず、残してある。
-
-- 依頼板の「進行中の依頼」は、時間ベースの進捗（`selectVoyageProgress`）と運航時間からの到着予想を使っていて、船団カード（距離ベースの進捗・受注時に確定した到着予想）と基準が違う。進捗バーの幅と％表示も別の値を見ている。
+- 画面の見た目：色・文字・余白は `ui/styles/tokens.css` の変数で持つ（テーマ「夜の港」が標準）。下から出る小さな画面は `ui/common/Sheet.tsx`（Esc・背景タップで閉じる）。金額は `ui/presenters/money.ts` で「1,234 G」。到着時刻は `ui/presenters/arrivalTime.ts` で「22:06ごろ（あと33分）」（分は切り上げ）。受注前は「いま受けると〇時ごろ着」（目安）、受注後は「到着予定」（受注時に決めた計画の時刻）と呼び分ける。航海の進み具合（走った距離の割合）と到着予定は `ui/presenters/fleetCardView.ts` の値を船団・依頼板で共通に使う。開発用の操作とデバッグログは画面下の折りたたみ「開発者メニュー」（`debug/DevPanel.tsx`）。
 
 ## 決まっている仕様
 
