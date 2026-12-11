@@ -42,7 +42,7 @@ try {
   assert.ok(html.includes('積込中'));
   assert.equal(html.includes('4ロット'), false);
   const design = renderToStaticMarkup(createElement(ShipDesignPanel, { shipId: initialShip.id }));
-  assert.ok(design.includes('新規受注は貨物10t・12m³'));
+  assert.ok(design.includes('受注できる貨物は10t・12m³まで'));
   assert.equal(JSON.stringify({ memo, contract, voyage }), before);
   console.log(JSON.stringify({ result: 'passed', checks: ['fleet card renders status without cargo', 'memo missing units not reconstructed', 'active contract reference and stored snapshot distinguished', 'cancellation status not settlement pending', 'design copy matches active capacity', 'presentation leaves inputs unchanged'] }, null, 2));
 } finally {

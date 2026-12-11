@@ -45,6 +45,11 @@ export function PlanSpeedSelector({
           </button>
         ))}
       </div>
+      {validSelection && (
+        <p role="status" aria-live="polite">
+          選択中：{speeds.find(({ speed }) => speed === selected)?.label}（{selected}ノット）
+        </p>
+      )}
       {!validSelection && (
         <p role="alert">節約・標準・全速のいずれかを選択してください。</p>
       )}

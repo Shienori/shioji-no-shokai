@@ -14,7 +14,7 @@ try {
   const load = path => server.ssrLoadModule(path);
   const { createOfferedContract, createAcceptedContract } = await load('/src/domain/contract/contractSchedule.ts');
   const { calculateOfferedReward } = await load('/src/domain/contract/offeredReward.ts');
-  const { getShortestRouteDistanceNm, getShortestSailingDistanceNm } = await load('/src/domain/map/routeDistance.ts');
+  const { getShortestSailingDistanceNm } = await load('/src/domain/map/routeDistance.ts');
   const { contractTemplates, tutorialWheatContract } = await load('/src/data/contracts.ts');
   const { getRouteById } = await load('/src/data/routes.ts');
   const { getCargoLotById } = await load('/src/data/cargoLots.ts');
@@ -27,7 +27,7 @@ try {
     const route = getRouteById(template.routeId);
     const routeBefore = structuredClone(route);
     const lot = getCargoLotById(template.cargoId);
-    const distance = getShortestRouteDistanceNm(route.fromPortId, route.toPortId);
+    const distance = getShortestSailingDistanceNm(route.fromPortId, route.toPortId);
     const expected = Math.round(
       Math.max(template.quantity * lot.weightTonsPerLot, template.quantity * lot.volumeM3PerLot)
       * lot.rewardMultiplier * (2 + 3.5 * (distance / 6) + 0.1 * distance),

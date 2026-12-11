@@ -6,6 +6,7 @@ import { getPortById } from "../../data/ports";
 import { getHexById } from "../../data/map/hexMap";
 import { getWindAt } from "../../domain/weather/windTimeline";
 import { HexMap } from "../map/HexMap";
+import { getSeaPositionLabel } from "../map/seaPositionLabel";
 
 const date = (time: number) => formatDateTime(ceilTo1Minute(time));
 import type { VoyageDisplayClock } from "../../domain/time/voyageTimePresentation";
@@ -21,7 +22,7 @@ export function PlannedShipVoyageStatus({ ship, voyage, contract, clock }: Props
     return <section className="contract-card fleet-card"><h3>確定計画の現在状況</h3><p role="alert">確定航路または進行状態を確認できません。従来の最短航路へ置き換えて表示しません。</p></section>;
   }
   const hex = getHexById(model.currentHexId);
-  const location = hex.kind === "port" ? getPortById(hex.portId!).name : `海域 ${hex.id}`;
+  const location = hex.kind === "port" ? getPortById(hex.portId!).name : getSeaPositionLabel(hex.id);
   const cargo = contract ? getCargoPresentation(contract) : null;
   let actualWind = "航行中のみ表示";
   if (voyage.phase === "sailing") {

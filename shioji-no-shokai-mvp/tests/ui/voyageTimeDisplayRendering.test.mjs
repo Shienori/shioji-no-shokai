@@ -88,11 +88,11 @@ try {
   check(beforeEnd, 'time', '荷役終了予定時刻');
   const afterEnd = at(arrival + duration + 1);
   assert.equal(voyageOf(afterEnd).phase, 'completed');
-  for (const html of check(afterEnd, 'ready', '精算可能')) {
+  for (const html of check(afterEnd, 'ready', '自動精算中')) {
     assert.equal(html.includes('>到着予想時刻<'), false);
     assert.equal(html.includes('>荷役終了予定時刻<'), false);
   }
-  check(full, 'ready', '精算可能');
+  check(full, 'ready', '自動精算中');
   const call = voyageOf(full).plannedNavigation.checkpoint.portCalls[0];
   const intermediate = at(call.arrivedAtRealTime + 1);
   assert.equal(voyageOf(intermediate).phase, 'sailing');

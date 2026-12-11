@@ -25,7 +25,7 @@ export function FleetPanel({
     <section className="contract-board fleet-board">
       <header className="contract-board-header">
         <div>
-          <h2>Fleet</h2>
+          <h2>船団</h2>
           <p className="contract-board-subtitle">所属船団の状況</p>
         </div>
         <span className="contract-count">{ships.length}隻</span>

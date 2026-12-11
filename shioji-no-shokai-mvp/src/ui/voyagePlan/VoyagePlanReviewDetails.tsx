@@ -8,7 +8,8 @@ import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
 const date = (value: number) => formatDateTime(ceilTo1Minute(value));
 const tons = (value: number | null) => value === null ? "算出不可" : `${value.toLocaleString("ja-JP", { maximumFractionDigits: 3 })}t`;
 const labels = { insufficient: "不足", lowReserve: "予備燃料僅少", sufficient: "充足", unreachable: "前区間不足のため算出不可" };
-export function VoyagePlanReviewDetails({ review, money }: { review: ConfirmedPlanReview; money?: number }) {
+/** rewardAmount：依頼板に出た報酬額。依頼テンプレートの offeredReward は 0 のことがあるので、画面側から渡す。 */
+export function VoyagePlanReviewDetails({ review, money, rewardAmount }: { review: ConfirmedPlanReview; money?: number; rewardAmount?: number | null }) {
   const { contract, ship, prediction: plan, route } = review;
   const cargo = getCargoPresentation(contract);
   const realMinutes = Math.ceil(plan.totalVoyageHours * 60 / GAME_TIME_MULTIPLIER);
@@ -24,7 +25,7 @@ export function VoyagePlanReviewDetails({ review, money }: { review: ConfirmedPl
       <p>{cargo?.label ?? "貨物情報を確認できません"}</p>
     </div>
     <div className="kv"><span>使用船</span><span>{ship.name} ／ {review.selectedSpeedKnots}ノット</span></div>
-    <div className="kv"><span>提示報酬</span><span style={{ color: "var(--gold)", fontWeight: 700 }}>{contract.offeredReward}G</span></div>
+    <div className="kv"><span>提示報酬</span><span style={{ color: "var(--gold)", fontWeight: 700 }}>{(rewardAmount ?? contract.offeredReward).toLocaleString("ja-JP")}G</span></div>
     <div className="kv"><span>計画到着（荷卸し前）</span><span>{date(plan.plannedEtaRealTime)}</span></div>
     <div className="kv"><span>到着期限</span><span>{date(review.deadlineAt)}</span></div>
     <div className="kv"><span>燃料</span><span style={{ color: fuelColor, fontWeight: 700 }}>{fuelLabel}</span></div>

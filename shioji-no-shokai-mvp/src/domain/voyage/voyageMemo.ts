@@ -5,6 +5,7 @@ import type { CargoLotSnapshot } from "../cargo/cargoLotUnits";
 import type { SettlementResult } from "../settlement/settlement";
 import { readCargoLotSnapshot } from "../cargo/lotContract";
 import { getAcceptedContract, getActiveVoyage } from "./assignment";
+import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
 
 export function findLatestMemoIndex(
   memos: VoyageMemo[],
@@ -99,7 +100,14 @@ export function createVoyageMemo(params: {
   };
 }
 
-/** 精算結果を、その依頼の未精算メモに書き込む。 */
+/** 目的港に着いた現実の時刻（着いていなければ null）。 */
+function getActualArrivalRealTime(voyage: Voyage): number | null {
+  if (voyage.arrivedAt === null) return null;
+  const value = voyage.departedRealTime + (voyage.arrivedAt - voyage.departedAt) / GAME_TIME_MULTIPLIER;
+  return Number.isFinite(value) ? value : null;
+}
+
+/** 精算結果を、その依頼の未精算メモに書き込む。実到着時刻と予定との差もここで残す。 */
 export function recordMemoSettlement(
   memos: VoyageMemo[],
   contract: AcceptedContract,
@@ -115,6 +123,7 @@ export function recordMemoSettlement(
     !memo.cancellation
       ? {
           ...memo,
+          ...arrivalFields(memo, voyage),
           settlement: {
             offeredReward: settlement.offeredReward,
             latePenalty: settlement.latePenalty,
@@ -129,4 +138,13 @@ export function recordMemoSettlement(
         }
       : memo,
   );
+}
+
+function arrivalFields(memo: VoyageMemo, voyage: Voyage): Pick<VoyageMemo, "actualArrivalRealTime" | "etaDiffMinutes"> {
+  const actualArrivalRealTime = getActualArrivalRealTime(voyage);
+  if (actualArrivalRealTime === null) return { actualArrivalRealTime: memo.actualArrivalRealTime, etaDiffMinutes: memo.etaDiffMinutes };
+  return {
+    actualArrivalRealTime,
+    etaDiffMinutes: Math.round((actualArrivalRealTime - memo.plannedEtaRealTime) / 60_000),
+  };
 }

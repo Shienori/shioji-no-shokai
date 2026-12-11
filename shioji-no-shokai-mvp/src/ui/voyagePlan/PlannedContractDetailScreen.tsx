@@ -7,7 +7,7 @@ import { createConfirmedPlanReview } from "../../domain/voyage/confirmedPlanRevi
 import { calculateContractSchedule } from "../../domain/contract/contractSchedule";
 import { getCargoPresentation, getLotCapacityForDisplay } from "../../domain/cargo/cargoPresentation";
 import { getContractCargoLot } from "../../domain/cargo/lotContract";
-import { getShortestRouteDistanceNm } from "../../domain/map/routeDistance";
+import { getShortestSailingDistanceNm } from "../../domain/map/routeDistance";
 import { isSelectedSpeedWithinLimits } from "../../domain/ship/voyageSpeedValidation";
 import { getRouteById } from "../../data/routes";
 import { getPortById } from "../../data/ports";
@@ -57,7 +57,7 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
   const endpoints = getRouteById(contract.routeId);
   const cargo = getCargoPresentation(contract);
   const distanceLabel = useMemo(() => {
-    try { return `${getShortestRouteDistanceNm(endpoints.fromPortId, endpoints.toPortId).toLocaleString("ja-JP")} 海里`; }
+    try { return `${getShortestSailingDistanceNm(endpoints.fromPortId, endpoints.toPortId).toLocaleString("ja-JP")} 海里`; }
     catch { return "計算できません"; }
   }, [endpoints.fromPortId, endpoints.toPortId]);
   const validReward = typeof rewardAmount === "number" && Number.isSafeInteger(rewardAmount) && rewardAmount >= 0;
@@ -193,7 +193,7 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
           {ship && speed !== undefined && <FuelCalculationPanel ship={ship} speed={speed} review={preview} money={money} onRefresh={() => { setBaseTime(Date.now()); setConfirmation(null); setMessage(""); }} />}
         </section>
         <section className="voyage-flow-panel" data-flow-step="3" hidden={discardOpen || step !== 3}>
-          <h3>最終受注確認</h3>{confirmation && <><div className="kv"><span>報酬</span><span>{reviewedRewardAmount !== null ? `${reviewedRewardAmount.toLocaleString("ja-JP")} G` : "報酬を確認できません"}</span></div><p>速力：{confirmation.selectedSpeedKnots === confirmation.ship.economicalSpeedKnots ? "節約" : confirmation.selectedSpeedKnots === confirmation.ship.standardSpeedKnots ? "標準" : "全速"} · {confirmation.selectedSpeedKnots}ノット</p><VoyagePlanReviewDetails review={confirmation} money={money} /></>}
+          <h3>最終受注確認</h3>{confirmation && <><p>速力：{confirmation.selectedSpeedKnots === confirmation.ship.economicalSpeedKnots ? "節約" : confirmation.selectedSpeedKnots === confirmation.ship.standardSpeedKnots ? "標準" : "全速"} · {confirmation.selectedSpeedKnots}ノット</p><VoyagePlanReviewDetails review={confirmation} money={money} rewardAmount={reviewedRewardAmount} /></>}
         </section>
         {!discardOpen && <p role="status" aria-live="polite">{message}</p>}
       </div>

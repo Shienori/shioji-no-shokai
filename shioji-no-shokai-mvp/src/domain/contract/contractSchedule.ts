@@ -2,7 +2,7 @@ import type { ContractTemplate, ContractRewardBreakdown, OfferedContract, Route 
 import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
 import { ceilTo30Minutes } from "../time/time";
 import { calculateOfferedReward } from "./offeredReward";
-import { getShortestRouteDistanceNm, getShortestSailingDistanceNm } from "../map/routeDistance";
+import { getShortestSailingDistanceNm } from "../map/routeDistance";
 import { getRouteById } from "../../data/routes";
 import { createContractInstanceId } from "./contractIdentity";
 import { getCargoLotById } from "../../data/cargoLots";
@@ -24,13 +24,13 @@ export interface ContractSchedule {
   deadlineAt: number;
 }
 
-/** 依頼テンプレートの提示報酬（C案：ロット貨物量×最短経路距離）。新規提示とチュートリアル依頼で共通。 */
+/** 依頼テンプレートの提示報酬（ロット貨物量×実際に走る最短距離）。新規提示とチュートリアル依頼で共通。 */
 export function calculateTemplateOfferedReward(template: Pick<ContractTemplate, "cargoId" | "quantity" | "routeId">): number {
   const route = getRouteById(template.routeId);
   return calculateOfferedReward({
     cargoId: template.cargoId,
     quantityLots: template.quantity,
-    baseDistanceNm: getShortestRouteDistanceNm(route.fromPortId, route.toPortId),
+    baseDistanceNm: getShortestSailingDistanceNm(route.fromPortId, route.toPortId),
   });
 }
 

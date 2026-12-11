@@ -8,6 +8,7 @@ import { calculateVoyageProgress } from "../../domain/voyage/voyage";
 import { getPlannedShipPresentation } from "../../domain/voyage/plannedShipPresentation";
 import { canCancelBeforeDeparture } from "../../domain/contract/cancellation";
 import "./FleetCard.css";
+import { getSeaPositionLabel } from "../map/seaPositionLabel";
 
 interface FleetCardProps {
   ship: Ship;
@@ -18,10 +19,6 @@ interface FleetCardProps {
   onCancelContract: (shipId: string) => void;
 }
 
-function getSeaLabel(hexId: string) {
-  const match = hexId.match(/(\d+)$/);
-  return match ? `S${match[1].padStart(2, "0")}` : hexId;
-}
 
 const STATUS_LABELS = {
   docked: "待機中",
@@ -61,7 +58,7 @@ export function FleetCard({
       const hex = getHexById(model.currentHexId);
       currentLocation = hex.kind === "port"
         ? getPortById(hex.portId!).name
-        : `海域 ${hex.id}`;
+        : getSeaPositionLabel(hex.id);
       const from = getPortById(model.sections[0].fromPortId).name;
       const to = getPortById(model.sections[model.sections.length - 1].toPortId).name;
       routeLabel = `${from} → ${to}`;
@@ -77,7 +74,7 @@ export function FleetCard({
     const hex = getHexById(ship.currentHexId);
     currentLocation = hex.kind === "port"
       ? getPortById(hex.portId!).name
-      : `海域 ${getSeaLabel(hex.id)}`;
+      : getSeaPositionLabel(hex.id);
     routeLabel = contract && fromPort && toPort
       ? `${fromPort.name} → ${toPort.name}`
       : "-";

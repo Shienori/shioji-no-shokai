@@ -131,7 +131,7 @@ export function MapViewport() {
 
   return <div ref={viewportRef} className="world-map-viewport">
     <div ref={surfaceRef} className="world-map-surface" tabIndex={0} role="region" aria-label="世界海図。ドラッグで移動、ピンチまたはホイールで拡大縮小。キーボードは矢印で移動、プラスとマイナスで拡大縮小、Homeで全体表示。">
-      <div ref={contentRef} className="world-map-content"><HexMap ariaLabel="L型沿岸と4港の世界海図" /></div>
+      <div ref={contentRef} className="world-map-content"><HexMap ariaLabel="5つの港がある沿岸の世界海図" /></div>
     </div>
     <p className="world-map-help">ドラッグで移動・ピンチ／ホイールで拡大縮小</p>
     <div className="world-map-controls" role="group" aria-label="海図の表示操作">

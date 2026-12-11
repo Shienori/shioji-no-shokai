@@ -62,6 +62,10 @@ try {
   assert.ok(state.voyageMemos[0].fuelConsumedTons>0);
   const finalBalance=state.ships[0].fuel.remainingTons;
   assert.equal(state.voyageMemos[0].plannedEtaRealTime,initial.voyageMemos[0].plannedEtaRealTime);
+  // 航海メモに実到着時刻と予定との差が残る（以前は「-」のままだった）
+  const memo=state.voyageMemos[0];assert.ok(Number.isFinite(memo.actualArrivalRealTime));
+  assert.ok(memo.actualArrivalRealTime>=voyageOf(initial).departedRealTime);
+  assert.equal(memo.etaDiffMinutes,Math.round((memo.actualArrivalRealTime-memo.plannedEtaRealTime)/60000));
   const money=state.money;state=tick(now+1000);assert.equal(state.money,money);assert.equal(state.ships[0].fuel.remainingTons,finalBalance);
   initial=begin(.001);state=tick(voyageOf(initial).departedRealTime+60000);
   assert.equal(voyageOf(state),null);assert.equal(contractOf(state),null);

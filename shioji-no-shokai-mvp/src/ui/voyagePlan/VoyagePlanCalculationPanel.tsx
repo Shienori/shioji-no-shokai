@@ -42,8 +42,8 @@ export function FuelCalculationPanel({ ship, speed, review, money, onRefresh }: 
   const plan = review?.prediction;
   const matching = review === null || (review.shipId === ship.id && review.selectedSpeedKnots === speed);
   const fuelPrepayment = plan && review ? calculateFuelPrepaymentSummary(review.route, review.ship, plan) : null;
-  return <section className="card" aria-label="燃料補給" data-selected-speed={speed}>
-    <h3>燃料補給</h3>
+  return <section className="card" aria-label="到着予想と燃料" data-selected-speed={speed}>
+    <h3>到着予想と燃料</h3>
     <button type="button" className="btn btn-secondary" onClick={onRefresh}>時刻を更新</button>
     {plan && review && matching ? <>
       <div className="kv"><span>到着予想時刻</span><span data-plan-eta={plan.plannedEtaRealTime}>{date(plan.plannedEtaRealTime)}</span></div>

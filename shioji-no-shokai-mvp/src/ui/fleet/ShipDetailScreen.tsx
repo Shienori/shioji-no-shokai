@@ -11,6 +11,7 @@ import { HexMap } from "../map/HexMap";
 import { PortRefuelPanel } from "./PortRefuelPanel";
 import { ShipDesignPanel } from "./ShipDesignPanel";
 import { PlannedShipVoyageStatus } from "./PlannedShipVoyageStatus";
+import { getSeaPositionLabel } from "../map/seaPositionLabel";
 
 import type { VoyageDisplayClock } from "../../domain/time/voyageTimePresentation";
 
@@ -32,10 +33,6 @@ const STATUS_LABELS = {
   unloading: "揚荷中",
 } as const;
 
-function getSeaLabel(hexId: string) {
-  const match = hexId.match(/(\d+)$/);
-  return match ? `S${match[1].padStart(2, "0")}` : hexId;
-}
 
 function getEtaDiffLabel(diffMinutes: number | null) {
   if (diffMinutes === null) return "-";
@@ -69,7 +66,7 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
   const currentHexData = hasPlannedVoyage ? null : getHexById(ship.currentHexId);
   const currentLocation = currentHexData?.kind === "port"
     ? getPortById(currentHexData.portId!).name
-    : currentHexData ? `海域 ${getSeaLabel(currentHexData.id)}` : "確認不可";
+    : currentHexData ? getSeaPositionLabel(currentHexData.id) : "確認不可";
 
   return (
     <div className="ship-detail-screen">
@@ -140,7 +137,7 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
         setSelectedVoyageNumber(null);
         setShowVoyageMemo(true);
       }}>
-        Voyage Memo
+        航海メモ
       </button>
 
       {showVoyageMemo && (
@@ -164,7 +161,7 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
                   <div className="kv"><span>実到着</span><span>{selectedMemo.actualArrivalRealTime === null ? "-" : formatDateTime(selectedMemo.actualArrivalRealTime)}</span></div>
                   <div className="kv"><span>ETA差分</span><span>{getEtaDiffLabel(selectedMemo.etaDiffMinutes)}</span></div>
                   {selectedMemo.fuelDepletionReturn ? <div className="voyage-memo-settlement">
-                    <p>燃料切れにより契約を破棄し、出発港へ即時復帰しました。報酬・費用・評判の変更はありません。</p>
+                    <p>燃料切れで依頼を果たせず、出発港へ戻って石炭を無料で満タンにしました。報酬は出ません。途中補油の前払いは返金し、評判は下がりません。</p>
                     <div className="kv"><span>燃料切れ日時</span><span>{formatDateTime(selectedMemo.fuelDepletionReturn.occurredAtRealTime)}</span></div>
                     <div className="kv"><span>復帰港</span><span>{portName(selectedMemo.fuelDepletionReturn.returnedToPortId)}</span></div>
                     <div className="kv"><span>無料補充量</span><span>{formatCargoMeasure(selectedMemo.fuelDepletionReturn.fuelRefilledTons, "t")}</span></div>
@@ -196,7 +193,7 @@ export function ShipDetailScreen({ ship, voyage: activeVoyage, contract: activeC
               </>
             ) : (
               <>
-                <h2>Voyage Memo</h2>
+                <h2>航海メモ</h2>
                 {shipMemos.length === 0 ? (
                   <p className="voyage-memo-empty">航海記録はまだありません。</p>
                 ) : (

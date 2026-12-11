@@ -21,6 +21,9 @@ try {
   const max = render({ selectedSpeedKnots: 7 });
   assert.match(max, /aria-pressed="false"[^>]*>標準/);
   assert.match(max, /aria-pressed="true"[^>]*>全速/);
+  // 押したボタンが選ばれたことを文字でも返す（以前は見た目が変わらず、押しても反応がないように見えた）
+  assert.ok(standard.includes('選択中：標準（6ノット）'));
+  assert.ok(max.includes('選択中：全速（7ノット）'));
   const eco = render({ selectedSpeedKnots: 5 });
   assert.match(eco, /aria-pressed="true"[^>]*>節約/);
   const invalidSelection = render({ selectedSpeedKnots: 6.5 });
