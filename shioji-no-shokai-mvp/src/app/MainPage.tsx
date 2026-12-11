@@ -10,22 +10,10 @@ import { WorldMapTab } from "../ui/map/WorldMapTab";
 import { FleetPanel } from "../ui/fleet/FleetPanel";
 import { ShipDetailScreen } from "../ui/fleet/ShipDetailScreen";
 import { SettlementPage } from "../ui/settlement/SettlementPage";
-import type { SettlementAmounts, SettlementDetail, SettlementReturnTarget } from "../ui/settlement/SettlementPageTypes";
-import { getContractTemplateById, tutorialWheatContract } from "../data/contracts";
-import { getRouteById } from "../data/routes";
-import { calculateTemplateOfferedReward } from "../domain/contract/contractSchedule";
-import { evaluateContractAcceptance } from "../domain/contract/contractAcceptance";
-import { calculateVoyageProgress } from "../domain/voyage/voyage";
-import { settleContract } from "../domain/settlement/settlement";
-
-interface SettlementSnapshot {
-  voyageLabel: string;
-  contractLabel: string;
-  shipName: string;
-  rewardAmount: number;
-  amounts: SettlementAmounts;
-  details: SettlementDetail;
-}
+import type { SettlementReturnTarget } from "../ui/settlement/SettlementPageTypes";
+import { createSettlementSnapshot } from "../ui/settlement/settlementPreview";
+import type { SettlementSnapshot } from "../ui/settlement/settlementPreview";
+import { selectContractBoard, selectContractPlanning, selectVoyageProgress } from "../state/selectors";
 
 export function MainPage() {
   const gameState = useGameStore((state) => state.gameState);
@@ -45,28 +33,13 @@ export function MainPage() {
   const [settlementSnapshot, setSettlementSnapshot] = useState<SettlementSnapshot | null>(null);
 
   const selectedPortId = gameState.selectedPortId;
-  const offeredContracts = gameState.portOffers[selectedPortId] ?? [];
-  const contracts = offeredContracts
-    .map((offer) => ({ offerId: offer.id, template: { ...getContractTemplateById(offer.templateId), offeredReward: offer.offeredReward } }))
-    .filter((item) => getRouteById(item.template.routeId).fromPortId === selectedPortId);
-  const tutorialAccepted = gameState.acceptedContractIds.includes(tutorialWheatContract.id)
-    || gameState.acceptedContract?.templateId === tutorialWheatContract.id
-    || gameState.tutorialCompleted;
-  const showTutorial = selectedPortId === "port_selene" && !tutorialAccepted;
-  const tutorialReward = showTutorial ? calculateTemplateOfferedReward(tutorialWheatContract) : null;
-  const fixedContract = showTutorial && tutorialReward !== null ? { ...tutorialWheatContract, offeredReward: tutorialReward } : null;
-  const selectedOffer = offeredContracts.find((offer) => offer.id === selectedContractId) ?? null;
-  const selectedContract = selectedOffer ? getContractTemplateById(selectedOffer.templateId)
-    : fixedContract && selectedContractId === tutorialWheatContract.id ? tutorialWheatContract : null;
-  const selectedRewardAmount = selectedOffer?.offeredReward ?? tutorialReward;
+  const board = selectContractBoard(gameState);
+  const { contracts, fixedContract } = board;
+  const { selectedOffer, selectedContract, selectedRewardAmount, eligibleShips, acceptReason } =
+    selectContractPlanning(gameState, board, selectedContractId, Date.now());
   const selectedShip = selectedShipId === null ? null : gameState.ships.find((ship) => ship.id === selectedShipId) ?? null;
-  const selectedRoute = selectedContract ? getRouteById(selectedContract.routeId) : null;
-  const acceptanceChecks = selectedContract ? gameState.ships.map((ship) => ({ ship, check: evaluateContractAcceptance(selectedContract, ship, gameState, Date.now(), selectedOffer?.id) })) : [];
-  const eligibleShips = acceptanceChecks.filter((item) => item.check.canAccept).map((item) => item.ship);
-  const acceptReason = !selectedContract || !selectedRoute ? null
-    : acceptanceChecks.find((item) => !item.check.canAccept)?.check.reason ?? null;
   const voyage = gameState.activeVoyage;
-  const progress = voyage && gameState.acceptedContract ? calculateVoyageProgress(voyage, gameState.acceptedContract, gameState.operationTime) : 0;
+  const progress = selectVoyageProgress(gameState);
   const planningOpen = selectedContract !== null && selectedContractId !== null && selectedRewardAmount !== null;
   const background = useRef<HTMLDivElement>(null);
 
@@ -77,73 +50,15 @@ export function MainPage() {
     return () => element.removeAttribute("inert");
   }, [planningOpen]);
 
-  const createSettlementSnapshot = (): SettlementSnapshot => {
-    const memo = voyage
-      ? gameState.voyageMemos.find(
-          (item) =>
-            item.contractId === voyage.contractId &&
-            item.shipId === voyage.shipId,
-        )
-      : null;
-
-    const ship = gameState.ships.find(
-      (item) => item.id === voyage?.shipId,
-    );
-
-    const route = gameState.acceptedContract
-      ? getRouteById(gameState.acceptedContract.routeId)
-      : null;
-
-    const settlementResult = gameState.acceptedContract && voyage
-      ? settleContract(gameState.acceptedContract, voyage)
-      : null;
-
-    const amounts: SettlementAmounts = settlementResult
-      ? {
-          offeredReward: settlementResult.offeredReward,
-          latePenalty: settlementResult.latePenalty,
-          receivedReward: settlementResult.receivedReward,
-          expense: settlementResult.expense,
-          guaranteeAmount: settlementResult.guaranteeAmount,
-          finalPayout: settlementResult.finalPayout,
-        }
-      : {
-          offeredReward: 0,
-          latePenalty: 0,
-          receivedReward: 0,
-          expense: 0,
-          guaranteeAmount: 0,
-          finalPayout: 0,
-        };
-
-    return {
-      voyageLabel: memo?.label ?? "V.001",
-      contractLabel: memo?.cargoLabel ?? "依頼情報を確認できません",
-      shipName: ship?.name ?? "",
-      rewardAmount: gameState.acceptedContract?.reward.offeredReward ?? 0,
-      amounts,
-      details: {
-        routeLabel: route
-          ? `${route.fromPortId} → ${route.toPortId}`
-          : "航路情報を確認できません",
-        cargoLabel: memo?.cargoLabel ?? "積荷情報を確認できません",
-        arrivedOnTime: voyage?.isOnTime ?? true,
-        arrivalLateHours: voyage?.arrivalLateHours ?? 0,
-        fuelConsumedTons: memo?.fuelConsumedTons ?? null,
-        fuelRemainingTons: ship?.fuel?.remainingTons ?? null,
-      },
-    };
-  };
-
   const openSettlementFromContracts = () => {
     setSettlementReturnTo("contracts");
-    setSettlementSnapshot(createSettlementSnapshot());
+    setSettlementSnapshot(createSettlementSnapshot(gameState));
     setIsSettlementOpen(true);
   };
 
   const openSettlementFromFleet = () => {
     setSettlementReturnTo("fleet");
-    setSettlementSnapshot(createSettlementSnapshot());
+    setSettlementSnapshot(createSettlementSnapshot(gameState));
     setIsSettlementOpen(true);
   };
 
@@ -159,12 +74,10 @@ export function MainPage() {
   };
 
   const handleAccept = (selectionId: string, shipId: string, selectedSpeedKnots: number, review: ConfirmedPlanReview) => {
-    const before = useGameStore.getState().gameState;
-    if (before.selectedPortId !== selectedPortId) { selectContract(null); return; }
+    // 計画を開いたあとに港を切り替えていたら、受注せずに閉じる。
+    if (useGameStore.getState().gameState.selectedPortId !== selectedPortId) { selectContract(null); return; }
     const result = acceptContract(selectionId, shipId, selectedSpeedKnots, review);
-    if (result?.kind === "reviewRequired") return result;
-    const after = useGameStore.getState().gameState;
-    if (after.acceptedContract === before.acceptedContract || after.activeVoyage === before.activeVoyage) return;
+    if (result?.kind !== "accepted") return result;
     selectContract(null);
     selectShip(null);
     setActiveTab("fleet");
