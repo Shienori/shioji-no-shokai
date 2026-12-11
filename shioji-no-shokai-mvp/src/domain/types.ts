@@ -14,7 +14,7 @@ export type CargoVolume = number;
 export type CargoWeight = number;
 export type NauticalMiles = number;
 
-export type CommodityId = "wheat" | "steel" | "silk" | "iron_ore" | "pottery" | "timber" | "wine" | "salt" | "spices";
+export type CommodityId = "wheat" | "wine" | "dried_fish" | "farm_tools" | "axes_saws" | "ship_nails" | "salt" | "spices" | "tableware" | "silk" | "planks" | "beams" | "charcoal";
 export type CargoPackaging = "bag" | "pallet" | "box";
 export type CargoCategory = "normal" | "perishable" | "valuable" | "dangerous";
 export type ShipRole = "general_cargo";
@@ -65,7 +65,7 @@ export interface Shipper {
   primaryCargoIds?: CargoId[];
   secondaryCargoIds?: CargoId[];
 }
-export interface ContractTemplate { id: ContractId; shipperId: ShipperId; routeId: RouteId; cargoId: CargoId; quantity: number; offeredReward: Gold; deadlineHours: number; difficulty: ContractDifficulty; }
+export interface ContractTemplate { id: ContractId; shipperId: ShipperId; routeId: RouteId; cargoId: CargoId; quantity: number; offeredReward: Gold; deadlineHours: number; difficulty: ContractDifficulty; /** 受け取る側が何に使いたいか（依頼文）。 */ purpose?: string; }
 export interface ContractRewardBreakdown { cargoValue: Gold; voyageDistanceAllowance: Gold; otherAdjustment: Gold; offeredReward: Gold; }
 export interface OfferedContract { id: string; templateId: ContractId; generatedAt: RealTimeMs; deadlineAt: RealTimeMs; timeAllowanceRatio: number; offeredReward: Gold; }
 export interface AcceptedContract { id: ContractId; templateId: ContractId; shipperId: ShipperId; routeId: RouteId; cargoId: CargoId; quantity: number; reward: ContractRewardBreakdown; acceptedAt: RealTimeMs; deadlineAt: RealTimeMs; cargoLotSnapshot?: CargoLotSnapshot; }

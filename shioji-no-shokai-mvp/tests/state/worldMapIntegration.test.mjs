@@ -35,8 +35,8 @@ try {
   assert.deepEqual(JSON.parse(JSON.stringify(worldMap)), { meta: proposal.meta, terrain: proposal.terrain, seaHexes: proposal.seaHexes, features: proposal.features });
   assert.equal(worldMap.terrain.length, 88);
   assert.equal(worldMap.terrain.filter(hex => hex.kind === 'land').length, 34);
-  assert.equal(worldMap.seaHexes.length, 50);
-  assert.equal(worldMap.features.length, 4);
+  assert.equal(worldMap.seaHexes.length, 49); // カラカ港を置いた (3,-5) は港HEXへ
+  assert.equal(worldMap.features.length, 5);
   assert.equal(hexMap.length, 54);
   assert.equal(new Set(worldMap.terrain.map(key)).size, 88);
   assert.equal(new Set(hexMap.map(key)).size, 54);
@@ -51,19 +51,21 @@ try {
       assert.equal(getHexById(hex.id).id, hex.id);
     }
   }
-  const expectedPorts = { port_selene: [1, -3], port_aldera: [0, 0], port_rigel: [4, -1], port_mira: [7, -2] };
-  assert.equal(ports.length, 4);
+  const expectedPorts = { port_selene: [1, -3], port_aldera: [0, 0], port_rigel: [4, -1], port_mira: [7, -2], port_karaka: [3, -5] };
+  assert.equal(ports.length, 5);
   for (const port of ports) {
     const hex = getHexById(getPortHexId(port.id));
     assert.equal(hex.id, `hex_${port.id}`);
     assert.deepEqual([hex.q, hex.r], expectedPorts[port.id]);
     assert.equal(worldMap.features.find(feature => feature.type === 'port' && feature.portId === port.id)?.name, port.name);
   }
-  checks.push('proposal equality; 88 terrain cells; 54 unique navigable HEXes; four ports');
+  checks.push('proposal equality; 88 terrain cells; 54 unique navigable HEXes; five ports');
   const expectedPairs = [
     ['port_selene', 'port_aldera', 30], ['port_aldera', 'port_rigel', 45],
     ['port_selene', 'port_rigel', 60], ['port_aldera', 'port_mira', 90],
     ['port_selene', 'port_mira', 90], ['port_rigel', 'port_mira', 30],
+    ['port_karaka', 'port_selene', 30], ['port_karaka', 'port_aldera', 60],
+    ['port_karaka', 'port_rigel', 60], ['port_karaka', 'port_mira', 90],
   ];
   function verifyRoute(from, to, distance) {
     const ids = getRouteHexIds(from, to);
@@ -88,7 +90,7 @@ try {
   for (const route of routes) {
     verifyRoute(route.fromPortId, route.toPortId, getShortestSailingDistanceNm(route.fromPortId, route.toPortId));
   }
-  checks.push('12 directed shortest routes; land and intermediate ports excluded; registered route distances agree');
+  checks.push('20 directed shortest routes; land and intermediate ports excluded; registered route distances agree');
   const approaches = [
     [[0, 0], [1, -1], [2, -1], [3, -1], [4, -2], [5, -2], [6, -2], [7, -2]],
     [[4, -1], [5, -1], [6, -1], [7, -2]],

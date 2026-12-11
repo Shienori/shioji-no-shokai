@@ -1,8 +1,9 @@
 // 新規開始時の状態と、保存データからの復元。
 import type { GameState } from "../domain/types";
 import { initialShip } from "../data/ships";
-import { ensureMiraReputation } from "../data/shippers";
+import { ensureShipperReputations } from "../data/shippers";
 import { STARTING_MONEY } from "../data/gameConstants";
+import { HOME_PORT_ID } from "../data/ports";
 import { createInitialPortOffers, getNextRefreshTime } from "../domain/contract/offerBoard";
 import { loadGame } from "../persistence/save";
 
@@ -18,13 +19,9 @@ export function createInitialGameState(now = Date.now()): GameState {
     offeredContractIds: [],
     acceptedContractIds: [],
     voyageMemos: [],
-    reputations: ensureMiraReputation([
-      { shipperId: "shipper_selene_farmers", value: 0 },
-      { shipperId: "shipper_aldera_merchants", value: 0 },
-      { shipperId: "shipper_rigel_forge", value: 0 },
-    ]),
+    reputations: ensureShipperReputations([]),
     tutorialCompleted: false,
-    selectedPortId: "port_selene",
+    selectedPortId: HOME_PORT_ID,
     portOffers: createInitialPortOffers(now),
     nextRefreshAt: getNextRefreshTime(now),
   };
@@ -40,7 +37,7 @@ export function loadInitialGameState(): GameState {
   return {
     ...defaultGameState,
     ...loadedGameState,
-    reputations: ensureMiraReputation(
+    reputations: ensureShipperReputations(
       loadedGameState.reputations ?? defaultGameState.reputations,
     ),
     selectedPortId: loadedGameState.selectedPortId ?? defaultGameState.selectedPortId,

@@ -11,6 +11,7 @@ import { isSelectedSpeedWithinLimits } from "../../domain/ship/voyageSpeedValida
 import { getRouteById } from "../../data/routes";
 import { getPortById } from "../../data/ports";
 import { findShipperById } from "../../data/shippers";
+import { getConsigneeByPortId } from "../../data/consignees";
 import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
 import { useGameStore } from "../../state/gameStore";
 import { VoyageRouteEditor } from "./VoyageRouteEditor";
@@ -156,6 +157,8 @@ export function PlannedContractDetailScreen({ offerId, contract, rewardAmount, s
             </div>
             <span className={`contract-acceptance-badge ${overviewCanAccept ? "is-available" : "is-unavailable"}`}>{overviewCanAccept ? "受注可能" : "受注不可"}{!overviewCanAccept && `：${overviewReason}`}</span>
             <div className="kv"><span>依頼主</span><span>{findShipperById(contract.shipperId)?.name ?? "不明な依頼主"}</span></div>
+            <div className="kv"><span>荷受人</span><span>{getConsigneeByPortId(endpoints.toPortId).role}（{getPortById(endpoints.toPortId).name}）</span></div>
+            {contract.purpose && <div className="kv"><span>依頼の内容</span><span>{contract.purpose}</span></div>}
             <div className="kv"><span>貨物・数量</span><span>{cargo?.label ?? "貨物情報を確認できません"}</span></div>
             <div className="kv"><span>距離</span><span>{distanceLabel}</span></div>
             <div className="kv"><span>到着期限</span><span>{date(offeredDeadlineAt ?? calculateContractSchedule(contract, endpoints, baseTime).deadlineAt)}</span></div>

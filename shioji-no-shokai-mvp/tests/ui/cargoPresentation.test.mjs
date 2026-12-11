@@ -17,10 +17,10 @@ try {
   const template = { ...tutorialWheatContract, quantity: 4 };
   const display = getCargoPresentation(template);
   assert.equal(display.label, '袋詰め小麦 4ロット');
-  assert.equal(display.weightLabel, '2.00t');
-  assert.equal(display.volumeLabel, '4.00m³');
-  assert.equal(display.requiredCargoWeight, 2);
-  assert.equal(display.requiredCargoVolume, 4);
+  assert.equal(display.weightLabel, '4.00t');
+  assert.equal(display.volumeLabel, '6.00m³');
+  assert.equal(display.requiredCargoWeight, 4);
+  assert.equal(display.requiredCargoVolume, 6);
   const snapshot = createCargoLotSnapshot(getCargoLotById(template.cargoId), 4);
   const accepted = { ...template, acceptedAt: 123, cargoLotSnapshot: snapshot };
   snapshot.weightTonsPerLot = 0.75;
@@ -43,8 +43,8 @@ try {
   assert.equal((gauge.match(/capacity-block filled/g) ?? []).length, 16);
   const card = renderToStaticMarkup(createElement(ContractCard, { contract: template, onSelect: () => {} }));
   assert.ok(card.includes('4ロット'));
-  assert.ok(card.includes('2.00t'));
-  assert.ok(card.includes('4.00m³'));
+  assert.ok(card.includes('4.00t'));
+  assert.ok(card.includes('6.00m³'));
   console.log(JSON.stringify({ result: 'passed', checks: ['new and frozen cargo quantities use correct units', 'legacy-unit contracts are not shown or converted', 'invalid data does not fall back', 'capacity matches acceptance', 'rendered card and gauge contain physical units'] }, null, 2));
 } finally {
   if (server) await server.close();

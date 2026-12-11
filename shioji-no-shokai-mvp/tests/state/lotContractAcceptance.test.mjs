@@ -30,17 +30,18 @@ try {
   const ship = seed.ships[0];
   assert.deepEqual(getLotShipCapacity(ship), { maxCargoWeightTons: 10, maxCargoVolumeM3: 12 });
   for (const [cargoId, quantity, expected] of [
-    ['cargo_steel', 5, true], ['cargo_steel', 6, false],
-    ['cargo_silk', 6, true], ['cargo_silk', 7, false],
-    ['cargo_iron_ore', 9, true], ['cargo_iron_ore', 10, true], ['cargo_iron_ore', 11, false],
+    ['cargo_ship_nails', 10, true], ['cargo_ship_nails', 11, false],
+    ['cargo_tableware', 6, true], ['cargo_tableware', 7, false],
+    ['cargo_beams', 4, true], ['cargo_beams', 5, false],
+    ['cargo_wheat', 8, true], ['cargo_wheat', 9, false],
   ]) {
     const template = { ...tutorialWheatContract, cargoId, quantity };
     assert.equal(evaluateContractAcceptance(template, ship, seed, now).canAccept, expected);
     assert.equal(cargoFitsLotShip(createCargoLotSnapshot(getCargoLotById(cargoId), quantity), ship), expected);
   }
-  assert.equal(getHeavyLoadSpeedFactor({ cargoId: 'cargo_iron_ore', quantity: 8 }, ship), 1);
-  assert.equal(getHeavyLoadSpeedFactor({ cargoId: 'cargo_iron_ore', quantity: 9 }, ship), 0.9);
-  assert.equal(getHeavyLoadSpeedFactor({ cargoId: 'cargo_silk', quantity: 6 }, ship), 1);
+  assert.equal(getHeavyLoadSpeedFactor({ cargoId: 'cargo_ship_nails', quantity: 8 }, ship), 1);
+  assert.equal(getHeavyLoadSpeedFactor({ cargoId: 'cargo_ship_nails', quantity: 9 }, ship), 0.9);
+  assert.equal(getHeavyLoadSpeedFactor({ cargoId: 'cargo_tableware', quantity: 6 }, ship), 1);
 
   // 受注（確定計画つき）で貨物ロットのスナップショットを保存する
   store.setState({ gameState: structuredClone(seed) });
@@ -50,7 +51,7 @@ try {
   const snapshot = readCargoLotSnapshot(contract);
   assert.equal(snapshot.dataVersion, 'cargo-lot-v1');
   assert.equal(snapshot.quantityLots, tutorialWheatContract.quantity);
-  assert.equal(snapshot.totalWeightTons, tutorialWheatContract.quantity * 0.5);
+  assert.equal(snapshot.totalWeightTons, tutorialWheatContract.quantity * 1);
   assert.equal(voyageOf(state).plannedNavigation.settings.selectedSpeedKnots, 7);
   assert.equal(voyageOf(state).plannedNavigation.settings.loadSpeedFactor, getHeavyLoadSpeedFactor(contract, ship));
   assert.equal(voyageOf(state).loadingCompletedAt - voyageOf(state).loadingStartedAt, snapshot.loadingDurationMs);
