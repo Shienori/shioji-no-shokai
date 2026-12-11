@@ -35,6 +35,8 @@ main への PR では、この3つが GitHub Actions（`.github/workflows/ci.yml
 | `debug/` | デバッグ用の時間送りなど |
 
 依存の向きは `app → ui → state → persistence → domain・data`。`tests/architecture/` のテストで逆向きの import を検出します。
+`ui/` はストア（`state/gameStore.ts`）を直接使わず、状態と操作は `app/MainPage.tsx` から props で受け取ります（これもテストで検査）。
+`ui/` の中でも、画面の状態から切り離せる判定・整形は純粋な関数に分けてあります：`ui/presenters/`（表示する文言と値）、`ui/voyagePlan/voyagePlanFlow.ts`（受注計画の進め方）、`ui/voyagePlan/routeDraftEdits.ts`（航路の編集操作）。
 テストも `tests/domain/<区分>/`・`tests/state/`・`tests/ui/` に同じ区切りで置いています。
 
 ## いまできること

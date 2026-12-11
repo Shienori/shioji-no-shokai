@@ -1,12 +1,7 @@
 import { useState } from "react";
 import type { AcceptedContract, Ship, Voyage } from "../../domain/types";
-import { getPortById } from "../../data/ports";
-import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
-import { getPlannedShipPresentation } from "../presenters/plannedShipPresentation";
-import { canCancelBeforeDeparture } from "../../domain/contract/cancellation";
+import { getFleetCardView } from "../presenters/fleetCardView";
 import "./FleetCard.css";
-import { getSeaPositionLabel } from "../presenters/locationLabel";
-import { SHIP_STATUS_LABELS } from "../presenters/shipStatus";
 
 interface FleetCardProps {
   ship: Ship;
@@ -24,38 +19,8 @@ export function FleetCard({
   onCancelContract,
 }: FleetCardProps) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
-  const hasArrived = voyage?.phase === "completed";
-  const canCancel = canCancelBeforeDeparture(voyage);
-
-  let statusLabel: string = voyage ? SHIP_STATUS_LABELS[voyage.phase] : SHIP_STATUS_LABELS[ship.status];
-  let progress = 0;
-  let currentLocation = "";
-  let routeLabel = "-";
-  let etaLabel = "-";
-  let fuelWarning = false;
-
-  if (voyage && contract) {
-    // 航海中は受注時に確定した計画から、進捗・位置・到着予想を出す。
-    try {
-      const model = getPlannedShipPresentation(ship, voyage, contract);
-      progress = model.progress;
-      currentLocation = getSeaPositionLabel(model.currentHexId);
-      const from = getPortById(model.sections[0].fromPortId).name;
-      const to = getPortById(model.sections[model.sections.length - 1].toPortId).name;
-      routeLabel = `${from} → ${to}`;
-      etaLabel = formatDateTime(ceilTo1Minute(model.plannedEtaRealTime));
-      fuelWarning = model.fuelRemainingTons <= (ship.fuel?.capacityTons ?? 0) * 0.2;
-    } catch {
-      statusLabel = "確認不可";
-    }
-  } else {
-    // 依頼を受けていない船は、いる港と燃料だけを出す。
-    currentLocation = getSeaPositionLabel(ship.currentHexId);
-    const fuel = ship.fuel;
-    fuelWarning = Boolean(fuel && fuel.capacityTons > 0 && fuel.remainingTons <= fuel.capacityTons * 0.2);
-  }
-
-  const progressPercent = Math.round(progress * 100);
+  const { statusLabel, progressPercent, currentLocation, routeLabel, etaLabel, fuelWarning, hasArrived, canCancel } =
+    getFleetCardView(ship, voyage, contract);
 
   return (
     <article className={`contract-card fleet-card fleet-card--${ship.status}`}>

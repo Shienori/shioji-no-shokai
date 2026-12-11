@@ -8,8 +8,19 @@ export function formatCargoMeasure(value: number, unit: "t" | "m³"): string {
   return `${value.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${unit}`;
 }
 
-/** Read-only presentation of a contract's cargo lots. */
-export function getCargoPresentation(contract: CargoRequest) {
+/** 依頼の貨物の表示（名前・ロット数・重量・容積）。 */
+export interface CargoPresentation {
+  cargoName: string;
+  requiredCargoWeight: number;
+  requiredCargoVolume: number;
+  label: string;
+  packagingLabel: string;
+  weightLabel: string;
+  volumeLabel: string;
+}
+
+/** Read-only presentation of a contract's cargo lots. 数量・単位を確認できなければ null。 */
+export function getCargoPresentation(contract: CargoRequest): CargoPresentation | null {
   try {
     const quantity = contract.quantity;
     if (!Number.isSafeInteger(quantity) || quantity <= 0) return null;
