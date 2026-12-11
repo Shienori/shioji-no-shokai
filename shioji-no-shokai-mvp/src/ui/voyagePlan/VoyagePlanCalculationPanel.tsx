@@ -8,8 +8,9 @@ import { getPortById } from "../../data/ports";
 import { PlanSpeedSelector } from "./PlanSpeedSelector";
 import "../styles/voyagePlanFlow.css";
 import { formatGoldCompact } from "../presenters/money";
+import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
 
-const date = (time: number) => new Date(time).toLocaleString("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+const date = (time: number) => formatDateTime(ceilTo1Minute(time));
 const fuelLabels = { insufficient: "不足", lowReserve: "予備燃料僅少", sufficient: "充足", unreachable: "前区間不足のため算出不可" };
 
 export interface SpeedSelectionPanelProps {

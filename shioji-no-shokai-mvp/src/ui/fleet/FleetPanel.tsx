@@ -7,6 +7,7 @@ interface FleetPanelProps {
   contract: AcceptedContract | null;
   onSelectShip: (shipId: string) => void;
   onCancelContract: (shipId: string) => void;
+  nowMs: number;
 }
 
 export function FleetPanel({
@@ -15,6 +16,7 @@ export function FleetPanel({
   contract,
   onSelectShip,
   onCancelContract,
+  nowMs,
 }: FleetPanelProps) {
   return (
     <section className="contract-board fleet-board">
@@ -39,6 +41,7 @@ export function FleetPanel({
               contract={shipContract}
               onSelectShip={onSelectShip}
               onCancelContract={onCancelContract}
+              nowMs={nowMs}
             />
           );
         })}

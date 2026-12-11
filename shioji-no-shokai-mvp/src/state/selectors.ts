@@ -1,11 +1,10 @@
-// 画面が使う、ゲーム状態から導く値（依頼板・受注計画・航海進捗）。
+// 画面が使う、ゲーム状態から導く値（依頼板・受注計画）。航海の進捗と到着予定は ui/presenters/fleetCardView.ts。
 import type { ContractTemplate, GameState, OfferedContract, Ship } from "../domain/types";
 import { getContractTemplateById, tutorialWheatContract } from "../data/contracts";
 import { getRouteById } from "../data/routes";
 import { calculateTemplateOfferedReward } from "../domain/contract/contractSchedule";
 import { evaluateContractAcceptance } from "../domain/contract/contractAcceptance";
-import { calculateVoyageProgress } from "../domain/voyage/voyage";
-import { getAcceptedContract, getActiveAssignment } from "../domain/voyage/assignment";
+import { getAcceptedContract } from "../domain/voyage/assignment";
 
 /** 依頼板に出す依頼を、いまの船団で受けられるか。 */
 export interface BoardAcceptance {
@@ -100,11 +99,4 @@ export function selectContractPlanning(
       : acceptanceChecks.find((item) => !item.check.canAccept)?.check.reason ?? null;
 
   return { selectedOffer, selectedContract, selectedRewardAmount, eligibleShips, acceptReason };
-}
-
-export function selectVoyageProgress(gameState: GameState): number {
-  const assignment = getActiveAssignment(gameState);
-  return assignment
-    ? calculateVoyageProgress(assignment.voyage, assignment.contract, gameState.operationTime)
-    : 0;
 }

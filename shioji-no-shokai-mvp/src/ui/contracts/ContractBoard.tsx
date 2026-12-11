@@ -1,11 +1,12 @@
 import { useState } from "react";
-import type { AcceptedContract, ContractTemplate, PortId, Voyage } from "../../domain/types";
+import type { AcceptedContract, ContractTemplate, PortId } from "../../domain/types";
 import type { BoardAcceptance, BoardContract } from "../../state/selectors";
 import { ContractCard } from "./ContractCard";
 import { ports, getPortById } from "../../data/ports";
 import { getRouteById } from "../../data/routes";
 import { getCargoPresentation } from "../presenters/cargoPresentation";
-import { ceilTo1Minute, formatDateTime, formatDuration } from "../../domain/time/time";
+import type { FleetCardView } from "../presenters/fleetCardView";
+import { formatClockTime } from "../presenters/arrivalTime";
 
 interface ContractBoardProps {
   selectedPortId: PortId;
@@ -16,9 +17,8 @@ interface ContractBoardProps {
   nextRefreshAt: number;
   currentTime: number;
   acceptedContract: AcceptedContract | null;
-  voyage: Voyage | null;
-  progress: number;
-  operationTime: number;
+  /** 進行中の依頼を運んでいる船の表示（船団カードと同じ進捗・到着予定）。 */
+  activeShipView: FleetCardView | null;
   // Normal requests use offer IDs; the fixed tutorial uses its template ID.
   onSelectContract: (selectionId: string) => void;
 }
@@ -39,9 +39,7 @@ export function ContractBoard({
   nextRefreshAt,
   currentTime,
   acceptedContract,
-  voyage,
-  progress,
-  operationTime,
+  activeShipView,
   onSelectContract,
 }: ContractBoardProps) {
   const [showActiveContract, setShowActiveContract] = useState(false);
@@ -50,11 +48,7 @@ export function ContractBoard({
   const fromPort = route ? getPortById(route.fromPortId) : null;
   const toPort = route ? getPortById(route.toPortId) : null;
   const cargo = acceptedContract ? getCargoPresentation(acceptedContract) : null;
-  const remainingOperationMs = voyage ? Math.max(0, voyage.estimatedArrivalAt - operationTime) : 0;
-  const remainingMs = remainingOperationMs / 6;
-  const deadlineLabel = acceptedContract ? formatDateTime(acceptedContract.deadlineAt) : "";
-  const estimatedArrivalLabel = voyage?.phase === "sailing" ? formatDateTime(ceilTo1Minute(Date.now() + remainingMs)) : "";
-  const sailingProgress = voyage?.phase === "sailing" ? progress : voyage && (voyage.phase === "unloading" || voyage.phase === "completed") ? 1 : 0;
+  const deadlineLabel = acceptedContract ? formatClockTime(acceptedContract.deadlineAt, currentTime) : "";
   const refreshRemainingMs = Math.max(0, nextRefreshAt - currentTime);
 
   return (
@@ -85,14 +79,13 @@ export function ContractBoard({
                 <div><span className="contract-fact-label">貨物容積</span><span className="contract-fact-value">{cargo.volumeLabel}</span></div>
                 <div><span className="contract-fact-label">到着期限</span><span className="contract-fact-value">{deadlineLabel}</span></div>
               </div>
-              <div className="progress-block">
-                <div className="progress-heading"><span>進捗状況</span><span>{Math.round(sailingProgress * 100)}%</span></div>
-                <div className="progress"><div style={{ width: `${Math.round(progress * 100)}%` }} /></div>
-              </div>
-              <div className="contract-facts">
-                <div><span className="contract-fact-label">到着まで</span><span className="contract-fact-value">{voyage?.phase === "sailing" ? formatDuration(remainingMs) : "-"}</span></div>
-                <div><span className="contract-fact-label">ETA</span><span className="contract-fact-value">{estimatedArrivalLabel || "-"}</span></div>
-              </div>
+              {activeShipView && <>
+                <div className="progress-block">
+                  <div className="progress-heading"><span>航路の進み具合</span><span>{activeShipView.progressPercent}%</span></div>
+                  <div className="progress"><div style={{ width: `${activeShipView.progressPercent}%` }} /></div>
+                </div>
+                <div className="kv"><span>到着予定</span><span>{activeShipView.etaLabel}</span></div>
+              </>}
             </>)}
           </div>
         )}
