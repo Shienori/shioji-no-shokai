@@ -34,6 +34,7 @@ export function ContractCard({ contract, onSelect, gameState, ships, offerId, no
       <div className="contract-offer-content">
         <div className="contract-card-heading"><h3>{display.cargoName}の輸送</h3><span className="contract-card-detail">詳細 ›</span></div>
         <p className="contract-offer-meta">{fromPort.name} → {toPort.name}</p>
+        {contract.purpose && <p className="contract-offer-purpose">「{contract.purpose}」</p>}
         <p className="contract-offer-meta">{display.label}</p>
         <p className="contract-offer-meta">重量 {display.weightLabel} / 容積 {display.volumeLabel}</p>
         {gameState && ships && <span className={`contract-acceptance-badge ${canAccept ? "is-available" : "is-unavailable"}`}>

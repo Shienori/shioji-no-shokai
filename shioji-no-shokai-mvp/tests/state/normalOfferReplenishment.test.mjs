@@ -27,7 +27,7 @@ try {
   const { acceptWithPlan } = await loadPlannedAcceptance(server);
   const seed = structuredClone(store.getState().gameState);
   const portId = 'port_aldera';
-  const ids = ['contract_aldera_001', 'contract_aldera_002', 'contract_aldera_003', 'contract_aldera_004', 'contract_aldera_005'];
+  const ids = ['contract_aldera_002', 'contract_aldera_003', 'contract_aldera_001', 'contract_aldera_005', 'contract_aldera_004'];
   const [n1, n2, easy, n3, hard] = ids;
   let passed = 0;
   const normalCount = offers => offers.filter(offer => getContractDifficulty(getContractTemplateById(offer.templateId)) === 'normal').length;
@@ -68,8 +68,11 @@ try {
   }
 
   const oversized = getContractTemplateById(n1);
-  assert.equal(oversized.cargoId, 'cargo_steel');
-  assert.equal(oversized.quantity, 6);
+  assert.equal(getContractDifficulty(oversized), 'normal');
+  const originalQuantity = oversized.quantity;
+  restoreFixture = () => { oversized.quantity = originalQuantity; };
+  // 今の依頼データはすべて積めるので、積載超過の確認だけ数量を一時的に増やす
+  oversized.quantity = 40;
   const blocked = reset([n1, n2, easy]);
   const blockedOffer = blocked.portOffers[portId].find(item => item.templateId === n1);
   assert.equal(evaluateContractAcceptance(oversized, blocked.ships[0], blocked, now, blockedOffer.id).canAccept, false);
@@ -79,8 +82,6 @@ try {
   assert.equal(store.getState().gameState, blocked);
   assert.equal(storage.size, 0);
   passed += 1;
-  const originalQuantity = oversized.quantity;
-  restoreFixture = () => { oversized.quantity = originalQuantity; };
   // Test-local 4-lot payload isolates replenishment from the 10t capacity rule.
   oversized.quantity = 4;
 

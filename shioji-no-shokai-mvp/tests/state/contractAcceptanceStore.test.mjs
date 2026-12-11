@@ -18,7 +18,7 @@ let server;
 try {
   server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), server: { middlewareMode: true }, appType: 'custom' });
   const { useGameStore: store } = await server.ssrLoadModule('/src/state/gameStore.ts');
-  const { getContractPoolByPort, tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
+  const { getContractPoolByPort, tutorialWheatContract, contractTemplates } = await server.ssrLoadModule('/src/data/contracts.ts');
   const { getCargoLotById } = await server.ssrLoadModule('/src/data/cargoLots.ts');
   const { createCargoLotSnapshot } = await server.ssrLoadModule('/src/domain/cargo/cargoLotUnits.ts');
   const { cargoFitsLotShip } = await server.ssrLoadModule('/src/domain/cargo/lotContract.ts');
@@ -35,8 +35,10 @@ try {
   const fits = item => cargoFitsLotShip(createCargoLotSnapshot(getCargoLotById(item.cargoId), item.quantity), ship);
   const template = getContractPoolByPort(portId).find(item => item.id !== tutorialWheatContract.id && fits(item));
   assert.ok(template, 'fixture needs an initial-ship-compatible normal offer');
-  const oversized = getContractPoolByPort(portId).find(item => item.id !== tutorialWheatContract.id && !fits(item));
-  assert.ok(oversized, 'fixture needs an offer that exceeds the ship capacity');
+  // 今の依頼データはすべて潮鳴号に積めるので、積載超過の確認用に一時的なテンプレートを足す
+  const oversized = { ...template, id: 'contract_test_oversized', quantity: 40 };
+  contractTemplates.push(oversized);
+  assert.ok(!fits(oversized), 'fixture needs an offer that exceeds the ship capacity');
   const a = { id: 'offer_test_a', templateId: template.id, generatedAt: now, deadlineAt: now + 86400000, timeAllowanceRatio: 1, offeredReward: 500 };
   const b = { ...a, id: 'offer_test_b', deadlineAt: now + 2 * 86400000 };
   const checks = [];

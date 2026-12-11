@@ -24,11 +24,11 @@ try {
   assert.ok(old.sourceLabel.includes('換算しません'));
   const active = getMemoCargoPresentation(memo, contract, voyage);
   assert.equal(active.label, '袋詰め小麦 4ロット');
-  assert.equal(active.weightLabel, '2.00t');
-  assert.equal(active.volumeLabel, '4.00m³');
+  assert.equal(active.weightLabel, '4.00t');
+  assert.equal(active.volumeLabel, '6.00m³');
   assert.equal(getMemoCargoPresentation(memo, contract, { ...voyage, shipId: 'other' }).weightLabel, '未記録');
   const stored = { ...memo, cargoLotSnapshot: structuredClone(contract.cargoLotSnapshot) };
-  assert.equal(getMemoCargoPresentation(stored, null, null).weightLabel, '2.00t');
+  assert.equal(getMemoCargoPresentation(stored, null, null).weightLabel, '4.00t');
   assert.equal(getMemoCargoPresentation({ ...stored, cargoLotSnapshot: null }, contract, voyage).weightLabel, '確認不可');
   assert.equal(getVoyageMemoStatus(memo, voyage), '積込中');
   assert.equal(getVoyageMemoStatus(memo, { ...voyage, phase: 'completed' }), '精算待ち');

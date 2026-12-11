@@ -9,7 +9,7 @@ if (!globalThis.localStorage) { const storage = new Map(); globalThis.localStora
 let server;
 try {
   server = await createServer({ root: fileURLToPath(new URL("../../", import.meta.url)), server: { middlewareMode: true }, appType: "custom" });
-  const { shippers, miraSaltGuild, findShipperById, ensureMiraReputation } = await server.ssrLoadModule("/src/data/shippers.ts");
+  const { shippers, findShipperById, ensureShipperReputations } = await server.ssrLoadModule("/src/data/shippers.ts");
   const { contractTemplates, tutorialWheatContract } = await server.ssrLoadModule("/src/data/contracts.ts");
   const { PlannedContractDetailScreen } = await server.ssrLoadModule("/src/ui/voyagePlan/PlannedContractDetailScreen.tsx");
   const { VoyagePlanReviewDetails } = await server.ssrLoadModule("/src/ui/voyagePlan/VoyagePlanReviewDetails.tsx");
@@ -17,21 +17,23 @@ try {
   const { buildVoyagePlanRoute } = await server.ssrLoadModule("/src/domain/voyage/voyagePlanRoute.ts");
   const { getRouteById } = await server.ssrLoadModule("/src/data/routes.ts");
   const { initialShip } = await server.ssrLoadModule("/src/data/ships.ts");
+  // 各港に依頼主が1つ（2026-12-11 の5港）
   const expected = [
-    ["shipper_selene_farmers", "セレネ農業組合", "セレネ周辺の農家がつくる組合。農産物の出荷や、営農に必要な物資の輸送を依頼する。"],
-    ["shipper_aldera_merchants", "アルデラ商人会", "複数の港で商品を売買し、輸送を仲介する商人団体。"],
-    ["shipper_rigel_forge", "リゲル製鉄組合", "鉄鉱石・鋼材を中心に、工業関連物資を扱う組合。"],
-    ["shipper_mira_salt_guild", "ミラ塩商組合", "ミラの塩田主と交易商がつくる組合。各地への塩の出荷と、市場に集まる香辛料の輸送を取りまとめる。"],
+    ["shipper_selene_farmers", "セレネ農漁組合", "port_selene"],
+    ["shipper_aldera_merchants", "アルデラ商人会", "port_aldera"],
+    ["shipper_rigel_forge", "リゲル鍛冶組合", "port_rigel"],
+    ["shipper_mira_salt_guild", "ミラ塩商組合", "port_mira"],
+    ["shipper_karaka_woodcutters", "カラカ木こり組合", "port_karaka"],
   ];
-  assert.equal(shippers.length, 4);
-  assert.equal(new Set(shippers.map(item => item.id)).size, 4);
-  for (const [id, name, description] of expected) {
+  assert.equal(shippers.length, 5);
+  assert.equal(new Set(shippers.map(item => item.id)).size, 5);
+  for (const [id, name, homePortId] of expected) {
     assert.equal(findShipperById(id)?.name, name);
-    assert.equal(findShipperById(id)?.description, description);
+    assert.equal(findShipperById(id)?.homePortId, homePortId);
+    assert.ok(findShipperById(id)?.description.length > 0);
   }
-  assert.strictEqual(findShipperById(miraSaltGuild.id), miraSaltGuild);
   assert.equal(findShipperById("unknown"), undefined);
-  assert.equal(findShipperById(tutorialWheatContract.shipperId)?.name, "セレネ農業組合");
+  assert.equal(findShipperById(tutorialWheatContract.shipperId)?.name, "セレネ農漁組合");
   // 受注計画ダイアログ（1段目）に依頼主を表示する
   const render = contract => renderToStaticMarkup(createElement(PlannedContractDetailScreen, {
     offerId: contract.id, contract, rewardAmount: 1000, ships: [initialShip], eligibleShips: [initialShip], acceptReason: null,
@@ -75,14 +77,15 @@ try {
   const unknownContract = { ...tutorialWheatContract, shipperId: "unknown" };
   const unknown = render(unknownContract);
   assert.ok(unknown.includes("不明な依頼主"));
-  assert.ok(!unknown.includes("セレネ農業組合"));
+  assert.ok(!unknown.includes("セレネ農漁組合"));
   const unknownConfirmation = renderConfirmation(unknownContract);
   assert.equal(unknownConfirmation.includes("<span>依頼主</span>"), false);
-  assert.equal(unknownConfirmation.includes("セレネ農業組合"), false);
+  assert.equal(unknownConfirmation.includes("セレネ農漁組合"), false);
   for (const label of ["使用船", "到着期限"]) assert.ok(unknownConfirmation.includes(label), label);
   assert.equal(submitted, 0, "Rendering must not accept a contract");
-  const reputations = [{ shipperId: "shipper_selene_farmers", value: 1 }, { shipperId: miraSaltGuild.id, value: 1.25 }];
-  assert.strictEqual(ensureMiraReputation(reputations), reputations);
+  const reputations = shippers.map((shipper, index) => ({ shipperId: shipper.id, value: index }));
+  assert.strictEqual(ensureShipperReputations(reputations), reputations);
+  assert.deepEqual(ensureShipperReputations([{ shipperId: "shipper_mira_salt_guild", value: 2 }]).map(item => item.shipperId).sort(), shippers.map(item => item.id).sort());
   console.log(JSON.stringify({ requesterCount: shippers.length, renderedContracts: allContracts.length,
     compactConfirmationRendering: "passed", unknownRequesterDetail: "passed",
     noAcceptanceOnRender: "passed", browserInteraction: "not tested" }));

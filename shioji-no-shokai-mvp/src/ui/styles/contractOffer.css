@@ -6,6 +6,7 @@
 .contract-offer-card h3{font-size:15px;line-height:1.4;overflow-wrap:anywhere}
 .contract-offer-meta,.contract-offer-timing{margin-top:4px;font-size:12px;line-height:1.5;color:var(--sub);overflow-wrap:anywhere}
 .contract-offer-timing{font-size:11px}
+.contract-offer-purpose{margin-top:4px;font-size:13px;line-height:1.5;color:var(--text,inherit);overflow-wrap:anywhere}
 .contract-acceptance-badge{display:inline-block;max-width:100%;margin-top:8px;padding:4px 10px;border:1px solid transparent;border-radius:999px;font-size:12px;line-height:1.5;font-weight:600;white-space:normal;overflow-wrap:anywhere;text-align:left}
 .contract-acceptance-badge.is-available{color:#166534;background:#dcfce7;border-color:#86efac}
 .contract-acceptance-badge.is-unavailable{color:#991b1b;background:#fee2e2;border-color:#fca5a5}
