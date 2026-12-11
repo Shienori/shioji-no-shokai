@@ -11,8 +11,9 @@ import { FUEL_PRICE_GOLD_PER_TON } from "../../data/gameConstants";
 import { getMapCenter, getMapViewBox, MAP_HEX_SIZE } from "../map/mapGeometry";
 import { applyHexTap, countWaypoints, createInitialRouteDraft, findSeaHexAtPoint, isRouteDraftEdited, removeStop, removeWaypoint, replaceWaypoint, setStopRefuelTarget } from "./routeDraftEdits";
 import { MAP_COLORS } from "../map/HexMap";
+import { getSeaPositionLabel } from "../presenters/locationLabel";
 
-interface Props { departurePortId: string; destinationPortId: string; onEditedChange: (edited: boolean, route: ConfirmedVoyageRoute) => void; acceptanceEnabled?: boolean; autoRefuelParams?: { ship: Ship; speed: number; baseRealTime: number; loadingDurationOperationMs: number }; onRefuelDeparture?: () => void; }
+interface Props { departurePortId: string; destinationPortId: string; onEditedChange: (edited: boolean, route: ConfirmedVoyageRoute) => void; autoRefuelParams?: { ship: Ship; speed: number; baseRealTime: number; loadingDurationOperationMs: number }; onRefuelDeparture?: () => void; }
 type RefuelMethod = "departure" | "enRoute";
 const cells = new Map(hexMap.map(hex => [hex.id, hex]));
 const points = (q: number, r: number) => {
@@ -22,7 +23,7 @@ const points = (q: number, r: number) => {
     return `${center.x + MAP_HEX_SIZE * Math.cos(angle)},${center.y + MAP_HEX_SIZE * Math.sin(angle)}`;
   }).join(" ");
 };
-export function VoyageRouteEditor({ departurePortId, destinationPortId, onEditedChange, acceptanceEnabled = false, autoRefuelParams, onRefuelDeparture }: Props) {
+export function VoyageRouteEditor({ departurePortId, destinationPortId, onEditedChange, autoRefuelParams, onRefuelDeparture }: Props) {
   const [history, setHistory] = useState<VoyagePlanRouteDraft[]>([createInitialRouteDraft()]);
   const [refuelMethod, setRefuelMethod] = useState<RefuelMethod>("enRoute");
   const draft = history[history.length - 1];
@@ -99,27 +100,31 @@ export function VoyageRouteEditor({ departurePortId, destinationPortId, onEdited
   if (!result.ok) return <p role="alert">{result.message}</p>;
   const displayed = preview?.ok ? preview.route : result.route;
   return <section className="card detail-card" aria-label="航路編集">
-    <h3>{acceptanceEnabled ? "航海計画1：ルート編集" : "航海計画1：ルート編集（試用）"}</h3>
-    <p>海をタップして通過地点を追加、青い丸をドラッグして移動。港をタップして途中寄港を指定します。</p>
-    <div className="voyage-flow-actions" style={{ marginBottom: 8 }}>
-      <button type="button" className="btn btn-secondary" onClick={runAutoRefuel}>ルート自動編集</button>
-      <button type="button" className="btn btn-secondary" onClick={() => { setRefuelMethod("departure"); onRefuelDeparture?.(); }}>出発港で補油</button>
+    <h3>航路を決める</h3>
+    <p className="route-editor-lead">最短の航路が入っています。そのままでも出航できます。</p>
+    <details className="route-editor-help">
+      <summary>航路の変え方</summary>
+      <p>海のマスをタップすると通過地点が増えます。青い丸はドラッグで動かせます。港をタップすると途中で寄港して石炭を積めます。確定するまでお金も燃料も使いません。</p>
+    </details>
+    <div className="voyage-flow-actions route-editor-refuel">
+      <button type="button" className="btn btn-secondary" onClick={runAutoRefuel}>燃料が足りる航路を自動で組む</button>
+      <button type="button" className="btn btn-secondary" onClick={() => { setRefuelMethod("departure"); onRefuelDeparture?.(); }}>出発前に石炭を積む</button>
     </div>
-    {refuelMethod === "enRoute" && <p>燃料不足が予期される場合、寄港地と補油目標を自動で設定します。補油の余りは自動返金します。</p>}
-    {refuelMethod === "departure" && <p>{`出発港で石炭を補給します。開いた画面で目標量を選んで補給してください（${FUEL_PRICE_GOLD_PER_TON}G/t）。`}</p>}
-    {acceptanceEnabled ? <p>編集した航路は最終確認へ引き継ぎます。受注を確定するまでは保存・燃料消費を行いません。</p> : <p>編集結果の受注・保存はまだ未接続です。変更中は受注できません。「最短ルートへ戻す」で従来の受注に戻せます。</p>}
-    <label>編集する区間 <select value={activeSection} onChange={event => setSectionIndex(Number(event.target.value))}>
-      {result.route.sections.map((section, index) => <option key={index} value={index}>{index + 1}. {getPortById(section.fromPortId).name} → {getPortById(section.toPortId).name}</option>)}
-    </select></label>
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
-      <button type="button" disabled={history.length < 2} onClick={() => { setHistory(old => old.slice(0, -1)); setSelectedStop(null); setMessage(""); }}>取り消し</button>
-      <button type="button" onClick={() => { commit(createInitialRouteDraft()); setSectionIndex(0); setSelectedStop(null); }}>最短ルートへ戻す</button>
-      <button type="button" disabled={zoom <= 1} onClick={() => setZoom(old => Math.max(1, old / 1.25))}>縮小</button>
-      <button type="button" disabled={zoom >= 4} onClick={() => setZoom(old => Math.min(4, old * 1.25))}>拡大</button>
-      <button type="button" onClick={() => setZoom(1)}>全体表示</button>
+    {refuelMethod === "enRoute" && <p className="route-editor-note">燃料が足りなければ、寄る港と積む量を自動で決めます。積みすぎた分のお金は到着時に戻ります。</p>}
+    {refuelMethod === "departure" && <p className="route-editor-note">{`出発港で石炭を積みます。開いた画面で量を選んでください（${FUEL_PRICE_GOLD_PER_TON}G/t）。`}</p>}
+    <div className="route-editor-toolbar">
+      {result.route.sections.length > 1 && <label className="route-editor-section">区間 <select value={activeSection} onChange={event => setSectionIndex(Number(event.target.value))}>
+        {result.route.sections.map((section, index) => <option key={index} value={index}>{index + 1}. {getPortById(section.fromPortId).name} → {getPortById(section.toPortId).name}</option>)}
+      </select></label>}
+      <button type="button" className="route-tool" disabled={history.length < 2} onClick={() => { setHistory(old => old.slice(0, -1)); setSelectedStop(null); setMessage(""); }}>↶ 取り消し</button>
+      <button type="button" className="route-tool" onClick={() => { commit(createInitialRouteDraft()); setSectionIndex(0); setSelectedStop(null); }}>最短ルートへ戻す</button>
+      <span className="route-tool-group">
+        <button type="button" className="route-tool" aria-label="縮小" disabled={zoom <= 1} onClick={() => setZoom(old => Math.max(1, old / 1.25))}>－</button>
+        <button type="button" className="route-tool" aria-label="拡大" disabled={zoom >= 4} onClick={() => setZoom(old => Math.min(4, old * 1.25))}>＋</button>
+        <button type="button" className="route-tool" onClick={() => setZoom(1)}>全体</button>
+      </span>
     </div>
-    <p>計画距離 {result.totalDistanceNm}海里 ／ 最短との差 {shortest.ok ? result.totalDistanceNm - shortest.totalDistanceNm : "—"}海里</p>
-    <p>通過地点 {countWaypoints(draft)} / 8。拡大時は地図をスクロールして移動できます。</p>
+    <p className="route-editor-distance">計画距離 <strong>{result.totalDistanceNm}海里</strong>{shortest.ok && result.totalDistanceNm > shortest.totalDistanceNm ? `（最短より +${result.totalDistanceNm - shortest.totalDistanceNm}海里）` : "（最短）"} ・ 通過地点 {countWaypoints(draft)} / 8</p>
     <div style={{ overflow: "auto", maxHeight: "55vh", borderRadius: 12, background: MAP_COLORS.sea }}>
       <svg viewBox={getMapViewBox(worldMap.terrain.map(getMapCenter))} aria-label="編集可能な航路海図" style={{ display: "block", width: `${zoom * 100}%`, minWidth: zoom > 1 ? 600 * zoom : undefined }}
         onPointerMove={move} onPointerUp={event => finish(event)} onPointerCancel={event => finish(event, true)}
@@ -145,12 +150,12 @@ export function VoyageRouteEditor({ departurePortId, destinationPortId, onEdited
     </div>
     {candidate && <p role="status">{preview?.ok ? "候補航路：指を離すと確定します。" : preview && !preview.ok ? preview.message : "候補を確認中"}</p>}
     <p role="status" aria-live="polite">{message}</p>
-    {draft.legs.map((leg, section) => <div key={section}>{leg.waypointHexIds.map((id, index) => <p key={`${index}-${id}`}>通過地点 {section + 1}-{index + 1}：{id} <button type="button" onClick={() => commit(removeWaypoint(draft, section, index))}>削除</button></p>)}</div>)}
-    {draft.stops.map((stop, index) => <div key={stop.portId} style={{ border: selectedStop === index ? "2px solid #2563eb" : "1px solid #cbd5e1", padding: 8, marginTop: 8 }}>
+    {draft.legs.map((leg, section) => <div key={section}>{leg.waypointHexIds.map((id, index) => <p key={`${index}-${id}`} className="route-waypoint">通過地点 {section + 1}-{index + 1}：{getSeaPositionLabel(id)} <button type="button" className="route-tool" onClick={() => commit(removeWaypoint(draft, section, index))}>削除</button></p>)}</div>)}
+    {draft.stops.map((stop, index) => <div key={stop.portId} className={`route-stop${selectedStop === index ? " is-selected" : ""}`}>
       <p>途中港 {index + 1}：{getPortById(stop.portId).name}</p>
-      <label>補油後の目標 {stop.refuelTargetPercent}% <input type="range" min={0} max={100} step={1} value={stop.refuelTargetPercent} onChange={event => commit(setStopRefuelTarget(draft, index, Number(event.target.value)))} /></label>
-      {[50, 100].map(value => <button key={value} type="button" onClick={() => commit(setStopRefuelTarget(draft, index, value))}>{value === 50 ? "半載（50%）" : "満載（100%）"}</button>)}
-      <button type="button" onClick={() => { commit(removeStop(draft, index)); setSelectedStop(null); }}>寄港を削除</button><p>{`燃料単価 ${FUEL_PRICE_GOLD_PER_TON}G/t。目標以上の燃料は減らしません。`}</p>
+      <label>ここで石炭を何%まで積むか：{stop.refuelTargetPercent}% <input type="range" min={0} max={100} step={1} value={stop.refuelTargetPercent} onChange={event => commit(setStopRefuelTarget(draft, index, Number(event.target.value)))} /></label>
+      {[50, 100].map(value => <button key={value} type="button" className="route-tool" onClick={() => commit(setStopRefuelTarget(draft, index, value))}>{value === 50 ? "半載（50%）" : "満載（100%）"}</button>)}
+      <button type="button" className="route-tool" onClick={() => { commit(removeStop(draft, index)); setSelectedStop(null); }}>寄港をやめる</button><p className="route-editor-note">{`石炭は${FUEL_PRICE_GOLD_PER_TON}G/t。すでに目標より多く積んでいれば減らしません。`}</p>
     </div>)}
   </section>;
 }

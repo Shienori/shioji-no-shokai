@@ -82,3 +82,31 @@
   .voyage-flow { width: 100%; height: 100vh; height: 100dvh; max-height: 100dvh; border-radius: 0; }
   .voyage-flow-header { padding-top: max(14px, env(safe-area-inset-top)); }
 }
+
+/* 航路エディタ */
+.route-editor-lead { font-size: 14px; }
+.route-editor-help { margin: 6px 0 10px; font-size: 13px; color: var(--sub); }
+.route-editor-help > summary { cursor: pointer; color: var(--blue); }
+.route-editor-refuel { margin-bottom: 6px; }
+.route-editor-note { font-size: 12px; color: var(--sub); }
+.route-editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 6px; }
+.route-editor-section { display: flex; align-items: center; gap: 6px; width: 100%; font-size: 13px; color: var(--sub); }
+.route-editor-section select { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 14px; }
+.route-tool { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; }
+.route-tool:hover:not(:disabled) { border-color: var(--blue); }
+.route-tool:disabled { opacity: .4; cursor: not-allowed; }
+.route-tool-group { display: inline-flex; gap: 4px; margin-left: auto; }
+.route-editor-distance { font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+.route-editor-distance strong { color: var(--text); }
+.route-waypoint { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; margin-top: 6px; }
+.route-stop { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.route-stop.is-selected { border-color: var(--blue); }
+.route-stop .route-tool { margin: 4px 6px 0 0; }
+
+/* 速力と到着の目安 */
+.plan-speed-selector { border: none; padding: 0; margin: 0; }
+.plan-speed-selector > legend { font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+.plan-speed-selector p[role="status"] { font-size: 12px; color: var(--sub); margin-top: 4px; }
+.plan-eta-row span:last-child { font-size: 16px; font-weight: 700; color: var(--text); }
+.plan-fuel-ok { margin: 6px 0; color: var(--green); font-weight: 700; }
+.plan-refresh { margin: 8px 0; }

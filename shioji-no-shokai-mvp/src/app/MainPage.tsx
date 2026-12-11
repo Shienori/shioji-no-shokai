@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useGameStore } from "../state/gameStore";
 import { DevPanel } from "../debug/DevPanel";
+import { Toast } from "../ui/common/Toast";
 import { AppHeader } from "../ui/common/AppHeader";
 import { TabBar } from "../ui/common/TabBar";
 import { ContractBoard } from "../ui/contracts/ContractBoard";
@@ -34,6 +35,14 @@ export function MainPage() {
   const cancelContract = useGameStore((state) => state.cancelContract);
   const markArrivalReportRead = useGameStore((state) => state.markArrivalReportRead);
 
+  const [notice, setNotice] = useState<string | null>(null);
+  const clearNotice = useCallback(() => setNotice(null), []);
+  const handleCancel = (shipId: string) => {
+    const shipName = gameState.ships.find((ship) => ship.id === shipId)?.name ?? "船";
+    setNotice(cancelContract(shipId)
+      ? `依頼を取り消しました。${shipName}は港に残り、燃料の前払いは戻りました。`
+      : "取り消せませんでした。すでに出港しているか、保存に失敗しました。");
+  };
   const selectedPortId = gameState.selectedPortId;
   // 依頼の期限・受注可否・到着目安は、この描画の時刻ひとつで判定する。
   const now = Date.now();
@@ -57,6 +66,9 @@ export function MainPage() {
   const unreadReport = selectUnreadArrivalReport(gameState);
   const arrivalReport = unreadReport ? createArrivalReportContent(gameState, unreadReport) : null;
 
+  // タブを切り替えたら（受注後にホームへ戻ったときも）画面の先頭から見せる。
+  useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
+
   useEffect(() => {
     const element = background.current;
     if (!element) return;
@@ -72,6 +84,8 @@ export function MainPage() {
     selectContract(null);
     selectShip(null);
     setActiveTab("home");
+    const shipName = gameState.ships.find((ship) => ship.id === shipId)?.name ?? "船";
+    setNotice(`受注しました。${shipName}が積み込みを始めます。積み終えたら自動で出港します。`);
     return result;
   };
 
@@ -85,10 +99,11 @@ export function MainPage() {
       <main className="page"><div className="page-body">
         {arrivalReport ? <ArrivalReportPage report={arrivalReport} onClose={() => markArrivalReportRead(arrivalReport.voyageNumber)} />
           : activeTab === "contracts" ? <ContractBoard selectedPortId={selectedPortId} onSelectPort={(portId) => { selectContract(null); selectPort(portId); }} fixedContract={fixedContract} fixedContractAcceptance={fixedContractAcceptance} contracts={contracts} nextRefreshAt={gameState.nextRefreshAt} currentTime={now} acceptedContract={acceptedContract} activeShipView={activeShipView} onSelectContract={selectContract} />
-          : activeTab === "fleet" ? <FleetPanel ships={gameState.ships} voyage={voyage} contract={acceptedContract} onSelectShip={selectShip} onCancelContract={cancelContract} nowMs={gameState.currentGameTime} />
-          : <HomeScreen ships={gameState.ships} voyage={voyage} contract={acceptedContract} nowMs={gameState.currentGameTime} onOpenShip={selectShip} onCancelContract={cancelContract} onOpenBoard={(portId) => { selectContract(null); selectPort(portId); setActiveTab("contracts"); }} />}
+          : activeTab === "fleet" ? <FleetPanel ships={gameState.ships} voyage={voyage} contract={acceptedContract} onSelectShip={selectShip} onCancelContract={handleCancel} nowMs={gameState.currentGameTime} />
+          : <HomeScreen ships={gameState.ships} voyage={voyage} contract={acceptedContract} nowMs={gameState.currentGameTime} onOpenShip={selectShip} onCancelContract={handleCancel} onOpenBoard={(portId) => { selectContract(null); selectPort(portId); setActiveTab("contracts"); }} />}
       </div></main>
       <TabBar activeTab={activeTab} onChange={setActiveTab} contractsBadge={acceptableCount} />
+      {notice && <Toast message={notice} onDone={clearNotice} />}
       <DevPanel voyage={voyage} planningOpen={planningOpen} onReset={() => useGameStore.getState().resetGame()} />
     </div>
     {planningOpen && selectedContract && selectedContractId !== null && selectedRewardAmount !== null && <PlannedContractDetailScreen key={selectedContractId} offerId={selectedContractId} contract={selectedContract} rewardAmount={selectedRewardAmount} ships={gameState.ships} eligibleShips={eligibleShips} acceptReason={acceptReason} offeredDeadlineAt={selectedOffer?.deadlineAt ?? null} money={gameState.money} refuelControls={refuelControls} onAccept={(shipId, speed, review) => handleAccept(selectedContractId, shipId, speed, review)} onClose={() => selectContract(null)} />}
