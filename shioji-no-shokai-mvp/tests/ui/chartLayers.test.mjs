@@ -15,6 +15,8 @@ try {
   assert.ok(html.includes('data-chart-ship="潮鳴号"'), '船の印がない');
   assert.ok(html.includes('var(--chart-ocean)') && html.includes('var(--chart-route)'), '海図の色がテーマの変数になっていない');
   assert.ok(!/#D6EBF2|#C7D5AC/i.test(html), '古い明るい海図の色が残っている');
+  assert.ok(html.includes('data-chart-frame'), '海図の端の枠がない');
+  assert.ok(html.includes('data-terrain="deep_ocean"'), '湾口の外の未踏の外洋がない');
   for (const name of ['セレネ港', 'アルデラ港']) assert.ok(html.includes(name), `${name} の名札がない`);
 
   const [, , width, height] = getRouteViewBox([{ x: 0, y: 0 }, { x: 10, y: 10 }]).split(' ').map(Number);

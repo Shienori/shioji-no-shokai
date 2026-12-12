@@ -7,18 +7,17 @@ import { suggestAutoRoute } from "../../domain/voyage/autoRefuelPlan";
 import type { ConfirmedVoyageRoute, VoyagePlanRouteDraft } from "../../domain/voyage/voyagePlanTypes";
 import type { Ship } from "../../domain/types";
 import { FUEL_PRICE_GOLD_PER_TON } from "../../data/gameConstants";
-import { getMapCenter, getMapViewBox } from "../map/mapGeometry";
-import { worldMap } from "../../data/map/worldMap";
+import { frameViewBox, getMapCenter } from "../map/mapGeometry";
 import { applyHexTap, countWaypoints, createInitialRouteDraft, findSeaHexAtPoint, isRouteDraftEdited, removeStop, removeWaypoint, replaceWaypoint, setStopRefuelTarget } from "./routeDraftEdits";
 import { getRouteViewBox } from "../map/HexMap";
-import { ChartPorts, ChartRoute, ChartTerrain, hexPoints } from "../map/ChartLayers";
+import { ChartPorts, ChartRoute, ChartTerrain, MAP_FRAME, hexPoints } from "../map/ChartLayers";
 import { getSeaPositionLabel } from "../presenters/locationLabel";
 
 interface Props { departurePortId: string; destinationPortId: string; onEditedChange: (edited: boolean, route: ConfirmedVoyageRoute) => void; autoRefuelParams?: { ship: Ship; speed: number; baseRealTime: number; loadingDurationOperationMs: number }; onRefuelDeparture?: () => void; }
 type RefuelMethod = "departure" | "enRoute";
 const cells = new Map(hexMap.map(hex => [hex.id, hex]));
 const points = (q: number, r: number) => hexPoints(getMapCenter({ q, r }));
-const allViewBox = getMapViewBox(worldMap.terrain.map(getMapCenter));
+const allViewBox = frameViewBox(MAP_FRAME);
 export function VoyageRouteEditor({ departurePortId, destinationPortId, onEditedChange, autoRefuelParams, onRefuelDeparture }: Props) {
   const [history, setHistory] = useState<VoyagePlanRouteDraft[]>([createInitialRouteDraft()]);
   const [refuelMethod, setRefuelMethod] = useState<RefuelMethod>("enRoute");
