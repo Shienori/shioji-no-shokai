@@ -57,6 +57,24 @@ try {
   assert.throws(()=>predictVoyagePlan({...input,selectedSpeedKnots:8}),RangeError);
   const invalid=structuredClone(ship);invalid.fuel.remainingTons=NaN;
   assert.throws(()=>predictVoyagePlan({...input,ship:invalid}),RangeError);
+  // 風の予報込みの石炭：無風より少なくはならず、向かい風の予報では必要量が増える（到着予定は変えない）
+  const {PLAN_FORECAST_FUEL_NOTICE}=await load('domain/voyage/voyagePlanPrediction');
+  const longRoute=make('port_aldera','port_mira');
+  let headwind=null;
+  for(let i=0;i<80&&!headwind;i++){
+    const at=baseRealTime+i*3*3600000;
+    const calmPlan=predictVoyagePlan({...input,route:longRoute,baseRealTime:at});
+    const windPlan=predictVoyagePlan({...input,route:longRoute,baseRealTime:at,forecastCapturedAt:at});
+    assert.equal(windPlan.plannedEtaRealTime,calmPlan.plannedEtaRealTime);
+    assert.equal(windPlan.notice,PLAN_FORECAST_FUEL_NOTICE);
+    assert.equal(calmPlan.sections[0].forecastVoyageHours,null);
+    assert.ok(windPlan.totalRequiredFuelTons>=calmPlan.totalRequiredFuelTons-1e-12);
+    if(windPlan.sections[0].forecastVoyageHours>calmPlan.sections[0].voyageHours*1.05) headwind={calmPlan,windPlan};
+  }
+  assert.ok(headwind,'向かい風の予報になる時刻が見つからない');
+  close(headwind.windPlan.sections[0].requiredFuelTons,.2*headwind.windPlan.sections[0].forecastVoyageHours);
+  assert.equal(headwind.calmPlan.sections[0].fuelAssessment,'sufficient');
+  assert.notEqual(headwind.windPlan.sections[0].fuelAssessment,'sufficient');
   assert.equal(JSON.stringify(input),before);
   console.log('Issue 51 no-weather plan time, fuel and boundary assertions passed');
 } finally {if(server)await server.close();}

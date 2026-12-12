@@ -71,7 +71,7 @@ export function assertValidPlannedSave(state: GameState): void {
   requireValue(ship.currentHexId === expectedPosition && ship.status === (voyage.phase === "completed" ? "unloading" : voyage.phase), "ship position/status");
   requireValue(plan.settings.loadSpeedFactor === getHeavyLoadSpeedFactor(contract, ship), "load factor");
   const prediction = predictVoyagePlan({ route: plan.route, ship, selectedSpeedKnots: plan.settings.selectedSpeedKnots,
-    baseRealTime: contract.acceptedAt, loadingDurationOperationMs: snapshot.loadingDurationMs });
+    baseRealTime: contract.acceptedAt, loadingDurationOperationMs: snapshot.loadingDurationMs, forecastCapturedAt: contract.acceptedAt });
   requireValue(near(voyage.loadingCompletedAt, voyage.loadingStartedAt + snapshot.loadingDurationMs) &&
     near(voyage.departedAt, voyage.loadingCompletedAt) && near(voyage.departedRealTime, prediction.departureRealTime) &&
     near(voyage.forecastEtaRealTime, prediction.plannedEtaRealTime), "fixed plan times");

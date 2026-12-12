@@ -41,7 +41,7 @@ export function createConfirmedPlanVoyage(input: ConfirmedPlanVoyageInput): Voya
   const cargo = getContractCargoLot(contract);
   const loadingDurationOperationMs = cargo.loadingDurationMs;
   const prediction = predictVoyagePlan({ route: rebuilt.route, ship, selectedSpeedKnots,
-    baseRealTime: contract.acceptedAt, loadingDurationOperationMs });
+    baseRealTime: contract.acceptedAt, loadingDurationOperationMs, forecastCapturedAt: contract.acceptedAt });
   const prepayment = calculateFuelPrepaymentSummary(rebuilt.route, ship, prediction);
   const loadingCompletedAt = operationTime + loadingDurationOperationMs;
   const estimatedArrivalAt = operationTime + (prediction.plannedEtaRealTime - contract.acceptedAt) * GAME_TIME_MULTIPLIER;

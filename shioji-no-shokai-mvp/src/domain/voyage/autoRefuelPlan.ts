@@ -27,6 +27,7 @@ function evaluateDraft(params: AutoRefuelPlanParams, draft: VoyagePlanRouteDraft
       selectedSpeedKnots: params.selectedSpeedKnots,
       baseRealTime: params.baseRealTime,
       loadingDurationOperationMs: params.loadingDurationOperationMs,
+      forecastCapturedAt: params.baseRealTime,
     });
     return { built, plan };
   } catch {
