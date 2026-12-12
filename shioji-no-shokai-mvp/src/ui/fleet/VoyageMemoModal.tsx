@@ -62,7 +62,7 @@ export function VoyageMemoModal({ memos, voyage, contract, onClose }: VoyageMemo
             <div className="kv"><span>復帰港</span><span>{getPortNameOrUnknown(selectedMemo.fuelDepletionReturn.returnedToPortId)}</span></div>
             <div className="kv"><span>無料補充量</span><span>{formatCargoMeasure(selectedMemo.fuelDepletionReturn.fuelRefilledTons, "t")}</span></div>
           </div> : selectedMemo.cancellation ? <div className="voyage-memo-settlement">
-            <p>出発前に取り消しました。燃料の前払いは全額返金し、依頼主の評判が下がりました。</p>
+            <p>出発前に取り消しました。燃料の前払いは全額返金し、荷主の評判が下がりました。</p>
             <div className="kv"><span>取り消し日時</span><span>{formatDateTime(selectedMemo.cancellation.cancelledAtRealTime)}</span></div>
             <div className="kv"><span>燃料前払いの返金</span><span>+{formatGoldCompact(selectedMemo.cancellation.fuelRefundGold)}</span></div>
             <div className="kv"><span>取り消し料</span><span>-{formatGoldCompact(selectedMemo.cancellation.cancellationFee)}</span></div>

@@ -61,9 +61,6 @@ export interface Shipper {
   name: string;
   homePortId?: PortId;
   description?: string;
-  organizationType?: "guild";
-  primaryCargoIds?: CargoId[];
-  secondaryCargoIds?: CargoId[];
 }
 export interface ContractTemplate { id: ContractId; shipperId: ShipperId; routeId: RouteId; cargoId: CargoId; quantity: number; offeredReward: Gold; deadlineHours: number; difficulty: ContractDifficulty; /** 受け取る側が何に使いたいか（依頼文）。 */ purpose?: string; }
 export interface ContractRewardBreakdown { cargoValue: Gold; voyageDistanceAllowance: Gold; otherAdjustment: Gold; offeredReward: Gold; }
@@ -77,7 +74,7 @@ export interface VoyageMemoExpense { id: string; label: string; amount: Gold; }
 export interface VoyageMemoSettlement { offeredReward: Gold; latePenalty: Gold; receivedReward: Gold; expenses: VoyageMemoExpense[]; expense: Gold; fuelCost: Gold; finalPayout: Gold; settledAtRealTime: RealTimeMs; }
 /** 出発前の取り消しの記録。 */
 export interface VoyageMemoCancellation { cancelledAtRealTime: RealTimeMs; cancellationFee: Gold; fuelRefundGold: Gold; reputationChange: number; }
-export interface VoyageMemo { voyageNumber: number; label: string; contractId: ContractId; shipId: ShipId; shipName: string; routeLabel: string; /** 届け先の港（到着報告で荷受人を出すため）。 */ destinationPortId?: PortId; cargoLabel: string; acceptedAt: RealTimeMs; acceptedOperationTime: OperationTimeMs; plannedEtaRealTime: RealTimeMs; actualArrivalRealTime: RealTimeMs | null; etaDiffMinutes: number | null; settlement: VoyageMemoSettlement | null; /** 到着報告を読んだか（精算済みのときだけ意味がある）。 */ arrivalReportRead?: boolean; cancellation?: VoyageMemoCancellation; fuelConsumedTons?: FuelTons; fuelDepletionReturn?: FuelDepletionReturn; cargoLotSnapshot?: CargoLotSnapshot; }
+export interface VoyageMemo { voyageNumber: number; label: string; contractId: ContractId; shipId: ShipId; shipName: string; routeLabel: string; /** 届け先の港（到着報告で着荷主を出すため）。 */ destinationPortId?: PortId; cargoLabel: string; acceptedAt: RealTimeMs; acceptedOperationTime: OperationTimeMs; plannedEtaRealTime: RealTimeMs; actualArrivalRealTime: RealTimeMs | null; etaDiffMinutes: number | null; settlement: VoyageMemoSettlement | null; /** 到着報告を読んだか（精算済みのときだけ意味がある）。 */ arrivalReportRead?: boolean; cancellation?: VoyageMemoCancellation; fuelConsumedTons?: FuelTons; fuelDepletionReturn?: FuelDepletionReturn; cargoLotSnapshot?: CargoLotSnapshot; }
 /** 船ごとの仕事：引き受けた依頼と、その航海。依頼は1隻につき1件まで。 */
 export interface ShipAssignment { shipId: ShipId; contract: AcceptedContract; voyage: Voyage; }
 export interface ReputationState { shipperId: ShipperId; value: number; }

@@ -47,20 +47,20 @@
   color: var(--text);
 }
 
-.arrival-report-consignee {
+.arrival-report-comment {
   margin: 12px 0 0;
   padding: 10px 12px;
   border-radius: 8px;
   background: rgba(111, 179, 224, 0.08);
 }
 
-.arrival-report-consignee p {
+.arrival-report-comment p {
   margin: 0;
   font-size: 14px;
   color: var(--text);
 }
 
-.arrival-report-consignee footer {
+.arrival-report-comment footer {
   margin-top: 4px;
   font-size: 12px;
   color: var(--sub);

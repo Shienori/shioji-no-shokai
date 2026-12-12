@@ -17,7 +17,7 @@ try {
   const { buildVoyagePlanRoute } = await server.ssrLoadModule("/src/domain/voyage/voyagePlanRoute.ts");
   const { getRouteById } = await server.ssrLoadModule("/src/data/routes.ts");
   const { initialShip } = await server.ssrLoadModule("/src/data/ships.ts");
-  // 各港に依頼主が1つ（2026-12-11 の5港）
+  // 各港に発荷主が1つ（2026-12-11 の5港）
   const expected = [
     ["shipper_selene_farmers", "セレネ農漁組合", "port_selene"],
     ["shipper_aldera_merchants", "アルデラ商人会", "port_aldera"],
@@ -34,7 +34,7 @@ try {
   }
   assert.equal(findShipperById("unknown"), undefined);
   assert.equal(findShipperById(tutorialWheatContract.shipperId)?.name, "セレネ農漁組合");
-  // 受注計画ダイアログ（1段目）に依頼主を表示する
+  // 受注計画ダイアログ（1段目）に発荷主を表示する
   const render = contract => renderToStaticMarkup(createElement(PlannedContractDetailScreen, {
     offerId: contract.id, contract, rewardAmount: 1000, ships: [initialShip], eligibleShips: [initialShip], acceptReason: null,
     offeredDeadlineAt: Date.now() + 86400000, onAccept: () => {}, onClose: () => {},
@@ -58,16 +58,16 @@ try {
     const requester = findShipperById(contract.shipperId);
     assert.ok(requester, `Unregistered requester for ${contract.id}`);
     const html = render(contract);
-    assert.ok(html.includes("<span>依頼主</span>"));
+    assert.ok(html.includes("<span>発荷主</span>"));
     assert.ok(html.includes(requester.name));
-    // 現行仕様：詳細画面は依頼主名のみ表示し、説明文は表示しない
+    // 現行仕様：詳細画面は発荷主名のみ表示し、説明文は表示しない
     assert.equal(html.includes(requester.description), false);
     assert.ok(!html.includes("<span>荷主</span>"));
     const plannedConfirmation = renderConfirmation(contract);
     for (const label of ["使用船", "提示報酬", "計画到着（荷卸し前）", "到着期限", "燃料", "計画の詳細"]) {
       assert.ok(plannedConfirmation.includes(label), `Missing compact confirmation field ${label} for ${contract.id}`);
     }
-    assert.equal(plannedConfirmation.includes("<span>依頼主</span>"), false);
+    assert.equal(plannedConfirmation.includes("<span>発荷主</span>"), false);
     assert.equal(plannedConfirmation.includes("<span>荷主</span>"), false);
     assert.equal(plannedConfirmation.includes(requester.description), false);
     for (const label of ["確定HEXの通過順", "提示ID・テンプレートID", "通過地点："]) {
@@ -76,10 +76,10 @@ try {
   }
   const unknownContract = { ...tutorialWheatContract, shipperId: "unknown" };
   const unknown = render(unknownContract);
-  assert.ok(unknown.includes("不明な依頼主"));
+  assert.ok(unknown.includes("不明な荷主"));
   assert.ok(!unknown.includes("セレネ農漁組合"));
   const unknownConfirmation = renderConfirmation(unknownContract);
-  assert.equal(unknownConfirmation.includes("<span>依頼主</span>"), false);
+  assert.equal(unknownConfirmation.includes("<span>発荷主</span>"), false);
   assert.equal(unknownConfirmation.includes("セレネ農漁組合"), false);
   for (const label of ["使用船", "到着期限"]) assert.ok(unknownConfirmation.includes(label), label);
   assert.equal(submitted, 0, "Rendering must not accept a contract");

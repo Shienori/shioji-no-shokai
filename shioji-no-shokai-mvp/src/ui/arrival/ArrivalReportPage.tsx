@@ -26,10 +26,10 @@ export function ArrivalReportPage({ report, onClose }: Props) {
       <section className="arrival-report-letter" aria-label="船長からの報告">
         <p className="arrival-report-from">船長より</p>
         <p className="arrival-report-captain">{report.captainLine}</p>
-        {report.consignee && (
-          <blockquote className="arrival-report-consignee">
-            <p>「{report.consignee.line}」</p>
-            <footer>— {report.consignee.role}</footer>
+        {report.comment && (
+          <blockquote className="arrival-report-comment">
+            <p>「{report.comment.line}」</p>
+            <footer>— {report.comment.speaker}</footer>
           </blockquote>
         )}
       </section>

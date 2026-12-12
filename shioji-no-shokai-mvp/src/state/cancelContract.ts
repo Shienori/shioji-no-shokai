@@ -1,4 +1,4 @@
-// 出発前の取り消し：前払いの燃料代を全額返し、依頼主の評判を下げ、船を出発港で待機に戻す。
+// 出発前の取り消し：前払いの燃料代を全額返し、荷主の評判を下げ、船を出発港で待機に戻す。
 import type { GameState, Ship } from "../domain/types";
 import { getRouteById } from "../data/routes";
 import { getPortHexId } from "../data/map/hexMap";

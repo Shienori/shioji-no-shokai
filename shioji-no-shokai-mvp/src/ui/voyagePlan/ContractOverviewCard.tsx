@@ -19,7 +19,7 @@ interface Props {
   deadlineAt: number;
 }
 
-/** 受注計画1段目の依頼の概要（依頼主・荷受人・貨物・距離・期限・報酬と差引）。 */
+/** 受注計画1段目の依頼の概要（発荷主・着荷主・貨物・距離・期限・報酬と差引）。 */
 export function ContractOverviewCard({ contract, cargo, rewardAmount, acceptance, deadlineAt }: Props) {
   const endpoints = getRouteById(contract.routeId);
   const distanceLabel = useMemo(() => {
@@ -34,8 +34,8 @@ export function ContractOverviewCard({ contract, cargo, rewardAmount, acceptance
       <div className="contract-offer-content"><h3>{cargo?.cargoName ?? "貨物情報確認不可"}の輸送</h3><p className="contract-offer-meta">{getPortById(endpoints.fromPortId).name} → {getPortById(endpoints.toPortId).name}</p></div>
     </div>
     <span className={`contract-acceptance-badge ${acceptance.canAccept ? "is-available" : "is-unavailable"}`}>{acceptance.canAccept ? "受注可能" : "受注不可"}{!acceptance.canAccept && `：${acceptance.reason}`}</span>
-    <div className="kv"><span>依頼主</span><span>{findShipperById(contract.shipperId)?.name ?? "不明な依頼主"}</span></div>
-    <div className="kv"><span>荷受人</span><span>{getConsigneeByPortId(endpoints.toPortId).role}（{getPortById(endpoints.toPortId).name}）</span></div>
+    <div className="kv"><span>発荷主</span><span>{findShipperById(contract.shipperId)?.name ?? "不明な荷主"}</span></div>
+    <div className="kv"><span>着荷主</span><span>{getConsigneeByPortId(endpoints.toPortId).name}（{getPortById(endpoints.toPortId).name}）</span></div>
     {contract.purpose && <div className="kv"><span>依頼の内容</span><span>{contract.purpose}</span></div>}
     <div className="kv"><span>貨物・数量</span><span>{cargo?.label ?? "貨物情報を確認できません"}</span></div>
     <div className="kv"><span>距離</span><span>{distanceLabel}</span></div>
