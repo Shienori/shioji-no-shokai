@@ -45,11 +45,11 @@ try {
   const route = getRouteById(tutorialWheatContract.routeId);
   const schedule = calculateContractSchedule(tutorialWheatContract, route, generatedAt);
   assert.equal(schedule.deadlineAt, roundUp(generatedAt + tutorialWheatContract.deadlineHours * hour / GAME_TIME_MULTIPLIER));
-  // 標準所要時間＝最短経路の実航行距離（海HEX数×15海里）を6ノットで走る時間
+  // 標準所要時間＝最短経路の実航行距離（海HEX数×20海里）を6ノットで走る時間
   assert.equal(schedule.voyageDurationMs, getShortestSailingDistanceNm(route.fromPortId, route.toPortId) / 6 * hour / GAME_TIME_MULTIPLIER);
   // チュートリアル依頼も通常依頼と同じ式（ロット貨物量×最短経路距離）で報酬を出す（2026-12-10 決定）。
-  // 袋詰め小麦8ロット＝8t・12m³、実際に走る30海里。運賃の桁は 1/10（2026-12-11）。報酬も走る距離で計算（2026-12-11）→ 270G。
-  assert.equal(calculateTemplateOfferedReward(tutorialWheatContract), 270);
+  // 袋詰め小麦8ロット＝8t・12m³、実際に走る40海里（1マス20海里、2026-12-12）。運賃の桁は 1/10（2026-12-11）。報酬も走る距離で計算（2026-12-11）→ 352G。
+  assert.equal(calculateTemplateOfferedReward(tutorialWheatContract), 352);
   passed += 1;
   for (const template of contractTemplates.filter(item => item.id !== tutorialWheatContract.id)) {
     const route = getRouteById(template.routeId);

@@ -11,7 +11,8 @@ export interface MapHex {
   portId?: string;
 }
 
-export const HEX_DISTANCE_NM = 15;
+/** 1マス（海HEX1つ）の距離。短距離の航海が実時間1〜2時間（6倍速）になる幅。 */
+export const HEX_DISTANCE_NM = 20;
 
 export function getHexKey(hex: AxialHex): string {
   return `${hex.q},${hex.r}`;

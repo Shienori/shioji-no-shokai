@@ -33,7 +33,7 @@ try {
   const state = store.getState().gameState;
   const loading = getHomeShipView(state.ships[0], voyageOf(state), contractOf(state), state.currentGameTime);
   assert.equal(loading.headline, 'セレネ港で積み込み中（このあとアルデラ港へ）');
-  assert.equal(loading.contract.rewardLabel, '270 G');
+  assert.equal(loading.contract.rewardLabel, '352 G');
   assert.match(loading.card.etaLabel, /ごろ（あと/);
   assert.ok(loading.map.routeHexIds.length > 1, '航路が出ていない');
   console.log('home view assertions passed');

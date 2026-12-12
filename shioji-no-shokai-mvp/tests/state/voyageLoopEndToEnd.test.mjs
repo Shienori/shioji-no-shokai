@@ -18,14 +18,26 @@ try {
   const {calculateContractSchedule}=await load('domain/contract/contractSchedule');
   const {evaluateContractAcceptance}=await load('domain/contract/contractAcceptance');
   const {loadGame}=await load('persistence/save');
+  const {suggestAutoRoute}=await load('domain/voyage/autoRefuelPlan');
+  const {getContractCargoLot}=await load('domain/cargo/lotContract');
   const g=()=>store.getState().gameState;
 
+  // 通常の画面と同じく、燃料が足りなければ「燃料が足りる航路を自動で組む」（風の予報込み）か出発港での石炭補給を使ってから受注する。
   function planAndAccept(offerId,template,deadlineAt) {
-    const endpoints=getRouteById(template.routeId),ship=g().ships[0];
-    const built=buildVoyagePlanRoute({departurePortId:endpoints.fromPortId,destinationPortId:endpoints.toPortId},{stops:[],legs:[{waypointHexIds:[]}]});
+    const endpoints=getRouteById(template.routeId);
+    const fixed={departurePortId:endpoints.fromPortId,destinationPortId:endpoints.toPortId};
+    let ship=g().ships[0];
+    const suggestion=suggestAutoRoute({endpoints:fixed,ship,selectedSpeedKnots:ship.cruisingSpeedKnots,baseRealTime:now,
+      loadingDurationOperationMs:getContractCargoLot(template).loadingDurationMs});
+    assert.notEqual(suggestion.status,'infeasible',suggestion.message);
+    if(suggestion.departureShortfallTons>0){
+      assert.equal(store.getState().refuelShip(ship.id,suggestion.requiredDepartureFuelTons).ok,true);ship=g().ships[0];
+    }
+    const built=buildVoyagePlanRoute(fixed,suggestion.draft);
     assert.equal(built.ok,true);
     const review=createConfirmedPlanReview(offerId,template,ship,built.route,ship.cruisingSpeedKnots,now,
       deadlineAt??calculateContractSchedule(template,endpoints,now).deadlineAt);
+    assert.equal(review.prediction.hasFuelShortage,false);
     const result=store.getState().acceptContract(offerId,ship.id,ship.cruisingSpeedKnots,review);
     assert.equal(result?.kind,'accepted');
     assert.ok(voyageOf(g())?.plannedNavigation);assert.ok(contractOf(g()));

@@ -73,7 +73,7 @@ try {
   assert.equal(cancelContractTransition(beforeSettle, review.shipId, start).kind, 'rejected');
   const memo = state.voyageMemos[0];
   assert.ok(memo.settlement);
-  assert.equal(memo.settlement.finalPayout, 270);
+  assert.equal(memo.settlement.finalPayout, 352);
   assert.deepEqual(memo.settlement.expenses, []);
   assert.equal(state.money, beforeSettle.money + memo.settlement.finalPayout);
   assert.equal(settleContractTransition(state, start).kind, 'rejected');

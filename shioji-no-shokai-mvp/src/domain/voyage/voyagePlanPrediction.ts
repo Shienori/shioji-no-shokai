@@ -5,11 +5,15 @@ import { buildRouteWindLegs } from "./routeWind";
 import { getHexById } from "../../data/map/hexMap";
 import { calculateFuelRate } from "../ship/shipPerformance";
 import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
+import { createVoyagePlanForecast } from "./voyagePlanForecast";
+import { buildPlanTimeline, evaluatePlanWeather } from "../weather/planWeather";
 
 const HOUR_MS = 3_600_000;
 // Comparison only; no display rounding. Boundary test offsets are 1e-8 tons.
 export const PLAN_FUEL_RELATIVE_TOLERANCE = Number.EPSILON * 32;
 export const PLAN_VALUE_NOTICE = "風・積載による減速は含まない計画値です。実際の消費量は変わります";
+/** 燃料だけ風の予報を入れたとき。到着予定（計画の時刻）は風を含まないまま。 */
+export const PLAN_FORECAST_FUEL_NOTICE = "石炭は風の予報を入れて見積もっています。到着予定は風を含まない計画の時刻で、実際の消費量は変わります";
 export type PlanFuelAssessment = "insufficient" | "lowReserve" | "sufficient";
 export const PLAN_FUEL_MESSAGES: Record<PlanFuelAssessment, string> = {
   insufficient: "目的地までの燃料が足りません",
@@ -22,11 +26,19 @@ export interface VoyagePlanPredictionInput {
   selectedSpeedKnots: number;
   baseRealTime: number;
   loadingDurationOperationMs: number;
+  /**
+   * この時刻に発表されている風の予報で、区間ごとの航海時間（＝石炭の必要量）を見積もる。
+   * 向かい風で遅くなる分だけ必要量を増やす（追い風でも無風より少なくはしない）。
+   * 省略すると無風の計算だけ。到着予定の時刻はどちらでも風を含まない。
+   */
+  forecastCapturedAt?: number;
 }
 export interface SectionPrediction {
   sectionIndex: number;
   distanceNm: number;
   voyageHours: number;
+  /** 予報の風でなぞった航海時間（ゲーム内の時間）。予報を使わないときは null。 */
+  forecastVoyageHours: number | null;
   plannedDepartureRealTime: number;
   plannedArrivalRealTime: number;
   requiredFuelTons: number;
@@ -65,7 +77,7 @@ export function assessPlanFuel(availableTons: number, requiredTons: number): Pla
   if (!atLeast(availableTons, requiredTons)) return "insufficient";
   return atLeast(availableTons, requiredTons * 1.2) ? "sufficient" : "lowReserve";
 }
-/** Issue #51 simple plan only. No forecast, load factor, clock, save or real fuel changes. */
+/** 航海計画の見積もり。到着予定は無風・固定速力。石炭は forecastCapturedAt があれば風の予報込み。積載・保存・実際の燃料は変えない。 */
 export function predictVoyagePlan(input: VoyagePlanPredictionInput): VoyagePlanPrediction {
   const { route, ship, selectedSpeedKnots: speed } = input;
   if (ship.kind !== "powered" || !isValidShipFuel(ship.fuel)) throw new RangeError("Valid powered ship fuel required");
@@ -111,6 +123,7 @@ export function predictVoyagePlan(input: VoyagePlanPredictionInput): VoyagePlanP
   const fuelRate = calculateFuelRate(speed, ship.fuel.referenceConsumptionTonsPerVoyageHour, ship.fuel.referenceSpeedKnots);
   const departureRealTime = input.baseRealTime + input.loadingDurationOperationMs / GAME_TIME_MULTIPLIER;
   if (!validTime(departureRealTime)) throw new RangeError("Departure overflow");
+  const forecastHours = estimateForecastVoyageHours(input, departureRealTime, speed);
   let remaining: number | null = ship.fuel.remainingTons;
   let totalDistanceNm = 0;
   let totalRequiredFuelTons = 0;
@@ -118,7 +131,8 @@ export function predictVoyagePlan(input: VoyagePlanPredictionInput): VoyagePlanP
   const sections: SectionPrediction[] = [];
   for (const [index, distanceNm] of distances.entries()) {
     const voyageHours = distanceNm / speed;
-    const requiredFuelTons = fuelRate * voyageHours;
+    const forecastVoyageHours = forecastHours?.[index] ?? null;
+    const requiredFuelTons = fuelRate * Math.max(voyageHours, forecastVoyageHours ?? 0);
     if (!Number.isFinite(requiredFuelTons) || requiredFuelTons <= 0) throw new RangeError("Invalid section fuel");
     const plannedDepartureRealTime = departureRealTime + totalDistanceNm / speed * HOUR_MS / GAME_TIME_MULTIPLIER;
     totalDistanceNm += distanceNm;
@@ -131,14 +145,30 @@ export function predictVoyagePlan(input: VoyagePlanPredictionInput): VoyagePlanP
     const arrivalFuelTons: number | null = remaining === null || fuelAssessment === "insufficient" ? null : Math.max(0, remaining - requiredFuelTons);
     const target = route.sections[index].refuelTargetPercent;
     const after: number | null = arrivalFuelTons === null ? null : target === undefined ? arrivalFuelTons : Math.max(arrivalFuelTons, ship.fuel.capacityTons * (target / 100));
-    sections.push({ sectionIndex: index, distanceNm, voyageHours, plannedDepartureRealTime, plannedArrivalRealTime,
+    sections.push({ sectionIndex: index, distanceNm, voyageHours, forecastVoyageHours, plannedDepartureRealTime, plannedArrivalRealTime,
       requiredFuelTons, startingFuelTons, fuelAssessment, arrivalFuelTons,
       refuelAddedTons: arrivalFuelTons === null || after === null ? null : after - arrivalFuelTons,
       departureAfterRefuelTons: after });
     remaining = after;
   }
-  return { modelVersion: "simple-voyage-plan-v1", notice: PLAN_VALUE_NOTICE, departureRealTime,
+  return { modelVersion: "simple-voyage-plan-v1", notice: forecastHours ? PLAN_FORECAST_FUEL_NOTICE : PLAN_VALUE_NOTICE, departureRealTime,
     plannedEtaRealTime: sections[sections.length - 1].plannedArrivalRealTime,
     totalDistanceNm, totalVoyageHours: totalDistanceNm / speed, totalRequiredFuelTons,
     finalFuelTons: remaining, hasFuelShortage, sections };
+}
+
+/** 予報の風で航路をなぞり、区間ごとの航海時間（ゲーム内の時間）を返す。予報を作れなければ null（無風の計算に戻す）。 */
+function estimateForecastVoyageHours(input: VoyagePlanPredictionInput, departureRealTime: number, speed: number): number[] | null {
+  if (input.forecastCapturedAt === undefined) return null;
+  try {
+    const forecast = createVoyagePlanForecast(input.route, input.forecastCapturedAt);
+    const timeline = buildPlanTimeline(input.route, input.baseRealTime, departureRealTime, speed);
+    const { passages } = evaluatePlanWeather(timeline, forecast);
+    const hours = input.route.sections.map((_, index) => passages
+      .filter(passage => passage.sectionIndex === index)
+      .reduce((sum, passage) => sum + (passage.forecastEndsAt - passage.forecastStartsAt), 0) * GAME_TIME_MULTIPLIER / HOUR_MS);
+    return hours.every(value => Number.isFinite(value) && value > 0) ? hours : null;
+  } catch {
+    return null;
+  }
 }

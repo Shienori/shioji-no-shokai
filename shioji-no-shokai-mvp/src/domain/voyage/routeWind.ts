@@ -31,7 +31,7 @@ export function getHexHeadingDeg(from: Axial, to: Axial): number {
 
 /**
  * Converts an existing port-to-port path without searching or changing distance.
- * One 15nm leg per sea HEX; port HEXes add no distance and receive no weather.
+ * One HEX_DISTANCE_NM (20nm) leg per sea HEX; port HEXes add no distance and receive no weather.
  * A sea HEX uses the outgoing direction toward the next path HEX, including
  * the destination port. At bends this is an explicit representative heading,
  * not a continuous turn inside the HEX.
