@@ -17,19 +17,33 @@ export function ceilTo1Minute(realTimeMs: number): number {
   return Math.ceil(realTimeMs / intervalMs) * intervalMs;
 }
 
-export function formatDateTime(realTimeMs: number): string {
-  const date = new Date(realTimeMs);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = date.getDate().toString().padStart(2, "0");
-  const weekday = WEEKDAY_LABELS[date.getDay()];
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${year}/${month}/${day}（${weekday}）${hours}:${minutes}`;
+/** 画面に出す時刻はすべて日本時間（JST、UTC+9・夏時間なし）。端末の時刻帯には左右されない。 */
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+export interface JstDateParts { year: number; month: number; day: number; weekday: number; hours: number; minutes: number; seconds: number; }
+
+/** 実時間を日本時間の年・月(1〜12)・日・曜日(0=日)・時・分・秒に分ける。 */
+export function getJstParts(realTimeMs: number): JstDateParts {
+  const date = new Date(realTimeMs + JST_OFFSET_MS);
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate(), weekday: date.getUTCDay(),
+    hours: date.getUTCHours(), minutes: date.getUTCMinutes(), seconds: date.getUTCSeconds() };
 }
 
-export function formatGameTime(realTimeMs: number): string {
-  return formatDateTime(realTimeMs);
+/** 日本時間の日付の通し番号（同じ日なら同じ値、翌日なら+1）。 */
+export function getJstDayNumber(realTimeMs: number): number {
+  return Math.floor((realTimeMs + JST_OFFSET_MS) / (24 * 60 * 60 * 1000));
+}
+
+export function formatJstWeekday(weekday: number): string {
+  return WEEKDAY_LABELS[weekday];
+}
+
+const pad2 = (value: number) => String(value).padStart(2, "0");
+
+/** 「2026/12/12（土）17:00」（日本時間）。 */
+export function formatDateTime(realTimeMs: number): string {
+  const { year, month, day, weekday, hours, minutes } = getJstParts(realTimeMs);
+  return `${year}/${pad2(month)}/${pad2(day)}（${WEEKDAY_LABELS[weekday]}）${pad2(hours)}:${pad2(minutes)}`;
 }
 
 export function formatDuration(ms: number): string {

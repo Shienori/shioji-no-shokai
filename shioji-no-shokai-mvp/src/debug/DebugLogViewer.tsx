@@ -1,13 +1,14 @@
 import { useState, useSyncExternalStore } from "react";
 import { clearDebugLogs, getDebugLogs, subscribeDebugLogs } from "./debugLog";
+import { getJstParts } from "../domain/time/time";
 import type { DebugLogEntry, DebugLogLevel } from "./debugLog";
 
 const LEVEL_LABELS: Record<DebugLogLevel, string> = { error: "エラー", warn: "注意", info: "情報", debug: "記録" };
 const SHOWN = 50;
 
 function formatLogTime(at: number): string {
-  const date = new Date(at);
-  return [date.getHours(), date.getMinutes(), date.getSeconds()].map((part) => String(part).padStart(2, "0")).join(":");
+  const date = getJstParts(at);
+  return [date.hours, date.minutes, date.seconds].map((part) => String(part).padStart(2, "0")).join(":");
 }
 
 function describeData(entry: DebugLogEntry): string | null {
