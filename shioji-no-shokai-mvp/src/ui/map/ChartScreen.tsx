@@ -45,6 +45,8 @@ const ARROWS = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"];
 type Layer = "wind" | "weather" | "pressure";
 const LAYERS: { id: Layer; label: string }[] = [{ id: "wind", label: "風" }, { id: "weather", label: "天候" }, { id: "pressure", label: "気圧" }];
 const STEP_MS = 10 * 60_000;
+/** ゲーム内の時刻は画面に出さず、朝・昼・夕・夜の言葉だけにする。 */
+const partOfDay = (hour: number) => hour >= 5 && hour < 9 ? "朝" : hour >= 9 && hour < 16 ? "昼" : hour >= 16 && hour < 19 ? "夕" : "夜";
 const formatOffset = (ms: number) => { const minutes = Math.round(ms / 60_000); const h = Math.floor(minutes / 60), m = minutes % 60; return h === 0 ? `${m}分後` : m === 0 ? `${h}時間後` : `${h}時間${m}分後`; };
 
 /**
@@ -160,7 +162,7 @@ export function ChartScreen({ ships, voyage, contract, nowMs, onClose }: Props) 
         {detail && view.contract && <div className="chart-progress" aria-label={`航路の進み具合 ${view.card.progressPercent}%`}><div style={{ width: `${view.card.progressPercent}%` }} /></div>}
       </>}
       <label className="chart-time">
-        <span className="chart-time-label">{offsetMs === 0 ? "いまの海" : `予報（${formatOffset(offsetMs)}）`} <strong>{formatClockTime(targetMs, nowMs)}</strong>{detail && `（ゲーム内 ${gameHour}時ごろ・${gameHour >= 6 && gameHour < 18 ? "昼" : "夜"}）`}</span>
+        <span className="chart-time-label">{offsetMs === 0 ? "いまの海" : `予報（${formatOffset(offsetMs)}）`} <strong>{formatClockTime(targetMs, nowMs)}</strong>{`・${partOfDay(gameHour)}`}</span>
         <input aria-label="表示する時刻（いまから1日先まで）" type="range" min={0} max={WIND_FORECAST_LOOKAHEAD_MS} step={STEP_MS} value={offsetMs} onChange={event => setOffsetMs(Number(event.target.value))} />
         {detail && <span className="chart-time-ends"><span>いま</span><span>つまみを動かすと予報の風・天候・気圧に変わります</span><span>1日先</span></span>}
       </label>
