@@ -19,18 +19,18 @@ try {
   const route = built.route;
   const start = Date.UTC(2026,10,3);
   const calm = (_id,t) => ({wind: {speedMps: 0, fromDeg: null}, startsAt: t, endsAt: t + 86400000});
-  const input = {route, settings, checkpoint: createPlannedVoyageCheckpoint(route,start), fuel, untilRealTime: start + 10000000, readActualWind: calm};
+  const input = {route, settings, checkpoint: createPlannedVoyageCheckpoint(route,start), fuel, untilRealTime: start + 14000000, readActualWind: calm};
   const before = JSON.stringify(input);
   const full = advancePlannedVoyage(input);
   assert.equal(full.status, 'arrived');
-  assert.equal(full.arrivalRealTime, start + 7500000);
+  assert.equal(full.arrivalRealTime, start + 10000000);
   assert.equal(full.checkpoint.portCalls.length, 1);
   const call = full.checkpoint.portCalls[0];
   assert.equal(call.portId, 'port_aldera');
-  assert.equal(call.arrivedAtRealTime, start + 3000000);
-  assert.ok(Math.abs(call.addedFuelTons - 1) < 1e-10);
-  assert.ok(Math.abs(full.fuel.remainingTons - 3.5) < 1e-10);
-  assert.ok(Math.abs(full.checkpoint.totalFuelUsedTons - 2.5) < 1e-10);
+  assert.equal(call.arrivedAtRealTime, start + 4000000);
+  assert.ok(Math.abs(call.addedFuelTons - 4/3) < 1e-10);
+  assert.ok(Math.abs(full.fuel.remainingTons - 3) < 1e-10);
+  assert.ok(Math.abs(full.checkpoint.totalFuelUsedTons - 10/3) < 1e-10);
   assert.equal(JSON.stringify(input), before);
   // Cut exactly at the intermediate arrival, then serialize and resume.
   const first = advancePlannedVoyage({...input, untilRealTime: call.arrivedAtRealTime});

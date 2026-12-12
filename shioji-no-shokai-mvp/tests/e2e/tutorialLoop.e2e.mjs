@@ -68,7 +68,7 @@ try {
   // 到着報告：受取額だけ所持金が増えている（燃料の前払い残りも戻る）
   const finalText = await page.locator('.arrival-report-payout-value').innerText();
   const finalAmount = parseGold(finalText);
-  assert.equal(finalAmount, 270, `受取額が想定と違う: ${finalText}`);
+  assert.equal(finalAmount, 352, `受取額が想定と違う: ${finalText}`);
   assert.ok(parseGold(await money.innerText()) >= moneyAfterAccept + finalAmount, '所持金が増えていない');
   await reportClose.click();
   assert.equal(await reportClose.count(), 0);
@@ -78,7 +78,7 @@ try {
   await page.getByRole('button', { name: '航海メモ', exact: true }).click();
   await page.getByRole('dialog', { name: '航海メモ' }).getByRole('button', { name: /V\.01/ }).click();
   const memo = page.getByRole('dialog', { name: 'V.01' });
-  await assert.doesNotReject(memo.getByText('270G').first().waitFor({ timeout: 5000 }));
+  await assert.doesNotReject(memo.getByText('352G').first().waitFor({ timeout: 5000 }));
   await page.keyboard.press('Escape');
   assert.equal(await page.getByRole('dialog').count(), 0, 'Esc で航海メモが閉じない');
   await page.getByRole('button', { name: '戻る', exact: true }).click();

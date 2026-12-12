@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { voyageOf, contractOf, withAssignment } from '../../helpers/assignment.mjs';
+import { assertNearlyEqual } from '../../helpers/nearlyEqual.mjs';
 import {createServer} from 'vite';
 import {fileURLToPath} from 'node:url';
 let server;
@@ -48,7 +49,8 @@ try {
   assert.equal(contractOf(full).id,contract.id);assert.equal(full.voyageMemos[0].settlement,null);// 到着時に前払金の未使用分が返金される（受注時の前払いはこのテストの初期状態に含めない）
   assert.equal(voyageOf(full).fuelPrepayment.status,'settled');assert.equal(full.money,1000+voyageOf(full).fuelPrepayment.refundedGold);
   assert.equal(full.voyageMemos[0].fuelConsumedTons,voyageOf(full).plannedNavigation.checkpoint.totalFuelUsedTons);
-  assert.deepEqual(at(JSON.parse(JSON.stringify(sailing)),departure+86400000),full);
+  // 途中から進め直しても同じ結果になる（燃料の足し算の順が違うので、小数の誤差 1e-9 までは同じとみなす）
+  assertNearlyEqual(at(JSON.parse(JSON.stringify(sailing)),departure+86400000),full);
   assert.equal(at(full,departure+86400001).ships[0].fuel.remainingTons,full.ships[0].fuel.remainingTons);
   const arrival=voyageOf(full).plannedNavigation.checkpoint.processedRealTime;
   assert.equal(voyageOf(at(seed,arrival)).phase,'unloading');

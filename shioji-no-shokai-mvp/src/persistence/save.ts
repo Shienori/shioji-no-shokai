@@ -10,7 +10,7 @@ export function saveGame(state: GameState): void {
 }
 
 export function loadGame(): GameState | null {
-  // 現在の版（v10）のキーだけを読む。v9 以前のデータは読まず、消しもしない（新規開始になる）。
+  // 現在の版（v11、1マス20海里）のキーだけを読む。v10 以前のデータは読まず、消しもしない（新規開始になる）。
   const raw = localStorage.getItem(SAVE_KEY);
   if (!raw) return null;
   let parsed: SaveData;

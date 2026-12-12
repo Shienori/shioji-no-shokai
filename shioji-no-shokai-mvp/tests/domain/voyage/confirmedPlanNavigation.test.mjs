@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { assertNearlyEqual } from '../../helpers/nearlyEqual.mjs';
 import {createServer} from 'vite';
 import {fileURLToPath} from 'node:url';
 let server;
@@ -18,25 +19,26 @@ try {
   const seed={id:'adapter-voyage',shipId:originalShip.id,contractId:'adapter-contract',phase:'loading',departedRealTime:start};
   const plan=createPlannedVoyageState({voyage:seed,ship:originalShip,route:built.route,selectedSpeedKnots:6,loadSpeedFactor:1});
   const ship={...originalShip,status:'sailing',activeContractId:seed.contractId};
-  const voyage={...seed,phase:'sailing',plannedNavigation:plan,forecastEtaRealTime:start+7500000,
+  const voyage={...seed,phase:'sailing',plannedNavigation:plan,forecastEtaRealTime:start+10000000,
     lastProcessedRealTime:start,currentSeaHexIndex:0,distanceIntoHexNm:0};
   const calm=(_id,time)=>({wind:{speedMps:0,fromDeg:null},startsAt:time,endsAt:time+86400000});
   const before=JSON.stringify({ship,voyage});
-  const full=advance(voyage,ship,start+10000000,calm);
+  const full=advance(voyage,ship,start+14000000,calm);
   assert.equal(full.navigation.status,'arrived');
-  assert.equal(full.navigation.arrivalRealTime,start+7500000);
+  assert.equal(full.navigation.arrivalRealTime,start+10000000);
   assert.equal(full.ship.currentHexId,getPortHexId('port_rigel'));
   assert.equal(full.voyage.forecastEtaRealTime,voyage.forecastEtaRealTime);
   assert.equal(full.voyage.phase,'sailing');
   assert.equal(full.voyage.plannedNavigation.checkpoint.portCalls.length,1);
-  assert.ok(Math.abs(full.ship.fuel.remainingTons-3.5)<1e-10);
-  assert.ok(Math.abs(full.voyage.plannedNavigation.checkpoint.totalFuelUsedTons-2.5)<1e-10);
+  assert.ok(Math.abs(full.ship.fuel.remainingTons-3)<1e-10);
+  assert.ok(Math.abs(full.voyage.plannedNavigation.checkpoint.totalFuelUsedTons-10/3)<1e-10);
   assert.equal(JSON.stringify({ship,voyage}),before);
-  const first=advance(voyage,ship,start+3000000,calm);
+  const first=advance(voyage,ship,start+5000000,calm);
   assert.equal(first.voyage.plannedNavigation.checkpoint.currentSectionIndex,1);
   const saved=JSON.parse(JSON.stringify({voyage:first.voyage,ship:first.ship}));
-  assert.deepEqual(advance(saved.voyage,saved.ship,start+10000000,calm),full);
-  assert.deepEqual(advance(full.voyage,full.ship,start+10000000,calm),full);
+  // 途中で保存して読み直しても同じ結果（足す順の違いによる小数の誤差は許す）
+  assertNearlyEqual(advance(saved.voyage,saved.ship,start+14000000,calm),full);
+  assert.deepEqual(advance(full.voyage,full.ship,start+14000000,calm),full);
   const absent=advance(voyage,ship,start+1000000,()=>null);
   assert.equal(absent.navigation.status,'windUnavailable');
   assert.equal(absent.ship.fuel.remainingTons,ship.fuel.remainingTons);

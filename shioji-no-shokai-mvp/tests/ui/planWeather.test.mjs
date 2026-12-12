@@ -18,7 +18,7 @@ try {
  const built=buildVoyagePlanRoute({departurePortId:'port_selene',destinationPortId:'port_rigel'},
  {stops:[{portId:'port_aldera',refuelTargetPercent:100}],legs:[{waypointHexIds:[]},{waypointHexIds:[]}]});assert.equal(built.ok,true);
  const route=built.route,timeline=buildPlanTimeline(route,start,departure,6);
- assert.equal(timeline.plannedEtaRealTime,departure+7500000);
+ assert.equal(timeline.plannedEtaRealTime,departure+10000000);
  assert.equal(getPlanPosition(timeline,start).hexId,getPortHexId('port_selene'));
  assert.equal(getPlanPosition(timeline,departure-1).status,'notDeparted');
  assert.equal(getPlanPosition(timeline,timeline.plannedEtaRealTime).hexId,getPortHexId('port_rigel'));
