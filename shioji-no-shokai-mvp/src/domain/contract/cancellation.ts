@@ -1,4 +1,4 @@
-// 出発前の取り消し。時期によらず一律で、依頼主の評判が下がる。取り消し料は未定のため 0G。
+// 出発前の取り消し。時期によらず一律で、発荷主の評判が下がる。取り消し料は未定のため 0G。
 import type { AcceptedContract, Gold, ReputationState, ShipperId, Voyage } from "../types";
 import { CANCEL_REPUTATION_PENALTY } from "../../data/gameConstants";
 

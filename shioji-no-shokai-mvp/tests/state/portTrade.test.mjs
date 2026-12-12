@@ -26,17 +26,18 @@ try {
   const { initialShip } = await load("/src/data/ships.ts");
   const { useGameStore: store } = await load("/src/state/gameStore.ts");
 
-  // 港・依頼主・荷受人は港ごとに1つずつ
+  // 港・発荷主・着荷主は港ごとに1つずつ
   assert.equal(ports.length, 5);
   assert.equal(shippers.length, 5);
   assert.equal(consignees.length, 5);
   for (const port of ports) {
     assert.equal(shippers.filter(s => s.homePortId === port.id).length, 1, port.id);
     assert.equal(getConsigneeByPortId(port.id)?.portId, port.id);
+    assert.ok(getConsigneeByPortId(port.id).name.length > 0, port.id);
   }
   assert.equal(findShipperById("unknown"), undefined);
 
-  // すべての依頼は潮鳴号に積め、依頼主の港から出て、依頼の内容を持つ
+  // すべての依頼は潮鳴号に積め、発荷主の港から出て、依頼の内容を持つ
   for (const t of contractTemplates) {
     const route = getRouteById(t.routeId);
     assert.ok(route, t.id);
@@ -54,7 +55,7 @@ try {
     assert.ok(contractTemplates.some(t => getRouteById(t.routeId).toPortId === port.id), `${port.id} inbound`);
   }
 
-  // 評判は依頼主ごと
+  // 評判は発荷主ごと
   const reps = ensureShipperReputations([]);
   assert.deepEqual(reps.map(r => r.shipperId).sort(), shippers.map(s => s.id).sort());
   assert.ok(reps.every(r => r.value === 0));

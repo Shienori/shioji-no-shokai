@@ -1,0 +1,11 @@
+id,kind,port_id,name,representative,description
+shipper_selene_farmers,shipper,port_selene,セレネ農漁組合,組合長,セレネの農家と漁師がつくる組合。小麦・ワイン・干し魚を売り、各港への出荷を取りまとめる。
+shipper_aldera_merchants,shipper,port_aldera,アルデラ商人会,会頭,アルデラの工房と商店をまとめる商人団体。食器と絹を各港へ売り出す。
+shipper_rigel_forge,shipper,port_rigel,リゲル鍛冶組合,組合長,リゲルの鍛冶場の組合。農具・斧とのこぎり・船釘と金具を作って売り出す。
+shipper_mira_salt_guild,shipper,port_mira,ミラ塩商組合,組合長,ミラの塩田主と交易商の組合。粗塩と、市場に集まる香辛料の出荷を取りまとめる。
+shipper_karaka_woodcutters,shipper,port_karaka,カラカ木こり組合,組合長,カラカの木こりと炭焼きの組合。板材・角材・木炭を売り出す。
+consignee_selene,consignee,port_selene,セレネ港町商工会,会長,セレネの商店と職人の集まり。町で使う農具・塩・器・建材をまとめて買い入れる。
+consignee_aldera,consignee,port_aldera,アルデラ料理屋組合,組合長,アルデラの料理屋と宿の組合。粉・酒・香辛料をまとめて仕入れる。
+consignee_rigel,consignee,port_rigel,リゲル職人町会,町会長,鍛冶場で働く職人と家族の町会。炉の炭や食料、祭りの品をまとめて買い入れる。
+consignee_mira,consignee,port_mira,ミラ市場組合,組合長,ミラの市場の店と工房の組合。干し魚・器・樽の板・船の金具を仕入れる。
+consignee_karaka,consignee,port_karaka,カラカ開拓村組合,組合長,森を切り開く村々の組合。伐採の道具や保存用の塩を買い入れる。

@@ -17,8 +17,8 @@ export interface ArrivalReportContent {
   arrivedOnTime: boolean;
   /** 船長からの報告文。 */
   captainLine: string;
-  /** 荷受人の一言（届け先が分からない古い記録では null）。 */
-  consignee: { role: string; line: string } | null;
+  /** 報告の下に添える関係者（着荷主・売り手・買い手）の一言。届け先が分からない古い記録では null。 */
+  comment: { speaker: string; speakerKind: "consignee" | "seller" | "buyer"; line: string } | null;
   amounts: ArrivalReportAmounts;
   fuelConsumedTons: number | null;
   fuelRemainingTons: number | null;
