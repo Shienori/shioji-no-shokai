@@ -3,6 +3,7 @@ import { useGameStore } from "../state/gameStore";
 import { DevPanel } from "../debug/DevPanel";
 import { Toast } from "../ui/common/Toast";
 import { SaveNoticeBanner } from "../ui/common/SaveNoticeBanner";
+import { OtherTabOverlay } from "../ui/common/OtherTabOverlay";
 import { exportSaveData } from "../persistence/save";
 import { AppHeader } from "../ui/common/AppHeader";
 import { TabBar } from "../ui/common/TabBar";
@@ -48,6 +49,9 @@ export function MainPage() {
   const markArrivalReportRead = useGameStore((state) => state.markArrivalReportRead);
   const saveNotice = useGameStore((state) => state.saveNotice);
   const dismissSaveNotice = useGameStore((state) => state.dismissSaveNotice);
+  const otherTabActive = useGameStore((state) => state.otherTabActive);
+  const resumeInThisTab = useGameStore((state) => state.resumeInThisTab);
+  const otherTabOverlay = otherTabActive && <OtherTabOverlay onResume={resumeInThisTab} />;
   const saveBanner = saveNotice && <SaveNoticeBanner
     notice={{ kind: saveNotice.kind }}
     onExport={() => downloadText(`shioji-no-shokai-save-${Date.now()}.json`,
@@ -111,6 +115,7 @@ export function MainPage() {
 
   if (selectedShip && !planningOpen) return <div className="phone" data-theme="night">
     {saveBanner}
+    {otherTabOverlay}
     <ShipDetailScreen displayClock={displayClock} ship={selectedShip} voyage={voyage} contract={acceptedContract} voyageMemos={gameState.voyageMemos} refuelControls={refuelControls} onBack={() => selectShip(null)} />
   </div>;
 
@@ -128,6 +133,7 @@ export function MainPage() {
       {notice && <Toast message={notice} onDone={clearNotice} />}
       <DevPanel voyage={voyage} planningOpen={planningOpen} onReset={() => useGameStore.getState().resetGame()} />
     </div>
+    {otherTabOverlay}
     {planningOpen && selectedContract && selectedContractId !== null && selectedRewardAmount !== null && <PlannedContractDetailScreen key={selectedContractId} offerId={selectedContractId} contract={selectedContract} rewardAmount={selectedRewardAmount} ships={gameState.ships} eligibleShips={eligibleShips} acceptReason={acceptReason} offeredDeadlineAt={selectedOffer?.deadlineAt ?? null} money={gameState.money} refuelControls={refuelControls} onAccept={(shipId, speed, review) => handleAccept(selectedContractId, shipId, speed, review)} onClose={() => selectContract(null)} />}
   </div>;
 }
