@@ -38,6 +38,7 @@ export function ContractOverviewCard({ contract, cargo, rewardAmount, acceptance
     <div className="kv"><span>着荷主</span><span>{getContractConsignee(contract).name}（{getPortById(endpoints.toPortId).name}）</span></div>
     {contract.purpose && <div className="kv"><span>依頼の内容</span><span>{contract.purpose}</span></div>}
     <div className="kv"><span>貨物・数量</span><span>{cargo?.label ?? "貨物情報を確認できません"}</span></div>
+    {cargo?.description ? <p className="contract-cargo-description">{cargo.description}</p> : null}
     <div className="kv"><span>距離</span><span>{distanceLabel}</span></div>
     <div className="kv"><span>到着期限</span><span>{formatDateTime(ceilTo1Minute(deadlineAt))}</span></div>
     <div className="requirement-grid contract-detail-capacity">

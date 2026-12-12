@@ -6,6 +6,8 @@ export interface CargoLotDefinition {
   readonly dataVersion: typeof CARGO_LOT_DATA_VERSION;
   readonly id: CargoId;
   readonly name: string;
+  /** 貨物の説明（画面に出す）。 */
+  readonly description?: string;
   readonly category: CargoCategory;
   readonly transportUnitLabel: "ロット";
   readonly packagingLabel: string;

@@ -20,6 +20,7 @@ try {
   assert.equal(ports.length, 5);
   assert.equal(cargoLots.length, 13);
   for (const port of ports) assert.ok(port.specialties.length > 0, port.id);
+  for (const lot of cargoLots) assert.ok(lot.description.length > 0, `${lot.id} の説明`);
   assert.throws(() => parsePorts("id,name,description,specialties\nport_selene,セレネ港,,cargo_gold"), /知らない貨物/);
   assert.throws(() => parsePorts("id,name,description,specialties\nport_x,X港,,"), /母港/);
   const cargoHeader = "id,name,category,packaging,weight_tons,volume_m3,unit_price,loading_seconds,unloading_seconds,reward_multiplier\n";

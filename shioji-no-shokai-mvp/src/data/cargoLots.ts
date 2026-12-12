@@ -1,4 +1,5 @@
-// 貨物の一覧（1ロットあたり）。中身は csv/cargos.csv にあり、名前・荷姿・重さなどをそこで直せる。
+// 貨物の一覧（1ロットあたり）。中身は csv/cargos.csv にあり、名前・説明・荷姿・重さなどをそこで直せる。
+//   description            … 貨物の説明（依頼の詳細に出る）
 //   weight_tons・volume_m3 … 1ロットの重さ(t)・容積(m³)。荷姿ごとの実際の積付け係数に近い比で、0.5単位
 //   unit_price             … 1ロットの荷の値打ち（G、1G≒パン1個。小麦1t≒300Gを基準にした概算）
 //   loading_seconds・unloading_seconds … 1ロットの積み込み・荷揚げの時間（秒）
@@ -28,6 +29,7 @@ export function parseCargoLots(source: string): CargoLotDefinition[] {
       transportUnitLabel: "ロット",
       id: row.id,
       name: row.name,
+      description: row.description ?? "",
       category: row.category as CargoCategory,
       packagingLabel: row.packaging,
       weightTonsPerLot: positive("weight_tons"),
