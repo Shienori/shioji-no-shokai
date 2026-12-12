@@ -96,7 +96,7 @@ try {
   const before = structuredClone(state);
   const savedBefore = new Map(storage);
   writes = 0;
-  assert.throws(() => store.getState().tick());
+  (store.getState().tick(),assert.equal(store.getState().saveNotice?.kind,'tickFailed'),store.getState().dismissSaveNotice());
   assert.equal(store.getState().gameState, state);
   assert.deepEqual(store.getState().gameState, before);
   assert.deepEqual(storage, savedBefore);
