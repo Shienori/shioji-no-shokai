@@ -1,4 +1,5 @@
 import { useGameStore } from "../state/gameStore";
+import { formatDateTime } from "../domain/time/time";
 import { saveGame } from "../persistence/save";
 import { findNextDebugVoyageBoundary } from "./debugVoyageBoundary";
 import { getDebugClockOffset, getUnshiftedRealTime, restoreDebugClock, setDebugClockOffset } from "./debugClock";
@@ -35,6 +36,6 @@ export async function debugAdvanceToNextBoundary(): Promise<string> {
     saveGame(next);
     setDebugClockOffset(offsetMs);
     useGameStore.setState({ gameState: next, selectedContractId: null });
-    return `${labels[result.event]}まで進めて保存しました（${new Date(result.atRealTime).toLocaleString("ja-JP")}）。検証用時計を使用中です。`;
+    return `${labels[result.event]}まで進めて保存しました（${formatDateTime(result.atRealTime)}）。検証用時計を使用中です。`;
   } finally { locked = false; }
 }
