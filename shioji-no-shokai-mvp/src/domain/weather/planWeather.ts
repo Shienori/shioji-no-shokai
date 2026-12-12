@@ -3,13 +3,14 @@ import type { VoyagePlanForecast } from "../voyage/voyagePlanForecast";
 import { voyagePlanSectionKey } from "../voyage/voyagePlanForecast";
 import { isValidContractWindForecast, getSavedWindForecastAt } from "./contractWindForecast";
 import { buildRouteWindLegs } from "../voyage/routeWind";
-import { calculateWindSpeedFactor } from "../ship/shipPerformance";
+import { calculateEffectiveSpeedKnots } from "../ship/shipPerformance";
 import { getHexById, getPortHexId } from "../../data/map/hexMap";
 import { GAME_TIME_MULTIPLIER } from "../../data/gameConstants";
 
-export const PLAN_DELAY_NOTICE = "予定コースに海況の悪い区間があります。到着が遅れる可能性があります";
+export const PLAN_DELAY_NOTICE = "予報どおりの風だと、到着期限に間に合わないおそれがあります";
+export const PLAN_TIGHT_NOTICE = "予報どおりの風だと、到着期限ぎりぎりになりそうです";
 export const PLAN_FORECAST_MISSING_NOTICE = "一部区間の予報を確認できません。海況による遅延の可能性を十分に判断できません";
-export const PLAN_NO_DELAY_NOTICE = "予報上、遅延注意に該当する区間はありません";
+export const PLAN_NO_DELAY_NOTICE = "予報どおりの風なら、到着期限に間に合う見込みです";
 function validTime(value: number): boolean { return Number.isFinite(value) && Math.abs(value) <= 8.64e15; }
 /** Fixed-speed positions and passage windows only. Weather never shifts the schedule. */
 export function buildPlanTimeline(route: ConfirmedVoyageRoute, baseRealTime: number, departureRealTime: number, selectedSpeedKnots: number) {
@@ -29,7 +30,7 @@ export function buildPlanTimeline(route: ConfirmedVoyageRoute, baseRealTime: num
     });
   });
   if (passages.length === 0) throw new Error("No plan passages");
-  return { route, baseRealTime, departureRealTime, plannedEtaRealTime: passages[passages.length - 1].endsAt,
+  return { route, baseRealTime, departureRealTime, selectedSpeedKnots, plannedEtaRealTime: passages[passages.length - 1].endsAt,
     totalDistanceNm: distanceNm, passages };
 }
 export type PlanTimeline = ReturnType<typeof buildPlanTimeline>;
@@ -57,24 +58,38 @@ export function getPlanSectionForecast(route: ConfirmedVoyageRoute, forecast: Vo
   const ids = buildRouteWindLegs(route.sections[index].hexIds).map(leg => leg.hexId);
   return snapshot.seaHexIds.length === ids.length && snapshot.seaHexIds.every((id, n) => id === ids[n]) ? snapshot : null;
 }
-/** Evaluate every forecast slot overlapping each fixed plan passage, not the selected slider time. */
-export function evaluatePlanWeather(timeline: PlanTimeline, forecast: VoyagePlanForecast | null) {
+/**
+ * 予報の風で航海をなぞり、予報どおりなら何時に着くかを出す（固定の予定位置は変えない）。
+ * 予報のない時間は風の影響なし（係数1）として数え、hasMissing を立てる。
+ * deadlineRealTime があれば、間に合うか（late）・余裕が少ないか（tight：遅れ幅が航海時間の5%以内）も判定する。
+ */
+export function evaluatePlanWeather(timeline: PlanTimeline, forecast: VoyagePlanForecast | null, loadSpeedFactor = 1, deadlineRealTime: number | null = null) {
   const snapshots = timeline.route.sections.map((_, index) => getPlanSectionForecast(timeline.route, forecast, index));
+  const speed = timeline.selectedSpeedKnots;
+  let cursor = timeline.departureRealTime, hasMissing = false;
   const passages = timeline.passages.map(passage => {
     const snapshot = snapshots[passage.sectionIndex];
-    let hasDelay = false, hasMissing = !snapshot;
-    if (snapshot) {
-      hasMissing = passage.startsAt < snapshot.validFrom || passage.endsAt > snapshot.validTo;
-      let cursor = Math.max(passage.startsAt, snapshot.validFrom);
-      const end = Math.min(passage.endsAt, snapshot.validTo);
-      while (cursor < end) {
-        const slot = getSavedWindForecastAt(snapshot, passage.hexId, Math.floor(cursor));
-        if (!slot || slot.startsAt > cursor || slot.endsAt <= cursor) { hasMissing = true; break; }
-        if (calculateWindSpeedFactor(passage.headingDeg, slot.forecastWind) <= 0.95) hasDelay = true;
-        cursor = Math.min(end, slot.endsAt);
-      }
+    const enteredAt = cursor;
+    let remaining = passage.distanceNm, missing = false, slowest = 1;
+    for (let step = 0; remaining > 1e-9 && step < 10_000; step++) {
+      const slot = snapshot ? getSavedWindForecastAt(snapshot, passage.hexId, Math.floor(cursor)) : null;
+      const knots = slot ? calculateEffectiveSpeedKnots(speed, loadSpeedFactor, passage.headingDeg, slot.forecastWind) : speed * loadSpeedFactor;
+      if (!slot) missing = true;
+      slowest = Math.min(slowest, knots / (speed * loadSpeedFactor));
+      const msPerNm = 3_600_000 / GAME_TIME_MULTIPLIER / knots;
+      const slotEnd = slot ? slot.endsAt : Infinity;
+      const finishAt = cursor + remaining * msPerNm;
+      if (finishAt <= slotEnd) { cursor = finishAt; remaining = 0; }
+      else { remaining -= (slotEnd - cursor) / msPerNm; cursor = slotEnd; }
     }
-    return { sectionIndex: passage.sectionIndex, hexId: passage.hexId, startsAt: passage.startsAt, endsAt: passage.endsAt, hasDelay, hasMissing };
+    hasMissing ||= missing;
+    return { sectionIndex: passage.sectionIndex, hexId: passage.hexId, startsAt: passage.startsAt, endsAt: passage.endsAt,
+      forecastStartsAt: enteredAt, forecastEndsAt: cursor, slowestFactor: slowest, hasDelay: slowest < 0.9, hasMissing: missing };
   });
-  return { hasDelay: passages.some(item => item.hasDelay), hasMissing: passages.some(item => item.hasMissing), passages };
+  const forecastEtaRealTime = cursor;
+  const voyageMs = Math.max(1, forecastEtaRealTime - timeline.departureRealTime);
+  const late = deadlineRealTime !== null && forecastEtaRealTime > deadlineRealTime;
+  const tight = deadlineRealTime !== null && !late && deadlineRealTime - forecastEtaRealTime < voyageMs * 0.05;
+  return { hasDelay: late, late, tight, hasMissing, forecastEtaRealTime, deadlineRealTime,
+    delayMs: forecastEtaRealTime - timeline.plannedEtaRealTime, passages };
 }

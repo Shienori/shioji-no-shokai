@@ -7,7 +7,6 @@ import { worldMap } from "../../data/map/worldMap";
 import { hexMap } from "../../data/map/hexMap";
 import { getPortById } from "../../data/ports";
 import { MAP_HEX_SIZE, getMapCenter, type MapPoint } from "./mapGeometry";
-import { getWindAt } from "../../domain/weather/windTimeline";
 
 const HEX_WIDTH = Math.sqrt(3) * MAP_HEX_SIZE;
 const key = (q: number, r: number) => `${q},${r}`;
@@ -118,21 +117,5 @@ export function ChartShip({ point, angleDeg, name }: { point: MapPoint; angleDeg
       <rect x={-tagWidth / 2} y={-8} width={tagWidth} height={15} rx={4} style={{ fill: "var(--chart-ship-tag)" }} />
       <text y={3.5} textAnchor="middle" fontSize={9} fontWeight={800} style={{ fill: "var(--chart-ship-tag-text)" }}>{name}</text>
     </g>}
-  </g>;
-}
-
-/** いま吹いている風を、海のマスごとに薄い矢印で描く（矢印は風が吹いていく向き、長さは風の強さ）。 */
-export function ChartWindField({ nowMs }: { nowMs: number }) {
-  const arrows = hexMap.filter(hex => hex.kind === "sea").flatMap(hex => {
-    try { return [{ hex, wind: getWindAt(hex.id, nowMs).wind }]; } catch { return []; }
-  });
-  return <g aria-hidden="true" pointerEvents="none" data-wind-field={arrows.length}>
-    {arrows.map(({ hex, wind }) => {
-      const center = getMapCenter(hex);
-      if (wind.fromDeg === null || wind.speedMps <= 0) return <circle key={hex.id} cx={center.x} cy={center.y} r={2} fill="none" strokeWidth={1} style={{ stroke: "var(--chart-wake)" }} />;
-      const length = 3 + Math.min(10, wind.speedMps) * 0.5;
-      return <path key={hex.id} transform={`translate(${center.x} ${center.y}) rotate(${(wind.fromDeg + 180) % 360})`}
-        d={`M0,${length} L0,${-length} M-2.5,${-length + 3} L0,${-length} L2.5,${-length + 3}`} fill="none" strokeWidth={1.1} strokeLinecap="round" style={{ stroke: "var(--chart-wake)" }} />;
-    })}
   </g>;
 }

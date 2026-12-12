@@ -1,7 +1,7 @@
 import type { Wind } from "../weather/coastalWind";
 import { windToVector } from "../weather/coastalWind";
 
-export const SHIP_PERFORMANCE_MODEL_VERSION = "ship-performance-v1";
+export const SHIP_PERFORMANCE_MODEL_VERSION = "ship-performance-v3";
 
 function requirePositive(value: number, name: string): void {
   if (!Number.isFinite(value) || value <= 0) {
@@ -38,7 +38,7 @@ export function calculateWindSpeedFactor(headingDeg: number, wind: Wind): number
     1 - 0.20 * head ** 2 + 0.08 * tail ** 2 - 0.05 * cross ** 2,
     "wind speed factor",
   );
-  return Math.max(0.60, Math.min(1.08, raw));
+  return Math.max(0.55, Math.min(1.08, raw));
 }
 
 /**

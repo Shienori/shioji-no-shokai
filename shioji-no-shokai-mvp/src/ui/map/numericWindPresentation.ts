@@ -48,7 +48,15 @@ export function describeNumericWind(
         ? "0.01%未満"
         : `${magnitude.toFixed(2)}%`}`;
 
+  // プレイヤー向けの言葉（内部の数字は見せない）
+  const strengthLabel = describeWindStrength(wind.speedMps);
+  const directionPlain = wind.fromDeg === null ? "風なし" : `${directionShort}から`;
+  const relative = wind.fromDeg === null ? null : Math.abs((((wind.fromDeg - headingDeg) % 360) + 540) % 360 - 180);
+  const kind = relative === null || wind.speedMps < 2 ? "なぎ" : relative <= 60 ? "向かい風" : relative >= 120 ? "追い風" : "横風";
+  const pace = delta === null ? "" : delta <= -3 ? "遅くなる" : delta >= 3 ? "速くなる" : "ほぼ変わらない";
+  const effectLabel = pace ? `${kind}・${pace}` : kind;
   return {
+    strengthLabel, directionPlain, effectLabel,
     directionShort,
     directionLabel,
     speedLabel,
@@ -91,3 +99,12 @@ export function getNumericWindRows(
 }
 
 export type WindRows = ReturnType<typeof getNumericWindRows>;
+
+/** 風の強さを言葉で（弱い・やや強い・強い・とても強い）。 */
+export function describeWindStrength(speedMps: number): string {
+  if (speedMps < 2) return "ほぼ無風";
+  if (speedMps < 6) return "弱い";
+  if (speedMps < 11) return "やや強い";
+  if (speedMps < 17) return "強い";
+  return "とても強い";
+}

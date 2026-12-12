@@ -38,3 +38,42 @@
 .chart-details{margin-top:8px;font-size:12px}
 .chart-details>summary{cursor:pointer;color:var(--chart-label);font-weight:700}
 .chart-details table{font-size:12px}
+
+/* 天気の層（風の流れ・天候・気圧） */
+.wind-flow{fill:none;stroke-width:1.1;stroke-linecap:round;stroke-dasharray:10 26;animation:wind-flow 3s linear infinite}
+.wind-flow.is-light{stroke:var(--chart-wind-light)}
+.wind-flow.is-fresh{stroke:var(--chart-wind-fresh);stroke-width:1.3}
+.wind-flow.is-strong{stroke:var(--chart-wind-strong);stroke-width:1.6}
+@keyframes wind-flow{from{stroke-dashoffset:36}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion: reduce){.wind-flow{animation:none;stroke-dasharray:none}}
+.weather-tint{stroke:none}
+.weather-tint.is-cloudy{fill:var(--chart-weather-cloudy)}
+.weather-tint.is-rain{fill:var(--chart-weather-rain)}
+.weather-tint.is-storm{fill:var(--chart-weather-storm)}
+.pressure-ring{fill:none;stroke-width:1;stroke-dasharray:3 4;opacity:.55}
+.pressure-mark.is-low .pressure-ring,.pressure-mark.is-low .pressure-track,.pressure-mark.is-low .pressure-tick{stroke:var(--chart-low)}
+.pressure-mark.is-high .pressure-ring,.pressure-mark.is-high .pressure-track,.pressure-mark.is-high .pressure-tick{stroke:var(--chart-high)}
+.pressure-track{fill:none;stroke-width:1.6;stroke-dasharray:2 4;stroke-linecap:round}
+.pressure-tick{fill:var(--chart-marker-bg);stroke-width:1.4}
+.pressure-tick-label{font-size:8px;font-weight:700;fill:var(--chart-text);paint-order:stroke;stroke:var(--chart-marker-bg);stroke-width:2.5}
+.pressure-badge{fill:var(--chart-marker-bg);stroke-width:2}
+.pressure-mark.is-low .pressure-badge{stroke:var(--chart-low)}
+.pressure-mark.is-high .pressure-badge{stroke:var(--chart-high)}
+.pressure-badge-text{font-size:13px;font-weight:800}
+.pressure-mark.is-low .pressure-badge-text{fill:var(--chart-low)}
+.pressure-mark.is-high .pressure-badge-text{fill:var(--chart-high)}
+.pressure-hpa{font-size:8.5px;font-weight:700;fill:var(--chart-text);paint-order:stroke;stroke:var(--chart-marker-bg);stroke-width:2.5}
+.weather-legend{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.legend-line{display:inline-block;width:16px;height:0;border-top:2px solid;margin:0 3px 3px 0;vertical-align:middle}
+.legend-line.is-light{border-color:var(--chart-wind-light)}
+.legend-line.is-fresh{border-color:var(--chart-wind-fresh)}
+.legend-line.is-strong{border-color:var(--chart-wind-strong)}
+.legend-swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:3px;vertical-align:-1px}
+.legend-swatch.is-cloudy{background:var(--chart-weather-cloudy);outline:1px solid var(--chart-wind-light)}
+.legend-swatch.is-rain{background:var(--chart-weather-rain)}
+.legend-swatch.is-storm{background:var(--chart-weather-storm)}
+.chart-hud-summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.chart-detail-toggle{margin-left:auto;min-height:30px;padding:3px 12px;border-radius:15px;border:1px solid var(--chart-coast);background:transparent;color:var(--chart-label);font-size:12px;font-weight:700;cursor:pointer}
+.chart-hud:not(.is-detail){padding:10px 12px}
+.pressure-badge.is-severe{stroke-width:3.5}
+.pressure-mark.is-severe .pressure-ring{opacity:.8;stroke-width:1.4}

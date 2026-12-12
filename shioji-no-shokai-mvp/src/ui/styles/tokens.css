@@ -46,6 +46,14 @@
   --chart-wake: rgba(207, 232, 255, .45);
   --chart-marker-bg: #0b2033;
   --chart-text: #e8f1f5;
+  --chart-wind-light: rgba(207, 232, 255, .35);
+  --chart-wind-fresh: rgba(207, 232, 255, .7);
+  --chart-wind-strong: rgba(255, 214, 140, .9);
+  --chart-weather-cloudy: rgba(160, 180, 200, .16);
+  --chart-weather-rain: rgba(110, 150, 210, .30);
+  --chart-weather-storm: rgba(200, 90, 150, .34);
+  --chart-low: #ff8a7a;
+  --chart-high: #7fb8ff;
 }
 
 /* 商会の帳簿：生成り紙に茶色の文字。紙の画像は --page-bg-image に url(...) を入れて使う（画像はあとで用意）。 */
@@ -88,6 +96,14 @@
   --chart-wake: rgba(59, 42, 26, .4);
   --chart-marker-bg: #f3e6c8;
   --chart-text: #3b2a1a;
+  --chart-wind-light: rgba(59, 42, 26, .28);
+  --chart-wind-fresh: rgba(59, 42, 26, .55);
+  --chart-wind-strong: rgba(179, 65, 46, .8);
+  --chart-weather-cloudy: rgba(120, 110, 100, .14);
+  --chart-weather-rain: rgba(61, 107, 140, .24);
+  --chart-weather-storm: rgba(130, 50, 90, .28);
+  --chart-low: #b3412e;
+  --chart-high: #3d6b8c;
   color: var(--text);
   background: var(--page-bg-image), var(--bg-gradient);
 }
