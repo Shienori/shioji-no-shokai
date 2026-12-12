@@ -1,4 +1,4 @@
-import proposal from "./lCoastMap.json";
+import proposal from "./bayMap.json";
 import type { WorldMap } from "../../domain/map/worldMap";
 
 export const worldMap: WorldMap = {
