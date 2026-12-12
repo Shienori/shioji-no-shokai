@@ -14,7 +14,7 @@ try {
   const empty = () => ({ stops: [], legs: [{ waypointHexIds: [] }] });
   const success = r => { assert.equal(r.ok, true, JSON.stringify(r)); return r; };
   let result = success(build(endpoints, empty()));
-  assert.equal(result.totalDistanceNm, 30);
+  assert.equal(result.totalDistanceNm, 40);
   assert.deepEqual(result.route.sections[0].hexIds, getRouteHexIds(endpoints.departurePortId, endpoints.destinationPortId));
   assert.equal(result.route.departurePortId, endpoints.departurePortId);
   assert.equal(result.route.destinationPortId, endpoints.destinationPortId);
@@ -23,7 +23,7 @@ try {
   const before = structuredClone(draft), mapBefore = JSON.stringify(hexMap);
   result = success(build(endpoints, draft));
   assert.equal(result.route.sections[0].hexIds.filter(id => id === sea(0,-1)).length, 1);
-  assert.equal(result.totalDistanceNm, 30);
+  assert.equal(result.totalDistanceNm, 40);
   assert.deepEqual(draft, before); assert.equal(JSON.stringify(hexMap), mapBefore);
   draft.legs[0].waypointHexIds.length = 0;
   assert.equal(result.route.sections[0].waypointHexIds.length, 1);
@@ -35,7 +35,7 @@ try {
   }
   checks.push('repeated path and repeated waypoint rejected');
   result = success(build(rigel, { stops: [{ portId: 'port_mira', refuelTargetPercent: 80 }], legs: [{ waypointHexIds: [] }, { waypointHexIds: [] }] }));
-  assert.equal(result.totalDistanceNm, 120);
+  assert.equal(result.totalDistanceNm, 160);
   assert.equal(result.route.sections[0].refuelTargetPercent, 80);
   assert.equal(result.route.sections[1].refuelTargetPercent, undefined);
   const [a,b] = result.route.sections.map(s => buildRouteWindLegs(s.hexIds));

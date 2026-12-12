@@ -61,11 +61,11 @@ try {
   }
   checks.push('proposal equality; 88 terrain cells; 54 unique navigable HEXes; five ports');
   const expectedPairs = [
-    ['port_selene', 'port_aldera', 30], ['port_aldera', 'port_rigel', 45],
-    ['port_selene', 'port_rigel', 60], ['port_aldera', 'port_mira', 90],
-    ['port_selene', 'port_mira', 90], ['port_rigel', 'port_mira', 30],
-    ['port_karaka', 'port_selene', 30], ['port_karaka', 'port_aldera', 60],
-    ['port_karaka', 'port_rigel', 60], ['port_karaka', 'port_mira', 90],
+    ['port_selene', 'port_aldera', 40], ['port_aldera', 'port_rigel', 60],
+    ['port_selene', 'port_rigel', 80], ['port_aldera', 'port_mira', 120],
+    ['port_selene', 'port_mira', 120], ['port_rigel', 'port_mira', 40],
+    ['port_karaka', 'port_selene', 40], ['port_karaka', 'port_aldera', 80],
+    ['port_karaka', 'port_rigel', 80], ['port_karaka', 'port_mira', 120],
   ];
   function verifyRoute(from, to, distance) {
     const ids = getRouteHexIds(from, to);
@@ -106,8 +106,8 @@ try {
   }
   assert.notDeepEqual(approaches[0].at(-2), approaches[1].at(-2));
   checks.push('Mira has connected approaches from Aldera and Rigel sides');
-  assert.equal(SAVE_VERSION, 11);
-  assert.equal(SAVE_KEY, 'shioji-no-shokai:save:v11');
+  assert.equal(SAVE_VERSION, 12);
+  assert.equal(SAVE_KEY, 'shioji-no-shokai:save:v12');
   const legacySaves = [6, 7].map(version => ({
     key: `shioji-no-shokai:save:v${version}`,
     value: JSON.stringify({ version, savedAtRealTime: now, gameState: { playerId: `legacy-v${version}-only` } }),
@@ -128,7 +128,7 @@ try {
   assert.equal(seed.portOffers.port_mira.length, 3);
   for (const ship of seed.ships) assert.equal(ship.currentHexId, getPortHexId(ship.currentPortId));
   saveGame(seed);
-  assert.equal(JSON.parse(storage.get(SAVE_KEY)).version, 11);
+  assert.equal(JSON.parse(storage.get(SAVE_KEY)).version, 12);
   assert.deepEqual(JSON.parse(JSON.stringify(loadGame())), JSON.parse(JSON.stringify(seed)));
   assertLegacyUntouched();
   const { tutorialWheatContract } = await server.ssrLoadModule('/src/data/contracts.ts');
@@ -138,7 +138,7 @@ try {
   assert.ok(voyageOf(accepted));
   assert.equal(voyageOf(accepted).contractId, contractOf(accepted).id);
   assert.deepEqual(JSON.parse(JSON.stringify(loadGame())), JSON.parse(JSON.stringify(accepted)));
-  assert.equal(JSON.parse(storage.get(SAVE_KEY)).version, 11);
+  assert.equal(JSON.parse(storage.get(SAVE_KEY)).version, 12);
   const tutorialRoute = getRouteById(tutorialWheatContract.routeId);
   assert.equal(accepted.ships[0].currentHexId, getPortHexId(tutorialRoute.fromPortId));
   assertLegacyUntouched();
