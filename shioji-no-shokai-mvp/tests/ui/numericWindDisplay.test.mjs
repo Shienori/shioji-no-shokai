@@ -57,17 +57,18 @@ try {
   console.log('PASS route headings and selected-time saved forecasts; no invented out-of-range wind');
   const table = renderToStaticMarkup(createElement(NumericWindTable, { rows }));
   const markers = renderToStaticMarkup(createElement('svg', null, createElement(NumericWindMarkers, { rows })));
-  assert.ok(table.includes('風向'));
-  assert.ok(table.includes('風速'));
-  assert.ok(table.includes('＋8.00%'));
+  assert.ok(table.includes('風向き'));
+  assert.ok(table.includes('やや強い'));
+  assert.ok(table.includes('追い風・速くなる'));
+  assert.ok(!table.includes('8.00%') && !table.includes('m/s') && !table.includes('°'), 'プレイヤー向けの表に内部の数字を出さない');
   assert.ok(table.includes(colors.positive));
-  assert.ok(markers.includes('10.0 m/s'));
+  assert.ok(markers.includes('やや強い') && !markers.includes('m/s'));
   assert.ok(markers.includes(colors.positive));
   const redRows = [{ ...rows[0], ...head, wind: { speedMps: 10, fromDeg: 0 } }];
   assert.ok(renderToStaticMarkup(createElement(NumericWindTable, { rows: redRows })).includes(colors.negative));
   assert.ok(!table.includes('向かい風'));
-  assert.ok(!table.includes('追風'));
-  assert.ok(!table.includes('無風'));
+  assert.equal(describe({ speedMps: 8, fromDeg: 0 }, 0).effectLabel, '向かい風・遅くなる');
+  assert.equal(describe({ speedMps: 8, fromDeg: 90 }, 0).effectLabel.startsWith('横風'), true);
   assert.equal(JSON.stringify(snapshot), before);
-  console.log('PASS rendered numeric wind labels, signed text and green/red colors without old categories');
+  console.log('PASS rendered plain wind words (no internal numbers) and green/red colors');
 } finally { await server.close(); }

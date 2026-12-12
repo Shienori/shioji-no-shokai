@@ -104,7 +104,6 @@ export function PressureMarks({ source, systems, view, trackHours = [0.5, 1, 1.5
       const isLow = system.kind === "low";
       const label = isLow ? "低" : "高";
       const badge = system.severe ? 17 : 13;
-      const hpa = Math.round(1013 + system.centerHpa);
       // 中心が描画範囲の外なら、範囲の端に寄せて向きの矢印をつける。
       const clamped = { x: Math.max(view.x + 18, Math.min(view.x + view.width - 18, center.x)), y: Math.max(view.y + 18, Math.min(view.y + view.height - 18, center.y)) };
       const offView = !inside(center);
@@ -116,10 +115,10 @@ export function PressureMarks({ source, systems, view, trackHours = [0.5, 1, 1.5
           <text x={5} y={-5} className="pressure-tick-label">{item.hours}時間後</text>
         </g>)}
         <g transform={`translate(${(offView ? clamped : center).x} ${(offView ? clamped : center).y})`}>
-          <title>{`${system.severe ? "大きく強い低気圧" : isLow ? "低気圧" : "高気圧"} ${hpa}hPa（中心${offView ? "は海図の外" : ""}）`}</title>
+          <title>{`${system.severe ? "大きく強い低気圧" : isLow ? "低気圧" : "高気圧"}${offView ? "（中心は海図の外）" : ""}`}</title>
           <circle r={badge} className={`pressure-badge${system.severe ? " is-severe" : ""}`} />
           <text y={5} textAnchor="middle" className="pressure-badge-text">{label}</text>
-          <text y={badge + 11} textAnchor="middle" className="pressure-hpa">{hpa}{offView ? ` ${arrowTo(clamped, center)}` : ""}</text>
+          {(offView || system.severe) && <text y={badge + 11} textAnchor="middle" className="pressure-hpa">{system.severe ? "大型" : ""}{offView ? ` ${arrowTo(clamped, center)}` : ""}</text>}
         </g>
       </g>;
     })}
