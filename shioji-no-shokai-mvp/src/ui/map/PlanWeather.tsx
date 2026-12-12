@@ -7,10 +7,10 @@ import type { ConfirmedVoyageRoute } from "../../domain/voyage/voyagePlanTypes";
 import type { VoyagePlanForecast } from "../../domain/voyage/voyagePlanForecast";
 import { buildPlanTimeline, getPlanPosition, getPlanSectionForecast, evaluatePlanWeather,
   PLAN_DELAY_NOTICE, PLAN_FORECAST_MISSING_NOTICE, PLAN_NO_DELAY_NOTICE, PLAN_TIGHT_NOTICE } from "../../domain/weather/planWeather";
-import { getNumericWindRows, NumericWindMarkers, NumericWindTable } from "./NumericWindDisplay";
+import { getNumericWindRows, NumericWindMarkers } from "./NumericWindDisplay";
 import type { WindRows } from "./numericWindPresentation";
 import { getMapCenter } from "./mapGeometry";
-import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
+import { ceilTo1Minute } from "../../domain/time/time";
 import { formatClockTime } from "../presenters/arrivalTime";
 
 export interface PlanWeatherInput {
@@ -58,10 +58,9 @@ export function PlanWeatherMarkers({ view, windMarkers = false }: { view: PlanWe
   </g>;
 }
 
-const format = (time: number) => formatDateTime(ceilTo1Minute(time));
 
-/** 下の情報欄：予報どおりなら間に合うか、詳しい表。 */
-export function PlanWeatherVerdict({ view, nowMs, onRefresh, compact = false }: { view: PlanWeatherView; nowMs: number; onRefresh?: () => void; compact?: boolean }) {
+/** 下の情報欄：予報どおりなら間に合うか。 */
+export function PlanWeatherVerdict({ view, nowMs, compact = false }: { view: PlanWeatherView; nowMs: number; compact?: boolean }) {
   const { assessment } = view;
   const verdict = assessment.late ? { text: "遅れるおそれ", tone: "is-bad", note: PLAN_DELAY_NOTICE }
     : assessment.tight ? { text: "ぎりぎり", tone: "is-bad", note: PLAN_TIGHT_NOTICE }
@@ -79,11 +78,5 @@ export function PlanWeatherVerdict({ view, nowMs, onRefresh, compact = false }: 
       {assessment.deadlineRealTime !== null && <span className="chart-chip is-neutral">期限 {formatClockTime(ceilTo1Minute(assessment.deadlineRealTime), nowMs)}</span>}
       <p className="chart-verdict-note">{verdict.note}</p>
     </div>
-    <details className="chart-details">
-      <summary>航路の風を詳しく（{formatClockTime(ceilTo1Minute(view.target), nowMs)}）</summary>
-      <p className="route-editor-note">予報の発表 {view.issuedAt === null ? "取得できません" : format(view.issuedAt)}{onRefresh && <> <button type="button" className="route-tool" onClick={onRefresh}>予報を取り直す</button></>}</p>
-      <NumericWindTable rows={view.rows} />
-      <p className="route-editor-note">金の破線の丸は、選んだ速力で風の影響なしに進んだ場合の予定位置です。「予報どおりなら」の到着時刻は、航路の各マスを通る時間帯の予報の風で計算しています。途中の寄港で石炭を積む待ち時間は0として数えます。</p>
-    </details>
   </div>;
 }

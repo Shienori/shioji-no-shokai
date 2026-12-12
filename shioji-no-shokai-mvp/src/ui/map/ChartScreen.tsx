@@ -60,7 +60,7 @@ export function ChartScreen({ ships, voyage, contract, nowMs, onClose }: Props) 
   const [offsetMs, setOffsetMs] = useState(0);
   const [detail, setDetail] = useState(false);
   const [camera, setCamera] = useState<MapCamera | null>(null);
-  const [capturedAt, setCapturedAt] = useState(() => Math.floor(nowMs));
+  const [capturedAt] = useState(() => Math.floor(nowMs));
   useModalBodyLock();
   useEffect(() => { dialog.current?.focus(); }, []);
   const close = useRef(onClose);
@@ -176,7 +176,7 @@ export function ChartScreen({ ships, voyage, contract, nowMs, onClose }: Props) 
           {layers.pressure && <span>「低」低気圧・「高」高気圧、点線はこの先の進路</span>}
         </p>
         {weather
-          ? <PlanWeatherVerdict view={weather} nowMs={nowMs} onRefresh={() => setCapturedAt(Date.now())} />
+          ? <PlanWeatherVerdict view={weather} nowMs={nowMs} />
           : plan && <p role="status" className="chart-hud-legend">受注時に決めた航路と時刻を確認できないため、予報を重ねられません。</p>}
       </>}
     </div>
