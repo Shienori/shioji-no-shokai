@@ -53,17 +53,19 @@ try {
     const rows=t.getWindTimeline(id,boundary+1,boundary+1+day);assert.equal(rows.length,13);
     for(let i=1;i<rows.length;i++)assert.equal(rows[i-1].endsAt,rows[i].startsAt);
   });
-  check('game clock: one game day is four real hours',()=>{
+  check('game clock for weather systems; sea/land breeze follows real Japan time',()=>{
     near(t.getGameHourOfDay(0),t.GAME_CLOCK_OFFSET_HOURS);
     near(t.getGameHourOfDay(4*3600000),t.getGameHourOfDay(0));
     near(t.getGameHourOfDay(600000),(t.GAME_CLOCK_OFFSET_HOURS+1)%24);
+    // 海風・陸風は現実の時刻（日本時間）：UTC 5時 = 日本時間14時（海風が最大）
+    near(t.getLocalHourOfDay(Date.parse('2026-11-02T05:00:00Z')),14);
   });
   check('all actual map cells reproduce terrain composition',()=>{
     const land=worldMap.terrain.filter(x=>x.kind==='land');
     for(const h of cells){
       const slot=t.getWindAt(h.id,boundary);
       const profile=c.buildCoastalProfile(h,land);
-      const hour=t.getGameHourOfDay((slot.startsAt+slot.endsAt)/2);
+      const hour=t.getLocalHourOfDay((slot.startsAt+slot.endsAt)/2);
       assert.deepEqual(slot.backgroundWind,t.generateBackgroundWind(h.id,slot.slotIndex));
       assert.deepEqual(slot.wind,c.combineCoastalWind(slot.backgroundWind,profile,hour).wind);
       assert.ok(Number.isFinite(slot.wind.speedMps));
