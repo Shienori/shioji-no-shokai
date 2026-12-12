@@ -24,9 +24,11 @@ export const GAME_DAY_REAL_MS = 24 * GAME_HOUR_REAL_MS;
 export const NM_PER_WORLD_UNIT = HEX_DISTANCE_NM / Math.sqrt(3);
 
 /** 低気圧が現れる間隔（ゲーム内の時間）。高気圧はその間に入る。 */
-const LOW_PERIOD_H = 60;
+const LOW_PERIOD_H = 120;
 /** 系が西の端から東の端まで動く距離。 */
-const TRACK_HALF_LENGTH_NM = 700;
+const TRACK_HALF_LENGTH_NM = 450;
+/** 一番遅い系の速さ（ノット）。いま存在しうる系の番号を数えるのに使う。 */
+const MIN_SPEED_KNOTS = 5;
 /** いつでも吹いているゆるい西風（偏西風のかわり）。 */
 const PREVAILING_MPS = 2;
 /** 低気圧で風が中心へ吹き込む角度。 */
@@ -44,6 +46,8 @@ export interface PressureTrack {
   headingDeg: number; speedKnots: number;
   /** 一番強いときの最大風速（m/s）と、その風が吹く半径（海里）。 */
   maxWindMps: number; radiusNm: number;
+  /** まれに現れる大きく強い低気圧。 */
+  severe: boolean;
 }
 export interface PressureSystem extends PressureTrack {
   /** いまの位置（海里、海図の中心から）。 */
@@ -89,23 +93,28 @@ export function getPressureTrack(kind: PressureKind, index: number): PressureTra
   if (!Number.isSafeInteger(index)) throw new RangeError("Invalid pressure system index");
   const r = (name: string) => rand(kind, index, name);
   if (kind === "low") {
-    const strong = r("strong") < 0.12;
+    // 約6%は大きく強い低気圧（ゆっくり動き、広い範囲で強風が長く続く）。約12%はやや強い低気圧。
+    const roll = r("strong");
+    const severe = roll < 0.06, strong = !severe && roll < 0.18;
     return {
       kind, index,
       closestAtH: index * LOW_PERIOD_H + between(r("time"), -12, 12),
-      closestEastNm: 0, closestNorthNm: between(r("offset"), -220, 220),
-      headingDeg: between(r("heading"), 60, 105), speedKnots: between(r("speed"), 16, 22),
-      maxWindMps: strong ? between(r("max"), 17, 19) : between(r("max"), 10, 15),
-      radiusNm: between(r("radius"), 90, 140),
+      closestEastNm: 0, closestNorthNm: severe ? between(r("offset"), -120, 120) : between(r("offset"), -220, 220),
+      headingDeg: between(r("heading"), 60, 105),
+      speedKnots: severe ? between(r("speed"), 5, 6.5) : between(r("speed"), 7, 10),
+      maxWindMps: severe ? between(r("max"), 21, 25) : strong ? between(r("max"), 15, 18) : between(r("max"), 10, 14),
+      radiusNm: severe ? between(r("radius"), 170, 220) : between(r("radius"), 90, 140),
+      severe,
     };
   }
   return {
     kind, index,
     closestAtH: (index + 0.5) * LOW_PERIOD_H + between(r("time"), -10, 10),
     closestEastNm: 0, closestNorthNm: between(r("offset"), -160, 160),
-    headingDeg: between(r("heading"), 70, 110), speedKnots: between(r("speed"), 12, 16),
+    headingDeg: between(r("heading"), 70, 110), speedKnots: between(r("speed"), 6, 8),
     maxWindMps: between(r("max"), 4, 6),
     radiusNm: between(r("radius"), 200, 280),
+    severe: false,
   };
 }
 
@@ -125,7 +134,7 @@ export function placeSystem(track: PressureTrack, gameHour: number, cross = 0, s
 }
 
 function systemIndexes(kind: PressureKind, gameHour: number): number[] {
-  const span = TRACK_HALF_LENGTH_NM / 12 + 24;
+  const span = TRACK_HALF_LENGTH_NM / MIN_SPEED_KNOTS + 24;
   const offset = kind === "low" ? 0 : 0.5;
   const from = Math.floor((gameHour - span) / LOW_PERIOD_H - offset) - 1;
   const to = Math.ceil((gameHour + span) / LOW_PERIOD_H - offset) + 1;

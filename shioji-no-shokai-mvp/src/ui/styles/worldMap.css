@@ -72,3 +72,8 @@
 .legend-swatch.is-cloudy{background:var(--chart-weather-cloudy);outline:1px solid var(--chart-wind-light)}
 .legend-swatch.is-rain{background:var(--chart-weather-rain)}
 .legend-swatch.is-storm{background:var(--chart-weather-storm)}
+.chart-hud-summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.chart-detail-toggle{margin-left:auto;min-height:30px;padding:3px 12px;border-radius:15px;border:1px solid var(--chart-coast);background:transparent;color:var(--chart-label);font-size:12px;font-weight:700;cursor:pointer}
+.chart-hud:not(.is-detail){padding:10px 12px}
+.pressure-badge.is-severe{stroke-width:3.5}
+.pressure-mark.is-severe .pressure-ring{opacity:.8;stroke-width:1.4}

@@ -61,13 +61,17 @@ export function PlanWeatherMarkers({ view, windMarkers = false }: { view: PlanWe
 const format = (time: number) => formatDateTime(ceilTo1Minute(time));
 
 /** 下の情報欄：予報どおりなら間に合うか、詳しい表。 */
-export function PlanWeatherVerdict({ view, nowMs, onRefresh }: { view: PlanWeatherView; nowMs: number; onRefresh?: () => void }) {
+export function PlanWeatherVerdict({ view, nowMs, onRefresh, compact = false }: { view: PlanWeatherView; nowMs: number; onRefresh?: () => void; compact?: boolean }) {
   const { assessment } = view;
   const verdict = assessment.late ? { text: "遅れるおそれ", tone: "is-bad", note: PLAN_DELAY_NOTICE }
     : assessment.tight ? { text: "ぎりぎり", tone: "is-bad", note: PLAN_TIGHT_NOTICE }
     : assessment.hasMissing ? { text: "予報が足りない", tone: "is-neutral", note: PLAN_FORECAST_MISSING_NOTICE }
     : { text: "間に合う見込み", tone: "is-good", note: `${PLAN_NO_DELAY_NOTICE}。定刻到着を保証するものではありません。` };
   const delayMinutes = Math.round(assessment.delayMs / 60_000);
+  if (compact) return <>
+    <span className={`chart-chip ${verdict.tone}`}>{verdict.text}</span>
+    <span className="chart-chip is-neutral">予報どおりなら 着 {formatClockTime(ceilTo1Minute(assessment.forecastEtaRealTime), nowMs)}</span>
+  </>;
   return <div className="plan-weather-panel">
     <div role="status" aria-live="polite" className="chart-verdict-row">
       <span className={`chart-chip ${verdict.tone}`}>{verdict.text}</span>

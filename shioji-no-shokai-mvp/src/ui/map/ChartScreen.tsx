@@ -45,6 +45,7 @@ const ARROWS = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"];
 type Layer = "wind" | "weather" | "pressure";
 const LAYERS: { id: Layer; label: string }[] = [{ id: "wind", label: "風" }, { id: "weather", label: "天候" }, { id: "pressure", label: "気圧" }];
 const STEP_MS = 10 * 60_000;
+const formatOffset = (ms: number) => { const minutes = Math.round(ms / 60_000); const h = Math.floor(minutes / 60), m = minutes % 60; return h === 0 ? `${m}分後` : m === 0 ? `${h}時間後` : `${h}時間${m}分後`; };
 
 /**
  * 海図を広げた画面。船を中心に開き、ドラッグ・ピンチで動かせる。
@@ -57,6 +58,7 @@ export function ChartScreen({ ships, voyage, contract, nowMs, onClose }: Props) 
   const handle = useRef<MapViewportHandle | null>(null);
   const [layers, setLayers] = useState<Record<Layer, boolean>>({ wind: true, weather: true, pressure: true });
   const [offsetMs, setOffsetMs] = useState(0);
+  const [detail, setDetail] = useState(false);
   const [camera, setCamera] = useState<MapCamera | null>(null);
   const [capturedAt, setCapturedAt] = useState(() => Math.floor(nowMs));
   useModalBodyLock();
@@ -97,6 +99,7 @@ export function ChartScreen({ ships, voyage, contract, nowMs, onClose }: Props) 
   const systems = useMemo(() => systemsFor(source), [source]);
   const weather = useMemo(() => plan ? computePlanWeatherView({ ...plan, forecast }, Math.max(targetMs, plan.baseRealTime)) : null, [plan, forecast, targetMs]);
   const gameHour = Math.floor(getGameHourOfDay(targetMs));
+  const severe = systems.find(system => system.severe && system.strength > 0.5 && Math.hypot(system.eastNm, system.northNm) < 600);
 
   const markers = ships.flatMap(ship => {
     const hexId = ship.id === mainShip?.id && view ? view.map.currentHexId : ship.currentHexId;
@@ -147,28 +150,35 @@ export function ChartScreen({ ships, voyage, contract, nowMs, onClose }: Props) 
     {offscreen.map(port => <button key={port.id} type="button" className="chart-offscreen" style={{ left: port.left, top: port.top }} onClick={() => handle.current?.centerOn(port.content)}>
       {port.name} {port.arrow}
     </button>)}
-    <div className="chart-hud" ref={hud}>
+    <div className={`chart-hud${detail ? " is-detail" : ""}`} ref={hud}>
       {view && mainShip && <>
         <div className="chart-hud-head">
           <b>{mainShip.name}{view.contract ? ` ・ ${view.headline}` : ""}</b>
           {view.contract && <span className="chart-hud-eta">{view.card.etaLabel}</span>}
         </div>
-        <p className="chart-hud-sub">{view.contract ? `いまの位置：${getSeaPositionLabel(view.map.currentHexId)}` : view.headline}</p>
-        {view.contract && <div className="chart-progress" aria-label={`航路の進み具合 ${view.card.progressPercent}%`}><div style={{ width: `${view.card.progressPercent}%` }} /></div>}
+        {detail && <p className="chart-hud-sub">{view.contract ? `いまの位置：${getSeaPositionLabel(view.map.currentHexId)}` : view.headline}</p>}
+        {detail && view.contract && <div className="chart-progress" aria-label={`航路の進み具合 ${view.card.progressPercent}%`}><div style={{ width: `${view.card.progressPercent}%` }} /></div>}
       </>}
       <label className="chart-time">
-        <span className="chart-time-label">{offsetMs === 0 ? "いまの海" : "予報"} <strong>{formatClockTime(targetMs, nowMs)}</strong>（ゲーム内 {gameHour}時ごろ・{gameHour >= 6 && gameHour < 18 ? "昼" : "夜"}）</span>
+        <span className="chart-time-label">{offsetMs === 0 ? "いまの海" : `予報（${formatOffset(offsetMs)}）`} <strong>{formatClockTime(targetMs, nowMs)}</strong>{detail && `（ゲーム内 ${gameHour}時ごろ・${gameHour >= 6 && gameHour < 18 ? "昼" : "夜"}）`}</span>
         <input aria-label="表示する時刻（いまから1日先まで）" type="range" min={0} max={WIND_FORECAST_LOOKAHEAD_MS} step={STEP_MS} value={offsetMs} onChange={event => setOffsetMs(Number(event.target.value))} />
-        <span className="chart-time-ends"><span>いま</span><span>つまみを動かすと予報の風・天候・気圧に変わります</span><span>1日先</span></span>
+        {detail && <span className="chart-time-ends"><span>いま</span><span>つまみを動かすと予報の風・天候・気圧に変わります</span><span>1日先</span></span>}
       </label>
-      <p className="chart-hud-legend weather-legend">
-        {layers.wind && <span><i className="legend-line is-light" />弱い風 <i className="legend-line is-fresh" />やや強い <i className="legend-line is-strong" />強い</span>}
-        {layers.weather && <span>{WEATHER_LEGEND.map(item => <span key={item.kind}><i className={`legend-swatch is-${item.kind}`} />{item.label} </span>)}</span>}
-        {layers.pressure && <span>「低」低気圧・「高」高気圧、点線はこの先の進路</span>}
-      </p>
-      {weather
-        ? <PlanWeatherVerdict view={weather} nowMs={nowMs} onRefresh={() => setCapturedAt(Date.now())} />
-        : plan && <p role="status" className="chart-hud-legend">受注時に決めた航路と時刻を確認できないため、予報を重ねられません。</p>}
+      <div className="chart-hud-summary">
+        {severe && <span className="chart-chip is-bad">大きな低気圧が近くにあります</span>}
+        {weather && !detail && <PlanWeatherVerdict view={weather} nowMs={nowMs} compact />}
+        <button type="button" className="chart-detail-toggle" aria-expanded={detail} onClick={() => setDetail(value => !value)}>{detail ? "たたむ ▴" : "詳しく ▾"}</button>
+      </div>
+      {detail && <>
+        <p className="chart-hud-legend weather-legend">
+          {layers.wind && <span><i className="legend-line is-light" />弱い風 <i className="legend-line is-fresh" />やや強い <i className="legend-line is-strong" />強い</span>}
+          {layers.weather && <span>{WEATHER_LEGEND.map(item => <span key={item.kind}><i className={`legend-swatch is-${item.kind}`} />{item.label} </span>)}</span>}
+          {layers.pressure && <span>「低」低気圧・「高」高気圧、点線はこの先の進路</span>}
+        </p>
+        {weather
+          ? <PlanWeatherVerdict view={weather} nowMs={nowMs} onRefresh={() => setCapturedAt(Date.now())} />
+          : plan && <p role="status" className="chart-hud-legend">受注時に決めた航路と時刻を確認できないため、予報を重ねられません。</p>}
+      </>}
     </div>
   </div>;
 }
