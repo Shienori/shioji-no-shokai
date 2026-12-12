@@ -16,7 +16,7 @@ try {
   const { createInitialGameState } = await load('state/initialState');
   const assignment = await load('domain/voyage/assignment');
 
-  assert.equal(SAVE_VERSION, 10);
+  assert.equal(SAVE_VERSION, 11);
   // v9 のキーにだけデータがあっても読まない（新規開始）
   storage.set('shioji-no-shokai:save:v9', JSON.stringify({ version: 9, savedAtRealTime: 1, gameState: { money: 99999, activeVoyage: null } }));
   assert.equal(loadGame(), null);
@@ -27,7 +27,7 @@ try {
   assert.ok(!('activeVoyage' in initial) && !('acceptedContract' in initial));
   saveGame(initial);
   const saved = JSON.parse(storage.get(SAVE_KEY));
-  assert.equal(saved.version, 10);
+  assert.equal(saved.version, 11);
   assert.deepEqual(loadGame().assignments, []);
 
   // 版数の違うデータが v10 のキーにあれば読込を止める（上書きで消さない）

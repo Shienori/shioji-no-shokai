@@ -50,13 +50,13 @@ try {
     near(factor(359, wind(7, 1)), factor(0, wind(7, 2)));
   });
   test('strong wind clamps and finite input grid stays within bounds', () => {
-    near(factor(0, wind(100, 0)), 0.6);
+    near(factor(0, wind(100, 0)), 0.7);
     near(factor(0, wind(100, 180)), 1.08);
-    near(factor(0, wind(100, 90)), 0.6);
+    near(factor(0, wind(100, 90)), 0.7);
     for (const strength of [0.01, 2, 5, 10, 20, 100]) {
       for (let direction = 0; direction < 360; direction += 5) {
         const value = factor(17, wind(strength, direction));
-        assert.ok(Number.isFinite(value) && value >= 0.6 && value <= 1.08);
+        assert.ok(Number.isFinite(value) && value >= 0.7 && value <= 1.08);
       }
     }
   });

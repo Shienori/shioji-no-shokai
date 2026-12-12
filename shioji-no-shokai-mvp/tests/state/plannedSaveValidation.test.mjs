@@ -11,7 +11,7 @@ try {
   server=await createServer({root:fileURLToPath(new URL('../../',import.meta.url)),server:{middlewareMode:true},appType:'custom'});
   const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
   const {SAVE_KEY,SAVE_VERSION,GAME_TIME_MULTIPLIER}=await load('data/gameConstants');
-  assert.equal(SAVE_VERSION,10);assert.equal(SAVE_KEY,'shioji-no-shokai:save:v10');
+  assert.equal(SAVE_VERSION,11);assert.equal(SAVE_KEY,'shioji-no-shokai:save:v11');
   const {saveGame,loadGame}=await load('persistence/save');
   const {assertValidPlannedSave}=await load('persistence/plannedSaveValidation');
   storage.set('shioji-no-shokai:save:v7','old-v7-sentinel');assert.equal(loadGame(),null);
