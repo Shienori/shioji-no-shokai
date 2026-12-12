@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useGameStore } from "../state/gameStore";
 import { DevPanel } from "../debug/DevPanel";
 import { Toast } from "../ui/common/Toast";
+import { SaveNoticeBanner } from "../ui/common/SaveNoticeBanner";
+import { exportSaveData } from "../persistence/save";
 import { AppHeader } from "../ui/common/AppHeader";
 import { TabBar } from "../ui/common/TabBar";
 import { ContractBoard } from "../ui/contracts/ContractBoard";
@@ -19,6 +21,16 @@ import { checkPortRefuel } from "../state/portRefuel";
 import type { PortRefuelControls } from "../ui/fleet/PortRefuelPanel";
 import { getAcceptedContract, getActiveVoyage } from "../domain/voyage/assignment";
 
+/** 文字列をファイルとして端末に保存させる。 */
+function downloadText(fileName: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 export function MainPage() {
   const gameState = useGameStore((state) => state.gameState);
   const displayClock = { realTimeMs: gameState.currentGameTime, operationTimeMs: gameState.operationTime };
@@ -34,6 +46,14 @@ export function MainPage() {
 
   const cancelContract = useGameStore((state) => state.cancelContract);
   const markArrivalReportRead = useGameStore((state) => state.markArrivalReportRead);
+  const saveNotice = useGameStore((state) => state.saveNotice);
+  const dismissSaveNotice = useGameStore((state) => state.dismissSaveNotice);
+  const saveBanner = saveNotice && <SaveNoticeBanner
+    notice={{ kind: saveNotice.kind }}
+    onExport={() => downloadText(`shioji-no-shokai-save-${Date.now()}.json`,
+      exportSaveData(Date.now(), saveNotice.kind === "recovered" ? saveNotice.record : undefined))}
+    onReload={() => window.location.reload()}
+    onDismiss={dismissSaveNotice} />;
 
   const [notice, setNotice] = useState<string | null>(null);
   const clearNotice = useCallback(() => setNotice(null), []);
@@ -90,12 +110,14 @@ export function MainPage() {
   };
 
   if (selectedShip && !planningOpen) return <div className="phone" data-theme="night">
+    {saveBanner}
     <ShipDetailScreen displayClock={displayClock} ship={selectedShip} voyage={voyage} contract={acceptedContract} voyageMemos={gameState.voyageMemos} refuelControls={refuelControls} onBack={() => selectShip(null)} />
   </div>;
 
   return <div className="phone" data-theme="night">
     <div ref={background} aria-hidden={planningOpen ? true : undefined}>
       <AppHeader money={gameState.money} currentGameTime={gameState.currentGameTime} />
+      {saveBanner}
       <main className="page"><div className="page-body">
         {arrivalReport ? <ArrivalReportPage report={arrivalReport} onClose={() => markArrivalReportRead(arrivalReport.voyageNumber)} />
           : activeTab === "contracts" ? <ContractBoard selectedPortId={selectedPortId} onSelectPort={(portId) => { selectContract(null); selectPort(portId); }} fixedContract={fixedContract} fixedContractAcceptance={fixedContractAcceptance} contracts={contracts} nextRefreshAt={gameState.nextRefreshAt} currentTime={now} acceptedContract={acceptedContract} activeShipView={activeShipView} onSelectContract={selectContract} />
