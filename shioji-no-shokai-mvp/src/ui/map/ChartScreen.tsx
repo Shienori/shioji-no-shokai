@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AcceptedContract, Ship, Voyage } from "../../domain/types";
-import { worldMap } from "../../data/map/worldMap";
 import { hexMap } from "../../data/map/hexMap";
 import { getPortById } from "../../data/ports";
 import { createVoyagePlanForecast } from "../../domain/voyage/voyagePlanForecast";
@@ -8,8 +7,8 @@ import { getHomeShipView } from "../presenters/homeView";
 import { getPlannedShipPresentation } from "../presenters/plannedShipPresentation";
 import { getSeaPositionLabel } from "../presenters/locationLabel";
 import { trapTabFocus, useModalBodyLock } from "../common/useModalDialog";
-import { MAP_HEX_SIZE, getMapCenter, type MapPoint } from "./mapGeometry";
-import { ChartPorts, ChartRoute, ChartShip, ChartTerrain } from "./ChartLayers";
+import { getMapCenter, type MapPoint } from "./mapGeometry";
+import { ChartPorts, ChartRoute, ChartShip, ChartTerrain, MAP_FRAME } from "./ChartLayers";
 import { MapViewport, type MapCamera, type MapViewportHandle } from "./MapViewport";
 import { computePlanWeatherView, PlanWeatherMarkers, PlanWeatherVerdict } from "./PlanWeather";
 import { PressureMarks, WEATHER_LEGEND, WeatherTint, WindFlow, systemsFor } from "./WeatherOverlay";
@@ -26,15 +25,8 @@ interface Props {
   onClose: () => void;
 }
 
-/** 全画面の海図の描画範囲：地図データのまわりに「未知の外洋」を広めにとり、縦長の画面でも余白が海になるようにする。 */
-const HEX_WIDTH = Math.sqrt(3) * MAP_HEX_SIZE;
-const centers = worldMap.terrain.map(getMapCenter);
-const VIEW = {
-  x: Math.min(...centers.map(point => point.x)) - HEX_WIDTH * 3,
-  y: Math.min(...centers.map(point => point.y)) - MAP_HEX_SIZE * 1.5 * 6,
-  width: Math.max(...centers.map(point => point.x)) - Math.min(...centers.map(point => point.x)) + HEX_WIDTH * 6,
-  height: Math.max(...centers.map(point => point.y)) - Math.min(...centers.map(point => point.y)) + MAP_HEX_SIZE * 1.5 * 12,
-};
+/** 全画面の海図の描画範囲＝海図の端の枠。ドラッグしてもこの外へは出ない。 */
+const VIEW = MAP_FRAME;
 const CONTENT_WIDTH = 900;
 const SCALE = CONTENT_WIDTH / VIEW.width;
 const toContent = (point: MapPoint) => ({ x: (point.x - VIEW.x) * SCALE, y: (point.y - VIEW.y) * SCALE });

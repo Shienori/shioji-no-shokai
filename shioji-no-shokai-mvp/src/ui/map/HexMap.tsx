@@ -1,7 +1,7 @@
 import { worldMap } from "../../data/map/worldMap";
 import { hexMap } from "../../data/map/hexMap";
-import { MAP_HEX_SIZE, getMapCenter, getMapViewBox, type MapPoint } from "./mapGeometry";
-import { ChartPorts, ChartRoute, ChartShip, ChartTerrain } from "./ChartLayers";
+import { MAP_HEX_SIZE, frameViewBox, getMapCenter, type MapPoint } from "./mapGeometry";
+import { ChartPorts, ChartRoute, ChartShip, ChartTerrain, MAP_FRAME } from "./ChartLayers";
 
 interface ShipMarker { name: string; hexId: string; }
 interface HexMapProps {
@@ -15,7 +15,7 @@ interface HexMapProps {
 }
 
 const byId = new Map(hexMap.map(hex => [hex.id, hex]));
-const allViewBox = getMapViewBox(worldMap.terrain.map(getMapCenter));
+const allViewBox = frameViewBox(MAP_FRAME);
 const MINI_ASPECT = 1.4;
 const MINI_MIN_WIDTH = 240;
 

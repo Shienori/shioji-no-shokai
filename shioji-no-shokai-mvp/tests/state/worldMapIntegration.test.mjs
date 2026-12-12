@@ -33,12 +33,13 @@ try {
   const key = hex => `${hex.q},${hex.r}`;
   const checks = [];
   assert.deepEqual(JSON.parse(JSON.stringify(worldMap)), { meta: proposal.meta, terrain: proposal.terrain, seaHexes: proposal.seaHexes, features: proposal.features });
-  assert.equal(worldMap.terrain.length, 128);
-  assert.equal(worldMap.terrain.filter(hex => hex.kind === 'land').length, 70);
+  assert.equal(worldMap.terrain.length, 180);
+  assert.equal(worldMap.terrain.filter(hex => hex.kind === 'land').length, 92);
+  assert.equal(worldMap.terrain.filter(hex => hex.kind === 'deep_ocean').length, 30); // 湾口の外の未踏の外洋（航行不可）
   assert.equal(worldMap.seaHexes.length, 53); // 湾（ジェームズ湾の形）の中の海のマス
   assert.equal(worldMap.features.length, 5);
   assert.equal(hexMap.length, 58);
-  assert.equal(new Set(worldMap.terrain.map(key)).size, 128);
+  assert.equal(new Set(worldMap.terrain.map(key)).size, 180);
   assert.equal(new Set(hexMap.map(key)).size, 58);
   assert.equal(new Set(hexMap.map(hex => hex.id)).size, 58);
   const landKeys = new Set(worldMap.terrain.filter(hex => hex.kind === 'land').map(key));
@@ -59,7 +60,7 @@ try {
     assert.deepEqual([hex.q, hex.r], expectedPorts[port.id]);
     assert.equal(worldMap.features.find(feature => feature.type === 'port' && feature.portId === port.id)?.name, port.name);
   }
-  checks.push('proposal equality; 128 terrain cells; 58 unique navigable HEXes; five ports');
+  checks.push('proposal equality; 180 terrain cells; 58 unique navigable HEXes; five ports');
   const expectedPairs = [
     ['port_selene', 'port_aldera', 40], ['port_aldera', 'port_rigel', 100],
     ['port_selene', 'port_rigel', 60], ['port_aldera', 'port_mira', 140],

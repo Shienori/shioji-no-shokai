@@ -6,9 +6,8 @@
 import { worldMap } from "../../data/map/worldMap";
 import { hexMap } from "../../data/map/hexMap";
 import { getPortById } from "../../data/ports";
-import { MAP_HEX_SIZE, getMapCenter, type MapPoint } from "./mapGeometry";
+import { MAP_HEX_SIZE, getMapCenter, getMapFrame, type MapPoint } from "./mapGeometry";
 
-const HEX_WIDTH = Math.sqrt(3) * MAP_HEX_SIZE;
 const key = (q: number, r: number) => `${q},${r}`;
 /** 画面上で 60°×i の向きにある隣の HEX（i=0 が右、時計回り）。 */
 const NEIGHBORS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]] as const;
@@ -34,39 +33,36 @@ const portHexes = hexMap.filter(hex => hex.kind === "port").map(hex => ({ hex, c
 const coastPath = worldMap.terrain.filter(cell => cell.kind === "land").flatMap(cell => {
   const center = getMapCenter(cell);
   return NEIGHBORS.flatMap(([dq, dr], index) => {
-    if (landKeys.has(key(cell.q + dq, cell.r + dr))) return [];
+    const neighbor = key(cell.q + dq, cell.r + dr);
+    // 隣が陸、または海図の外（端）なら海岸線は引かない
+    if (landKeys.has(neighbor) || !terrainKeys.has(neighbor)) return [];
     const a = corner(center, index);
     const b = corner(center, index + 1);
     return [`M${a.x.toFixed(1)},${a.y.toFixed(1)}L${b.x.toFixed(1)},${b.y.toFixed(1)}`];
   });
 }).join("");
 
-/** 地図データの外側（まだ知らない外洋）として薄く描く HEX。 */
-const bounds = {
-  minX: Math.min(...terrain.map(item => item.center.x)), maxX: Math.max(...terrain.map(item => item.center.x)),
-  minY: Math.min(...terrain.map(item => item.center.y)), maxY: Math.max(...terrain.map(item => item.center.y)),
-};
-const FOG_MARGIN = HEX_WIDTH * 5;
-const fogCells: MapPoint[] = [];
-for (let q = -20; q <= 25; q += 1) for (let r = -20; r <= 15; r += 1) {
-  if (terrainKeys.has(key(q, r))) continue;
-  const center = getMapCenter({ q, r });
-  if (center.x < bounds.minX - FOG_MARGIN || center.x > bounds.maxX + FOG_MARGIN || center.y < bounds.minY - FOG_MARGIN || center.y > bounds.maxY + FOG_MARGIN) continue;
-  fogCells.push(center);
-}
+/** 海図の端。北・西・南は陸、東（湾口の外）はまだ知らない外洋（deep_ocean）で、この枠の外は描かない。 */
+export const MAP_FRAME = getMapFrame(worldMap.terrain);
 /** 陸の飾り（山）を置く HEX。毎回同じ場所になるよう座標から決める。 */
 const hasMountain = (q: number, r: number) => ((q * 7 + r * 13) % 5 + 5) % 5 === 0;
 
-/** 海・陸・海岸線・外洋。 */
+/** 海・陸・海岸線・外洋（未踏）と、海図の端の枠。 */
 export function ChartTerrain() {
+  const { x, y, width, height } = MAP_FRAME;
   return <g aria-hidden="true">
-    <rect x={bounds.minX - FOG_MARGIN * 3} y={bounds.minY - FOG_MARGIN * 3} width={bounds.maxX - bounds.minX + FOG_MARGIN * 6} height={bounds.maxY - bounds.minY + FOG_MARGIN * 6} style={{ fill: "var(--chart-bg)" }} />
-    {fogCells.map(center => <polygon key={`fog-${center.x},${center.y}`} points={hexPoints(center)} style={{ fill: "var(--chart-fog)", stroke: "var(--chart-fog-line)" }} strokeWidth={0.6} />)}
-    {terrain.map(({ cell, center }) => <polygon key={`t-${cell.q},${cell.r}`} points={hexPoints(center)} data-terrain={cell.kind}
-      style={cell.kind === "land" ? { fill: "var(--chart-land)", stroke: "var(--chart-land-line)" } : { fill: cell.kind === "coastal_water" ? "var(--chart-coastal)" : "var(--chart-ocean)", stroke: "var(--chart-grid)" }} strokeWidth={0.8} />)}
-    {terrain.filter(({ cell }) => cell.kind === "land" && hasMountain(cell.q, cell.r)).map(({ cell, center }) =>
-      <path key={`m-${cell.q},${cell.r}`} d={`M${center.x - 7},${center.y + 4} l4,-7 l4,7 M${center.x},${center.y + 5} l4,-6 l4,6`} fill="none" strokeWidth={1.2} style={{ stroke: "var(--chart-land-mark)" }} />)}
-    <path d={coastPath} fill="none" strokeWidth={1.4} strokeLinecap="round" style={{ stroke: "var(--chart-coast)" }} />
+    <defs><clipPath id="chart-frame-clip"><rect x={x} y={y} width={width} height={height} /></clipPath></defs>
+    <rect x={x - width} y={y - height} width={width * 3} height={height * 3} style={{ fill: "var(--chart-bg)" }} />
+    <g clipPath="url(#chart-frame-clip)">
+      {terrain.map(({ cell, center }) => <polygon key={`t-${cell.q},${cell.r}`} points={hexPoints(center)} data-terrain={cell.kind}
+        style={cell.kind === "land" ? { fill: "var(--chart-land)", stroke: "var(--chart-land-line)" }
+          : cell.kind === "deep_ocean" ? { fill: "var(--chart-fog)", stroke: "var(--chart-fog-line)" }
+          : { fill: cell.kind === "coastal_water" ? "var(--chart-coastal)" : "var(--chart-ocean)", stroke: "var(--chart-grid)" }} strokeWidth={0.8} />)}
+      {terrain.filter(({ cell }) => cell.kind === "land" && hasMountain(cell.q, cell.r)).map(({ cell, center }) =>
+        <path key={`m-${cell.q},${cell.r}`} d={`M${center.x - 7},${center.y + 4} l4,-7 l4,7 M${center.x},${center.y + 5} l4,-6 l4,6`} fill="none" strokeWidth={1.2} style={{ stroke: "var(--chart-land-mark)" }} />)}
+      <path d={coastPath} fill="none" strokeWidth={1.4} strokeLinecap="round" style={{ stroke: "var(--chart-coast)" }} />
+    </g>
+    <rect data-chart-frame x={x} y={y} width={width} height={height} fill="none" strokeWidth={2} style={{ stroke: "var(--chart-coast)" }} />
   </g>;
 }
 

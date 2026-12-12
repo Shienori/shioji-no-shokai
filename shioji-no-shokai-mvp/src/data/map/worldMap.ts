@@ -4,7 +4,7 @@ import type { WorldMap } from "../../domain/map/worldMap";
 export const worldMap: WorldMap = {
   meta: { ...proposal.meta },
   terrain: proposal.terrain.map(({ q, r, kind }) => {
-    if (kind !== "land" && kind !== "ocean" && kind !== "coastal_water") {
+    if (kind !== "land" && kind !== "ocean" && kind !== "coastal_water" && kind !== "deep_ocean") {
       throw new Error(`Unsupported terrain kind: ${kind}`);
     }
     return { q, r, kind };
