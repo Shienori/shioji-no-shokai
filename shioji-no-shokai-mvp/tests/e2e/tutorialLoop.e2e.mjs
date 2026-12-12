@@ -38,11 +38,12 @@ try {
   await assert.doesNotReject(page.getByRole('button', { name: '出発前に取り消す', exact: true }).waitFor({ timeout: 5000 }));
   const moneyAfterAccept = parseGold(await money.innerText());
 
-  // 海図を広げると全画面の海図が開き、風の予報に切り替えると時刻のつまみが出る。Esc で閉じる
+  // 海図を広げると全画面の海図が開き、風・天候・気圧の層と時刻のつまみが出る。Esc で閉じる
   await page.getByRole('button', { name: '海図を広げる（風と予報）', exact: true }).click();
   const chart = page.getByRole('dialog', { name: '海図' });
   await assert.doesNotReject(chart.locator('[data-chart-ship="潮鳴号"]').waitFor({ timeout: 5000 }));
-  await chart.getByRole('button', { name: '風の予報', exact: true }).click();
+  for (const name of ['風', '天候', '気圧']) await assert.doesNotReject(chart.getByRole('button', { name: new RegExp(`${name}$`) }).waitFor({ timeout: 5000 }));
+  assert.ok(Number(await chart.locator('[data-wind-lines]').getAttribute('data-wind-lines')) > 0, '風の流れが描かれていない');
   await assert.doesNotReject(chart.getByRole('slider').waitFor({ timeout: 5000 }));
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('.chart-screen').count(), 0, 'Esc で海図が閉じない');

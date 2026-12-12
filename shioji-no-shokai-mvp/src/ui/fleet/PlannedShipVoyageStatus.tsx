@@ -4,6 +4,8 @@ import { getCargoPresentation, formatCargoMeasure } from "../presenters/cargoPre
 import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
 import { getPortById } from "../../data/ports";
 import { getWindAt } from "../../domain/weather/windTimeline";
+import { describeWindStrength } from "../map/numericWindPresentation";
+const WIND_DIRECTIONS = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
 import { HexMap } from "../map/HexMap";
 import { getSeaPositionLabel } from "../presenters/locationLabel";
 
@@ -26,7 +28,7 @@ export function PlannedShipVoyageStatus({ ship, voyage, contract, clock }: Props
   if (voyage.phase === "sailing") {
     try {
       const { wind } = getWindAt(model.currentHexId, model.processedRealTime);
-      actualWind = `${wind.speedMps.toFixed(1)}m/s ／ ${wind.fromDeg === null ? "無風" : `風向 ${Math.round(wind.fromDeg)}度（吹いてくる方向）`}`;
+      actualWind = wind.fromDeg === null || wind.speedMps < 2 ? "ほぼ無風" : `${WIND_DIRECTIONS[Math.round(wind.fromDeg / 45) % 8]}からの${describeWindStrength(wind.speedMps)}風`;
     } catch { actualWind = "実況風を確認できません"; }
   }
   return <section className="contract-card fleet-card" aria-label="確定計画の船詳細" data-plan-eta={model.plannedEtaRealTime} data-distance-progress={model.progress}>
