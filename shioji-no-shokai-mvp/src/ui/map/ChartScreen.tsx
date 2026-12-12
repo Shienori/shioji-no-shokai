@@ -14,7 +14,7 @@ import { MapViewport, type MapCamera, type MapViewportHandle } from "./MapViewpo
 import { computePlanWeatherView, PlanWeatherMarkers, PlanWeatherVerdict } from "./PlanWeather";
 import { PressureMarks, WEATHER_LEGEND, WeatherTint, WindFlow, systemsFor } from "./WeatherOverlay";
 import { getWindForecastIssueTime, WIND_FORECAST_LOOKAHEAD_MS } from "../../domain/weather/windForecast";
-import { getGameHourOfDay } from "../../domain/weather/windTimeline";
+import { getLocalHourOfDay } from "../../domain/weather/windTimeline";
 import { formatClockTime } from "../presenters/arrivalTime";
 import "../styles/worldMap.css";
 
@@ -45,8 +45,13 @@ const ARROWS = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"];
 type Layer = "wind" | "weather" | "pressure";
 const LAYERS: { id: Layer; label: string }[] = [{ id: "wind", label: "風" }, { id: "weather", label: "天候" }, { id: "pressure", label: "気圧" }];
 const STEP_MS = 10 * 60_000;
-/** ゲーム内の時刻は画面に出さず、朝・昼・夕・夜の言葉だけにする。 */
-const partOfDay = (hour: number) => hour >= 5 && hour < 9 ? "朝" : hour >= 9 && hour < 16 ? "昼" : hour >= 16 && hour < 19 ? "夕" : "夜";
+/** 海図の夜の暗さ（0〜1）。現実の時刻（日本時間）で、5〜7時に明け、17〜19時に暮れる。 */
+export function nightDarkness(hour: number): number {
+  if (hour >= 7 && hour < 17) return 0;
+  if (hour >= 5 && hour < 7) return (7 - hour) / 2;
+  if (hour >= 17 && hour < 19) return (hour - 17) / 2;
+  return 1;
+}
 const formatOffset = (ms: number) => { const minutes = Math.round(ms / 60_000); const h = Math.floor(minutes / 60), m = minutes % 60; return h === 0 ? `${m}分後` : m === 0 ? `${h}時間後` : `${h}時間${m}分後`; };
 
 /**
@@ -100,7 +105,7 @@ export function ChartScreen({ ships, voyage, contract, nowMs, onClose }: Props) 
   const source = useMemo(() => ({ targetMs, issuedAt: offsetMs === 0 ? null : getWindForecastIssueTime(baseMs) }), [targetMs, offsetMs, baseMs]);
   const systems = useMemo(() => systemsFor(source), [source]);
   const weather = useMemo(() => plan ? computePlanWeatherView({ ...plan, forecast }, Math.max(targetMs, plan.baseRealTime)) : null, [plan, forecast, targetMs]);
-  const gameHour = Math.floor(getGameHourOfDay(targetMs));
+  const night = nightDarkness(getLocalHourOfDay(targetMs));
   const severe = systems.find(system => system.severe && system.strength > 0.5 && Math.hypot(system.eastNm, system.northNm) < 600);
 
   const markers = ships.flatMap(ship => {
@@ -136,6 +141,7 @@ export function ChartScreen({ ships, voyage, contract, nowMs, onClose }: Props) 
         <ChartTerrain />
         {layers.weather && <WeatherTint source={source} view={VIEW} systems={systems} />}
         {layers.wind && <WindFlow source={source} view={VIEW} systems={systems} />}
+        {night > 0 && <rect x={VIEW.x} y={VIEW.y} width={VIEW.width} height={VIEW.height} className="chart-night" style={{ opacity: night * 0.5 }} data-night={night.toFixed(2)} pointerEvents="none" />}
         <ChartRoute points={route} doneCount={currentIndex + 1} />
         <ChartPorts />
         {layers.pressure && <PressureMarks source={source} view={VIEW} systems={systems} />}
@@ -162,7 +168,7 @@ export function ChartScreen({ ships, voyage, contract, nowMs, onClose }: Props) 
         {detail && view.contract && <div className="chart-progress" aria-label={`航路の進み具合 ${view.card.progressPercent}%`}><div style={{ width: `${view.card.progressPercent}%` }} /></div>}
       </>}
       <label className="chart-time">
-        <span className="chart-time-label">{offsetMs === 0 ? "いまの海" : `予報（${formatOffset(offsetMs)}）`} <strong>{formatClockTime(targetMs, nowMs)}</strong>{`・${partOfDay(gameHour)}`}</span>
+        <span className="chart-time-label">{offsetMs === 0 ? "いまの海" : `予報（${formatOffset(offsetMs)}）`} <strong>{formatClockTime(targetMs, nowMs)}</strong></span>
         <input aria-label="表示する時刻（いまから1日先まで）" type="range" min={0} max={WIND_FORECAST_LOOKAHEAD_MS} step={STEP_MS} value={offsetMs} onChange={event => setOffsetMs(Number(event.target.value))} />
         {detail && <span className="chart-time-ends"><span>いま</span><span>つまみを動かすと予報の風・天候・気圧に変わります</span><span>1日先</span></span>}
       </label>

@@ -25,6 +25,14 @@ export function getGameHourOfDay(realMs: number): number {
   return ((hours % 24) + 24) % 24;
 }
 
+/** 海風・陸風と海図の昼夜は、現実の時刻（日本時間）に合わせる。 */
+export const LOCAL_UTC_OFFSET_HOURS = 9;
+/** 現実の時刻（日本時間、0〜24時）。 */
+export function getLocalHourOfDay(realMs: number): number {
+  const hours = realMs / 3_600_000 + LOCAL_UTC_OFFSET_HOURS;
+  return ((hours % 24) + 24) % 24;
+}
+
 export interface WindSlot {
   modelVersion: string; hexId: string; slotIndex: number; startsAt: number; endsAt: number;
   /** 気圧系の風（陸の影響を入れたあと、海風・陸風を足す前）。 */
@@ -59,7 +67,7 @@ export function computeHexWind(hexId: string, middleRealMs: number, systems: rea
   const synoptic = applyLandShelter(synopticWindVector(systems, realToGameHours(middleRealMs), point), profile);
   const backgroundWind = vectorToWind(synoptic);
   return { backgroundWind, pressureHpa: pressureAnomalyHpa(systems, point),
-    ...combineCoastalWind(backgroundWind, profile, getGameHourOfDay(middleRealMs)) };
+    ...combineCoastalWind(backgroundWind, profile, getLocalHourOfDay(middleRealMs)) };
 }
 
 /** 海図の任意の点の風（気圧系だけ。流れる線の表示用）。point は海図座標。 */
