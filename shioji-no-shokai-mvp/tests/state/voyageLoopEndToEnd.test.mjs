@@ -60,6 +60,7 @@ try {
   assert.equal(voyageOf(state),null);assert.equal(contractOf(state),null);
   assert.equal(state.ships[0].status,'docked');assert.equal(state.ships[0].currentPortId,first.toPortId);
   assert.ok(state.voyageMemos[0].settlement);
+  assert.equal(state.portRecovery?.port_aldera,1,"届け先の港に復興の点が1入る");
   // 到着報告を読んでも所持金は変わらない（二重精算しない）
   const settledMoney=state.money;store.getState().markArrivalReportRead(state.voyageMemos[0].voyageNumber);store.getState().tick();assert.equal(g().money,settledMoney);
   assert.equal(g().voyageMemos[0].arrivalReportRead,true);

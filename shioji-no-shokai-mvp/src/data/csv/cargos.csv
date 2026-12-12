@@ -1,0 +1,14 @@
+id,name,category,packaging,weight_tons,volume_m3,unit_price,loading_seconds,unloading_seconds,reward_multiplier
+cargo_wheat,袋詰め小麦,normal,麻袋・パレット積み,1.0,1.5,300,30,30,1.0
+cargo_wine,樽詰めワイン,valuable,樽,0.5,1.0,400,45,45,1.1
+cargo_dried_fish,干し魚,normal,木箱,0.5,1.0,250,30,30,1.0
+cargo_farm_tools,農具（鍬・鎌）,normal,木箱・結束,1.0,1.5,800,35,35,1.0
+cargo_axes_saws,斧とのこぎり,normal,木箱,0.5,1.0,600,30,30,1.0
+cargo_ship_nails,船釘と金具,normal,小樽・木箱,1.0,0.5,700,35,35,1.0
+cargo_salt,粗塩,normal,麻袋・パレット積み,1.0,1.0,150,30,30,1.0
+cargo_spices,香辛料の小箱,valuable,小箱のまとまり,0.5,1.5,1500,45,45,1.2
+cargo_tableware,絵付けの食器,valuable,緩衝材入り木箱,0.5,2.0,600,45,45,1.1
+cargo_silk,絹の反物,valuable,反物入り梱包箱,0.5,1.5,2000,40,40,1.2
+cargo_planks,板材,normal,結束,1.0,2.0,120,25,25,0.8
+cargo_beams,角材,normal,結束,1.5,2.5,180,30,30,0.8
+cargo_charcoal,木炭,normal,俵,0.5,2.0,80,25,25,0.8

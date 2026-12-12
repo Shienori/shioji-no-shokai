@@ -1,0 +1,16 @@
+port_id,stage,name,min_points
+port_selene,0,荒れたまま,0
+port_selene,1,立ち直り中,4
+port_selene,2,にぎわっている,10
+port_aldera,0,荒れたまま,0
+port_aldera,1,立ち直り中,4
+port_aldera,2,にぎわっている,10
+port_rigel,0,荒れたまま,0
+port_rigel,1,立ち直り中,4
+port_rigel,2,にぎわっている,10
+port_mira,0,荒れたまま,0
+port_mira,1,立ち直り中,4
+port_mira,2,にぎわっている,10
+port_karaka,0,荒れたまま,0
+port_karaka,1,立ち直り中,4
+port_karaka,2,にぎわっている,10

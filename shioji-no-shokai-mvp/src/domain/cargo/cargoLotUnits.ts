@@ -1,4 +1,4 @@
-import type { CargoCategory, CargoId, CommodityId } from "../types";
+import type { CargoCategory, CargoId } from "../types";
 
 export const CARGO_LOT_DATA_VERSION = "cargo-lot-v1";
 
@@ -6,7 +6,6 @@ export interface CargoLotDefinition {
   readonly dataVersion: typeof CARGO_LOT_DATA_VERSION;
   readonly id: CargoId;
   readonly name: string;
-  readonly commodity: CommodityId;
   readonly category: CargoCategory;
   readonly transportUnitLabel: "ロット";
   readonly packagingLabel: string;
@@ -16,7 +15,6 @@ export interface CargoLotDefinition {
   readonly loadingTimeMsPerLot: number;
   readonly unloadingTimeMsPerLot: number;
   readonly rewardMultiplier: number;
-  readonly initialLotQuantities: { readonly small: number; readonly standard: number; readonly large: number };
 }
 
 export interface CargoLotRequirements {

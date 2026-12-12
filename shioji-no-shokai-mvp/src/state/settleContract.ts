@@ -2,6 +2,7 @@
 // 呼び出しは時間経過（state/clock.ts）から。画面には到着報告として出す。
 import type { GameState, Ship } from "../domain/types";
 import { getRouteById } from "../data/routes";
+import { getContractTemplateById } from "../data/contracts";
 import { getPortHexId } from "../data/map/hexMap";
 import { settleContract } from "../domain/settlement/settlement";
 import { preserveActiveMemoCargo, recordMemoSettlement } from "../domain/voyage/voyageMemo";
@@ -49,8 +50,14 @@ export function settleContractTransition(current: GameState, now: number): Settl
     currentHexId: getPortHexId(route.toPortId),
   };
 
+  // 届け先の港に復興の点を足す（画面には出さない内部の値）。
+  const template = getContractTemplateById(contract.templateId);
+  const portRecovery = { ...(state.portRecovery ?? {}) };
+  portRecovery[route.toPortId] = (portRecovery[route.toPortId] ?? 0) + (template.recoveryPoints ?? 1);
+
   const next: GameState = {
     ...state,
+    portRecovery,
     money: state.money + settlement.finalPayout,
     // 精算後は航海を終了し、船を着港先で待機させて次の依頼を受注可能にする。
     assignments: state.assignments.filter((item) => item.shipId !== voyage.shipId),

@@ -33,6 +33,12 @@ try {
   assert.equal(onTime.captainLine, "アルデラ港に時間通りに入港し、積荷をアルデラ料理屋組合に引き渡しました。");
   assert.ok(onTime.comment.line.length > 0);
   assert.ok(onTime.comment.speaker.length > 0);
+  // 復興局の依頼なら、引き渡し先と一言は復興局になる
+  for (let i = 0; i < 10; i += 1) {
+    const bureau = createArrivalReportContent(state, { ...memo, voyageNumber: i + 1, consigneeId: "bureau_aldera" });
+    assert.equal(bureau.captainLine, "アルデラ港に時間通りに入港し、積荷を復興局アルデラ支局に引き渡しました。");
+    assert.ok(!bureau.comment.speaker.includes("料理屋組合"), bureau.comment.speaker);
+  }
   // 同じ記録なら開き直しても同じ一言
   assert.deepEqual(createArrivalReportContent(state, memo).comment, onTime.comment);
   const html = renderToStaticMarkup(createElement(ArrivalReportPage, { report: onTime, onClose: () => {} }));
