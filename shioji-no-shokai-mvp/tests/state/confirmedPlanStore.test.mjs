@@ -77,14 +77,14 @@ try {
   assert.deepEqual(store.getState().gameState.voyageMemos[0],terminal);
   initial=begin();const original=store.getState().gameState,raw=storage.get(SAVE_KEY);
   failSave=true;now=voyageOf(initial).departedRealTime+1000;
-  assert.throws(()=>store.getState().tick(),/Simulated save failure/);
+  (store.getState().tick(),assert.equal(store.getState().saveNotice?.kind,'tickFailed'),store.getState().dismissSaveNotice());
   assert.equal(store.getState().gameState,original);assert.equal(storage.get(SAVE_KEY),raw);failSave=false;
   for(const change of [{plannedNavigation:null},{plannedNavigation:{...voyageOf(initial).plannedNavigation,windModelVersion:'unsupported'}}]) {
     const broken=withAssignment(initial,{...voyageOf(initial),...change},contractOf(initial));store.setState({gameState:broken});
-    const previous=storage.get(SAVE_KEY);assert.throws(()=>store.getState().tick());
+    const previous=storage.get(SAVE_KEY);(store.getState().tick(),assert.equal(store.getState().saveNotice?.kind,'tickFailed'),store.getState().dismissSaveNotice());
     assert.equal(store.getState().gameState,broken);assert.equal(storage.get(SAVE_KEY),previous);
   }
-  const orphan=withAssignment(initial,voyageOf(initial),null);store.setState({gameState:orphan});assert.throws(()=>store.getState().tick());
+  const orphan=withAssignment(initial,voyageOf(initial),null);store.setState({gameState:orphan});(store.getState().tick(),assert.equal(store.getState().saveNotice?.kind,'tickFailed'),store.getState().dismissSaveNotice());
   assert.equal(store.getState().gameState,orphan);
   // 燃料0・不正な残量では受注できず、保存もしない（自動補給もしない）
   for(const remaining of [0,-1,NaN]){

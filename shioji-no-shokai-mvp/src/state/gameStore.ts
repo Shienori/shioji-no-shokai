@@ -2,7 +2,7 @@
 import { create } from "zustand";
 import type { GameState, PortId, ShipId } from "../domain/types";
 import type { ConfirmedPlanReview, PlanAcceptanceResult } from "../domain/voyage/confirmedPlanReview";
-import { saveGame } from "../persistence/save";
+import { saveGame, type BrokenSaveRecord } from "../persistence/save";
 import { logError, logInfo } from "../debug/debugLog";
 import { createInitialGameState, loadInitialGameState } from "./initialState";
 import { advanceGameState } from "./clock";
@@ -15,12 +15,22 @@ import { getActiveVoyage } from "../domain/voyage/assignment";
 
 export type MainTab = "home" | "contracts" | "fleet";
 
+/** 保存まわりの知らせ（画面上部の帯）。 */
+export type SaveNotice =
+  | { kind: "recovered"; record: BrokenSaveRecord }
+  | { kind: "tickFailed"; reason: string };
+
+const initialLoad = loadInitialGameState();
+
 interface GameStore {
   gameState: GameState;
   selectedContractId: string | null;
   selectedShipId: ShipId | null;
   activeTab: MainTab;
+  saveNotice: SaveNotice | null;
+  /** 1秒ごとの更新。失敗しても例外は外へ出さず、状態を変えずに saveNotice で知らせる（次の回で再試行）。 */
   tick: () => void;
+  dismissSaveNotice: () => void;
   selectContract: (id: string | null) => void;
   selectShip: (shipId: ShipId | null) => void;
   setActiveTab: (tab: MainTab) => void;
@@ -39,10 +49,11 @@ interface GameStore {
 }
 
 export const useGameStore = create<GameStore>((set, get) => ({
-  gameState: loadInitialGameState(),
+  gameState: initialLoad.gameState,
   selectedContractId: null,
   selectedShipId: null,
   activeTab: "home",
+  saveNotice: initialLoad.recovered ? { kind: "recovered", record: initialLoad.recovered } : null,
 
   tick: () => {
     const current = get().gameState;
@@ -52,6 +63,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
       persist(next, "tick");
       set({ gameState: next });
+      if (get().saveNotice?.kind === "tickFailed") set({ saveNotice: null });
 
       const beforePhase = getActiveVoyage(current)?.phase;
       const afterPhase = getActiveVoyage(next)?.phase;
@@ -63,9 +75,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }
     } catch (error) {
       logError("tick", "自動更新失敗（状態は確定しません）", error, diagnosticState(current));
-      throw error;
+      const reason = error instanceof Error ? error.message : String(error);
+      if (get().saveNotice?.kind !== "tickFailed") set({ saveNotice: { kind: "tickFailed", reason } });
     }
   },
+
+  dismissSaveNotice: () => set({ saveNotice: null }),
 
   selectContract: (contractId) => set({ selectedContractId: contractId }),
 
@@ -155,6 +170,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       selectedContractId: null,
       selectedShipId: null,
       activeTab: "home",
+      saveNotice: null,
     });
   },
 }));

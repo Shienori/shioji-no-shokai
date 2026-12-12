@@ -63,12 +63,23 @@ try {
     state=>{delete state.ships[0].fuel;},
     state=>{state.assignments[0].contract=null;},
   ];
+  // 厳密な検査（テスト用）はどの改変も見つける。読み込みは形と参照先だけを見て、航海の中身は保存値を信じる。
+  // 1回目の更新で失敗するものは退避して新しく始める（画面が真っ白にならない）。
+  const {loadInitialGameState}=await load('state/initialState');const {BROKEN_SAVE_KEY}=await load('persistence/save');
+  const outcomes=[];
   for(const mutate of mutations) {
     const broken=structuredClone(afterCall);mutate(broken);
-    const original=storage.get(SAVE_KEY);assert.throws(()=>saveGame(broken));assert.equal(storage.get(SAVE_KEY),original);
-    const raw=JSON.stringify({version:SAVE_VERSION,savedAtRealTime:now,gameState:broken});storage.set(SAVE_KEY,raw);
-    assert.throws(()=>loadGame());assert.equal(storage.get(SAVE_KEY),raw);
+    assert.throws(()=>assertValidPlannedSave(broken));
+    const raw=JSON.stringify({version:SAVE_VERSION,savedAtRealTime:now,gameState:broken});storage.set(SAVE_KEY,raw);storage.delete(BROKEN_SAVE_KEY);
+    const result=loadInitialGameState(now);
+    if(result.recovered){
+      assert.equal(result.recovered.raw,raw);assert.equal(JSON.parse(storage.get(BROKEN_SAVE_KEY)).raw,raw);
+      assert.deepEqual(result.gameState.assignments,[]);assert.equal(storage.get(SAVE_KEY),raw,'退避しても元のキーは読込時点では消さない');
+      outcomes.push('recovered');
+    } else { assert.equal(storage.has(BROKEN_SAVE_KEY),false);outcomes.push('trusted'); }
   }
+  // 表示用の予定時刻だけのずれ（9・10番目）は保存値を信じて読み込む。他は退避して新しく始める。
+  assert.deepEqual(outcomes,mutations.map((_,index)=>index===8||index===9?'trusted':'recovered'));
   for(const raw of ['{broken',JSON.stringify({version:7,savedAtRealTime:now,gameState:loading})]) {
     storage.set(SAVE_KEY,raw);assert.throws(()=>loadGame());assert.equal(storage.get(SAVE_KEY),raw);
   }
