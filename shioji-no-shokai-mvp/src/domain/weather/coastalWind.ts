@@ -49,17 +49,26 @@ export function buildCoastalProfile(sea: Axial, land: readonly Axial[]): Coastal
 }
 export function diurnalStrength(hour: number): number {
   if (!Number.isFinite(hour)) throw new Error("Invalid hour");
+  // 昼（14時ごろ最大）は陸へ向かう海風、夜（2時ごろ最大）は海へ向かう陸風。
   const phase = Math.sin(2 * Math.PI * (hour - 8) / 24);
-  return Math.abs(phase) < EPS ? 0 : phase * (phase > 0 ? 3 : 1.5);
+  return Math.abs(phase) < EPS ? 0 : phase * (phase > 0 ? 4 : 2);
 }
 export function backgroundSuppression(speed: number): number {
   if (!Number.isFinite(speed) || speed < 0) throw new Error("Invalid wind speed");
-  const points = [[0, 1], [2, 1], [5, 0.7], [7, 0.4], [10, 0.2]];
+  const points = [[0, 1], [3, 1], [6, 0.6], [9, 0.3], [12, 0.15]];
   for (let i = 1; i < points.length; i++) {
     const [x1, y1] = points[i - 1], [x2, y2] = points[i];
     if (speed <= x2) return y1 + (y2 - y1) * (speed - x1) / (x2 - x1);
   }
-  return 0.2;
+  return 0.15;
+}
+/** 陸の風下では風が弱まる。陸から吹いてくる風ほど、陸に近いほど弱くする（最大35%）。 */
+export function applyLandShelter(wind: Vector, profile: CoastalProfile): Vector {
+  const speed = Math.hypot(wind.east, wind.north), land = Math.hypot(profile.east, profile.north);
+  if (speed < EPS || land < EPS) return wind;
+  const fromLand = -(wind.east * profile.east + wind.north * profile.north) / (speed * land);
+  const factor = 1 - 0.35 * profile.distanceFactor * land * Math.max(0, fromLand);
+  return { east: wind.east * factor, north: wind.north * factor };
 }
 export function combineCoastalWind(background: Wind, profile: CoastalProfile, localHour: number): { wind: Wind; coastalWind: Wind } {
   if (![profile.east, profile.north, profile.distanceFactor].every(Number.isFinite) || profile.distanceFactor < 0 || profile.distanceFactor > 1 || Math.hypot(profile.east, profile.north) > 1 + EPS) throw new Error("Invalid coastal profile");

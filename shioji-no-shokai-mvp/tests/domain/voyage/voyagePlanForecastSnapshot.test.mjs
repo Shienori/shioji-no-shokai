@@ -15,15 +15,15 @@ await runSuite('voyage plan forecast snapshot',async({load,check})=>{
   assert.equal(built.ok,true);
   const route=built.route, key=voyagePlanSectionKey(route,0);
   const edition=()=>createVoyagePlanForecast(route,base).sections[0];
-  check('capture contains route-only sea cells and 96 consistent slots',()=>{
+  check('capture contains route-only sea cells and 18 consistent slots',()=>{
     const x=edition();assert.ok(s.isValidContractWindForecast(x,key,base));
     assert.equal(x.capturedAt,base);assert.equal(x.routeId,key);
     assert.deepEqual(Object.keys(x.forecastsByHex).sort(),[...new Set(x.seaHexIds)].sort());
-    for(const [id,rows] of Object.entries(x.forecastsByHex)){assert.equal(hexMap.find(h=>h.id===id).kind,'sea');assert.equal(rows.length,96);for(const r of rows){assert.equal(r.issuedAt,x.issuedAt);assert.equal(r.hexId,id);assert.equal(r.modelVersion,x.forecastModelVersion);assert.ok(!('actualWind'in r)&&!('isHit'in r));}}
+    for(const [id,rows] of Object.entries(x.forecastsByHex)){assert.equal(hexMap.find(h=>h.id===id).kind,'sea');assert.equal(rows.length,18);for(const r of rows){assert.equal(r.issuedAt,x.issuedAt);assert.equal(r.hexId,id);assert.equal(r.modelVersion,x.forecastModelVersion);assert.ok(!('actualWind'in r)&&!('isHit'in r));}}
   });
-  check('06:00 boundary selects the issued edition',()=>{
-    const issue=Date.parse('2026-11-03T06:00:00+08:00');
-    for(const [at,expected] of [[issue-1,issue-86400000],[issue,issue]]){const x=createVoyagePlanForecast(route,at).sections[0];assert.equal(x.issuedAt,expected);assert.equal(x.capturedAt,at);}
+  check('issue boundary (every 12 game hours = 2 real hours) selects the issued edition',()=>{
+    const issue=Date.parse('2026-11-03T06:00:00Z');
+    for(const [at,expected] of [[issue-1,issue-7200000],[issue,issue]]){const x=createVoyagePlanForecast(route,at).sections[0];assert.equal(x.issuedAt,expected);assert.equal(x.capturedAt,at);}
   });
   check('editions and returned slots are independent; coverage never extends',()=>{
     const a=edition(),b=edition(),before=structuredClone(b),id=b.seaHexIds[0];a.forecastsByHex[id][0].forecastWind.speedMps=999;assert.deepEqual(b,before);
