@@ -37,3 +37,4 @@
   opacity: 0.75;
   margin: 4px 0 0;
 }
+.contract-detail-overview .contract-cargo-description{margin:2px 0 8px;font-size:12px;line-height:1.6;color:var(--sub);overflow-wrap:anywhere}

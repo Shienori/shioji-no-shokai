@@ -46,6 +46,9 @@ export function assertSaveShape(state: unknown): asserts state is GameState {
   require(Array.isArray(game.reputations), "reputations");
   require(Array.isArray(game.acceptedContractIds) && Array.isArray(game.offeredContractIds), "contract ids");
   require(isObject(game.portOffers), "portOffers");
+  // 復興の点は古いセーブには無い（無ければ0点から）。あれば港ごとの0以上の数。
+  require(game.portRecovery === undefined || (isObject(game.portRecovery)
+    && Object.values(game.portRecovery).every((value) => isFiniteNumber(value) && value >= 0)), "portRecovery");
 
   const shipIds = new Set<string>();
   for (const ship of game.ships) {

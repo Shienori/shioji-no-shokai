@@ -9,3 +9,8 @@ consignee_aldera,consignee,port_aldera,アルデラ料理屋組合,組合長,ア
 consignee_rigel,consignee,port_rigel,リゲル職人町会,町会長,鍛冶場で働く職人と家族の町会。炉の炭や食料、祭りの品をまとめて買い入れる。
 consignee_mira,consignee,port_mira,ミラ市場組合,組合長,ミラの市場の店と工房の組合。干し魚・器・樽の板・船の金具を仕入れる。
 consignee_karaka,consignee,port_karaka,カラカ開拓村組合,組合長,森を切り開く村々の組合。伐採の道具や保存用の塩を買い入れる。
+bureau_selene,bureau,port_selene,復興局セレネ支局,支局長,国の復興局のセレネの出先。戦で壊れた桟橋と灯台の建て直しを進めている。
+bureau_aldera,bureau,port_aldera,復興局アルデラ支局,支局長,国の復興局のアルデラの出先。焼けた市街の家と店の建て直しを進めている。
+bureau_rigel,bureau,port_rigel,復興局リゲル支局,支局長,国の復興局のリゲルの出先。止まった鍛冶場の炉に火を入れ直す仕事を進めている。
+bureau_mira,bureau,port_mira,復興局ミラ支局,支局長,国の復興局のミラの出先。閉じた市場を開け直す仕事を進めている。
+bureau_karaka,bureau,port_karaka,復興局カラカ支局,支局長,国の復興局のカラカの出先。森を切り開いて村をつくる開拓団を支えている。

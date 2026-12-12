@@ -1,5 +1,5 @@
 // 港ごとの依頼板（3件・うち通常難度2件以上）の生成・補充・定時更新。
-import type { ContractId, GameState, OfferedContract, PortId } from "../types";
+import type { ContractId, ContractTemplate, GameState, OfferedContract, PortId } from "../types";
 import {
   getContractDifficulty,
   getContractPoolByPort,
@@ -8,6 +8,7 @@ import {
 } from "../../data/contracts";
 import { ports } from "../../data/ports";
 import { getRouteById } from "../../data/routes";
+import { getRecoveryStage } from "../../data/recovery";
 import { createOfferedContract } from "./contractSchedule";
 import { getAcceptedContract } from "../voyage/assignment";
 
@@ -36,19 +37,30 @@ function shuffle<T>(items: T[]): T[] {
   return result;
 }
 
+export type PortRecovery = Partial<Record<PortId, number>>;
+
+/** 届け先の港の復興段階で、その依頼が今出せるか（recovery_stages が空ならいつでも）。 */
+export function isOfferableAtRecovery(template: ContractTemplate, recovery: PortRecovery = {}): boolean {
+  if (!template.recoveryStages) return true;
+  const toPortId = getRouteById(template.routeId).toPortId;
+  return template.recoveryStages.includes(getRecoveryStage(toPortId, recovery[toPortId] ?? 0).stage);
+}
+
 export function pickPortOffers(
   portId: PortId,
   generatedAt: number,
   keepTemplateIds: ContractId[] = [],
   count = OFFERS_PER_PORT,
   requiredNormalCount = MIN_NORMAL_CONTRACTS,
+  recovery: PortRecovery = {},
 ): OfferedContract[] {
   if (count <= 0) return [];
 
   const pool = getContractPoolByPort(portId).filter(
     (template) =>
       template.id !== FIXED_CONTRACT_ID &&
-      !keepTemplateIds.includes(template.id),
+      !keepTemplateIds.includes(template.id) &&
+      isOfferableAtRecovery(template, recovery),
   );
 
   const normalPool = shuffle(
@@ -77,9 +89,9 @@ export function pickPortOffers(
   );
 }
 
-export function createInitialPortOffers(now: number): Record<PortId, OfferedContract[]> {
+export function createInitialPortOffers(now: number, recovery: PortRecovery = {}): Record<PortId, OfferedContract[]> {
   return Object.fromEntries(
-    ports.map((port) => [port.id, pickPortOffers(port.id, now)]),
+    ports.map((port) => [port.id, pickPortOffers(port.id, now, [], OFFERS_PER_PORT, MIN_NORMAL_CONTRACTS, recovery)]),
   ) as Record<PortId, OfferedContract[]>;
 }
 
@@ -107,6 +119,7 @@ export function replenishAcceptedOffer(
     keepTemplateIds,
     slots,
     requiredNormalCount,
+    state.portRecovery ?? {},
   );
 
   return [...remainingOffers, ...replacement];
@@ -127,7 +140,7 @@ export function refreshContractsIfDue(state: GameState, now: number): GameState 
           ? [acceptedTemplateId]
           : [];
 
-      return [port.id, pickPortOffers(port.id, now, keepTemplateIds, OFFERS_PER_PORT)];
+      return [port.id, pickPortOffers(port.id, now, keepTemplateIds, OFFERS_PER_PORT, MIN_NORMAL_CONTRACTS, state.portRecovery ?? {})];
     }),
   );
 

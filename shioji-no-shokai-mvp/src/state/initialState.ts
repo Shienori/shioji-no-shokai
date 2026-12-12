@@ -25,6 +25,7 @@ export function createInitialGameState(now = Date.now()): GameState {
     selectedPortId: HOME_PORT_ID,
     portOffers: createInitialPortOffers(now),
     nextRefreshAt: getNextRefreshTime(now),
+    portRecovery: {},
   };
 }
 
@@ -42,6 +43,7 @@ function readSavedGameState(now: number): GameState | null {
     selectedPortId: loadedGameState.selectedPortId ?? defaultGameState.selectedPortId,
     portOffers: loadedGameState.portOffers ?? defaultGameState.portOffers,
     nextRefreshAt: loadedGameState.nextRefreshAt ?? defaultGameState.nextRefreshAt,
+    portRecovery: loadedGameState.portRecovery ?? {},
   };
 }
 

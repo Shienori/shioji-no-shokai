@@ -6,7 +6,7 @@ import { ceilTo1Minute, formatDateTime } from "../../domain/time/time";
 import { getRouteById } from "../../data/routes";
 import { getPortById } from "../../data/ports";
 import { findShipperById } from "../../data/shippers";
-import { getConsigneeByPortId } from "../../data/consignees";
+import { getContractConsignee } from "../../data/contracts";
 import type { CargoPresentation } from "../presenters/cargoPresentation";
 import { formatGold } from "../presenters/money";
 import { isValidRewardAmount } from "./voyagePlanFlow";
@@ -35,9 +35,10 @@ export function ContractOverviewCard({ contract, cargo, rewardAmount, acceptance
     </div>
     <span className={`contract-acceptance-badge ${acceptance.canAccept ? "is-available" : "is-unavailable"}`}>{acceptance.canAccept ? "受注可能" : "受注不可"}{!acceptance.canAccept && `：${acceptance.reason}`}</span>
     <div className="kv"><span>発荷主</span><span>{findShipperById(contract.shipperId)?.name ?? "不明な荷主"}</span></div>
-    <div className="kv"><span>着荷主</span><span>{getConsigneeByPortId(endpoints.toPortId).name}（{getPortById(endpoints.toPortId).name}）</span></div>
+    <div className="kv"><span>着荷主</span><span>{getContractConsignee(contract).name}（{getPortById(endpoints.toPortId).name}）</span></div>
     {contract.purpose && <div className="kv"><span>依頼の内容</span><span>{contract.purpose}</span></div>}
     <div className="kv"><span>貨物・数量</span><span>{cargo?.label ?? "貨物情報を確認できません"}</span></div>
+    {cargo?.description ? <p className="contract-cargo-description">{cargo.description}</p> : null}
     <div className="kv"><span>距離</span><span>{distanceLabel}</span></div>
     <div className="kv"><span>到着期限</span><span>{formatDateTime(ceilTo1Minute(deadlineAt))}</span></div>
     <div className="requirement-grid contract-detail-capacity">

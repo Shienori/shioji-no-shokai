@@ -103,5 +103,6 @@ export function createAcceptedContract(
     acceptedAt,
     deadlineAt,
     cargoLotSnapshot,
+    ...(template.consigneeId ? { consigneeId: template.consigneeId } : {}),
   };
 }

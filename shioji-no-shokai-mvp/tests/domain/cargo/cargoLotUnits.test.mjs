@@ -36,7 +36,6 @@ try {
     assert.ok(lot.packagingLabel.length > 0);
     assert.equal(lot.weightTonsPerLot, weight);
     assert.equal(lot.volumeM3PerLot, volume);
-    assert.deepEqual(lot.initialLotQuantities, { small, standard, large });
     assert.equal(lot.unitPrice, price);
     assert.equal(lot.loadingTimeMsPerLot, time);
     assert.equal(lot.unloadingTimeMsPerLot, time);

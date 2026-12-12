@@ -1,73 +1,91 @@
-// 依頼テンプレート。港の名産を、それを欲しがる港へ運ぶ。
-// offeredReward は提示時に運賃式で計算するので 0。deadlineHours はチュートリアルだけが使う（通常依頼の期限は難度から決まる）。
-// 依頼の内容（purpose）は csv/texts.csv の purpose 行から、貨物と届け先の港で引く。
+// 依頼の一覧。中身は csv/contracts.csv にあり、行を足せば依頼が増える。
+// offeredReward は提示時に運賃式で計算するので 0。deadline_hours はチュートリアルだけが使う（通常依頼の期限は難度から決まる）。
+// 依頼の内容（purpose）は csv/texts.csv の purpose 行から、貨物・届け先の港・着荷主で引く。
 export type ContractDifficulty = "easy" | "normal" | "hard";
 
 import type { ContractTemplate, PortId } from "../domain/types";
+import contractsCsv from "./csv/contracts.csv?raw";
+import { parseCsv } from "./csv/parseCsv";
 import { routesById } from "./routes";
+import { getPortById } from "./ports";
+import { cargoLots } from "./cargoLots";
+import { findPartyById, type Party } from "./parties";
+import { getConsigneeByPortId } from "./consignees";
 import { pickText } from "./texts";
 
-export const tutorialWheatContract: ContractTemplate = withPurpose({
-  id: "contract_tutorial_001",
-  shipperId: "shipper_selene_farmers",
-  routeId: "route_selene_aldera",
-  cargoId: "cargo_wheat",
-  quantity: 8,
-  offeredReward: 0,
-  deadlineHours: 16,
-  difficulty: "normal",
-});
+export const TUTORIAL_CONTRACT_ID = "contract_tutorial_001";
+const DIFFICULTIES: readonly ContractDifficulty[] = ["easy", "normal", "hard"];
 
-const contractTemplateRows: ContractTemplate[] = [
-  // セレネ港 発
-  { id: "contract_selene_001", shipperId: "shipper_selene_farmers", routeId: "route_selene_rigel", cargoId: "cargo_wheat", quantity: 4, offeredReward: 0, deadlineHours: 24, difficulty: "easy" },
-  { id: "contract_selene_002", shipperId: "shipper_selene_farmers", routeId: "route_selene_rigel", cargoId: "cargo_wheat", quantity: 6, offeredReward: 0, deadlineHours: 24, difficulty: "normal" },
-  { id: "contract_selene_003", shipperId: "shipper_selene_farmers", routeId: "route_selene_rigel", cargoId: "cargo_wheat", quantity: 8, offeredReward: 0, deadlineHours: 24, difficulty: "hard" },
-  { id: "contract_selene_004", shipperId: "shipper_selene_farmers", routeId: "route_selene_mira", cargoId: "cargo_dried_fish", quantity: 6, offeredReward: 0, deadlineHours: 24, difficulty: "easy" },
-  { id: "contract_selene_005", shipperId: "shipper_selene_farmers", routeId: "route_selene_mira", cargoId: "cargo_dried_fish", quantity: 10, offeredReward: 0, deadlineHours: 24, difficulty: "normal" },
-  { id: "contract_selene_006", shipperId: "shipper_selene_farmers", routeId: "route_selene_aldera", cargoId: "cargo_wine", quantity: 8, offeredReward: 0, deadlineHours: 24, difficulty: "normal" },
-  { id: "contract_selene_007", shipperId: "shipper_selene_farmers", routeId: "route_selene_aldera", cargoId: "cargo_wine", quantity: 12, offeredReward: 0, deadlineHours: 24, difficulty: "hard" },
+export function parseContracts(source: string): ContractTemplate[] {
+  const templates = parseCsv(source, "contracts.csv").map((row, index): ContractTemplate => {
+    const line = `contracts.csv ${index + 2}行目`;
+    if (!row.id) throw new Error(`${line}: id が空です`);
+    const route = routesById[row.route_id];
+    if (!route) throw new Error(`${line}: 知らない航路です（${row.route_id}）`);
+    const shipper = findPartyById(row.shipper_id);
+    if (!shipper || shipper.kind !== "shipper") throw new Error(`${line}: shipper_id は parties.csv の発荷主にしてください（${row.shipper_id}）`);
+    if (shipper.portId !== route.fromPortId) throw new Error(`${line}: 発荷主（${shipper.name}）が出発港の荷主ではありません`);
+    if (!cargoLots.some((lot) => lot.id === row.cargo_id)) throw new Error(`${line}: 知らない貨物です（${row.cargo_id}）`);
+    if (!getPortById(route.fromPortId).specialties.includes(row.cargo_id)) throw new Error(`${line}: ${row.cargo_id} は出発港の名産ではありません（ports.csv の specialties）`);
+    const quantity = Number(row.quantity);
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error(`${line}: quantity は1以上の整数にしてください（${row.quantity}）`);
+    if (!DIFFICULTIES.includes(row.difficulty as ContractDifficulty)) throw new Error(`${line}: difficulty は easy・normal・hard のどれかにしてください（${row.difficulty}）`);
+    const deadlineHours = row.deadline_hours === "" ? 24 : Number(row.deadline_hours);
+    if (!Number.isFinite(deadlineHours) || deadlineHours <= 0) throw new Error(`${line}: deadline_hours は0より大きい数にしてください（${row.deadline_hours}）`);
+    if (row.consignee_id) {
+      const consignee = findPartyById(row.consignee_id);
+      if (!consignee || consignee.kind === "shipper") throw new Error(`${line}: consignee_id は parties.csv の着荷主か復興局にしてください（${row.consignee_id}）`);
+      if (consignee.portId !== route.toPortId) throw new Error(`${line}: 着荷主（${consignee.name}）が届け先の港の荷主ではありません`);
+    }
+    const recoveryStages = row.recovery_stages
+      ? row.recovery_stages.split("|").map((item) => {
+        const stage = Number(item.trim());
+        if (!Number.isSafeInteger(stage) || stage < 0) throw new Error(`${line}: recovery_stages は 0|1 のように段階の番号を | で区切ってください（${row.recovery_stages}）`);
+        return stage;
+      })
+      : null;
+    const recoveryPoints = row.recovery_points === "" || row.recovery_points === undefined ? 1 : Number(row.recovery_points);
+    if (!Number.isFinite(recoveryPoints) || recoveryPoints < 0) throw new Error(`${line}: recovery_points は0以上の数にしてください（${row.recovery_points}）`);
+    return withPurpose({
+      id: row.id,
+      shipperId: row.shipper_id,
+      routeId: row.route_id,
+      cargoId: row.cargo_id,
+      quantity,
+      offeredReward: 0,
+      deadlineHours,
+      difficulty: row.difficulty as ContractDifficulty,
+      ...(row.consignee_id ? { consigneeId: row.consignee_id } : {}),
+      recoveryStages,
+      recoveryPoints,
+    });
+  });
+  const ids = new Set<string>();
+  for (const template of templates) {
+    if (ids.has(template.id)) throw new Error(`contracts.csv: id が重複しています（${template.id}）`);
+    ids.add(template.id);
+  }
+  if (!ids.has(TUTORIAL_CONTRACT_ID)) throw new Error(`contracts.csv: チュートリアルの依頼（${TUTORIAL_CONTRACT_ID}）がありません`);
+  return templates;
+}
 
-  // リゲル港 発
-  { id: "contract_rigel_001", shipperId: "shipper_rigel_forge", routeId: "route_rigel_selene", cargoId: "cargo_farm_tools", quantity: 3, offeredReward: 0, deadlineHours: 24, difficulty: "easy" },
-  { id: "contract_rigel_002", shipperId: "shipper_rigel_forge", routeId: "route_rigel_selene", cargoId: "cargo_farm_tools", quantity: 6, offeredReward: 0, deadlineHours: 24, difficulty: "normal" },
-  { id: "contract_rigel_003", shipperId: "shipper_rigel_forge", routeId: "route_rigel_selene", cargoId: "cargo_farm_tools", quantity: 8, offeredReward: 0, deadlineHours: 24, difficulty: "hard" },
-  { id: "contract_rigel_004", shipperId: "shipper_rigel_forge", routeId: "route_rigel_karaka", cargoId: "cargo_axes_saws", quantity: 4, offeredReward: 0, deadlineHours: 24, difficulty: "easy" },
-  { id: "contract_rigel_005", shipperId: "shipper_rigel_forge", routeId: "route_rigel_karaka", cargoId: "cargo_axes_saws", quantity: 8, offeredReward: 0, deadlineHours: 24, difficulty: "normal" },
-  { id: "contract_rigel_006", shipperId: "shipper_rigel_forge", routeId: "route_rigel_mira", cargoId: "cargo_ship_nails", quantity: 6, offeredReward: 0, deadlineHours: 24, difficulty: "normal" }, // 依頼文は仮
-
-  // ミラ港 発
-  { id: "contract_mira_001", shipperId: "shipper_mira_salt_guild", routeId: "route_mira_selene", cargoId: "cargo_salt", quantity: 4, offeredReward: 0, deadlineHours: 24, difficulty: "easy" },
-  { id: "contract_mira_002", shipperId: "shipper_mira_salt_guild", routeId: "route_mira_selene", cargoId: "cargo_salt", quantity: 7, offeredReward: 0, deadlineHours: 24, difficulty: "normal" },
-  { id: "contract_mira_003", shipperId: "shipper_mira_salt_guild", routeId: "route_mira_selene", cargoId: "cargo_salt", quantity: 10, offeredReward: 0, deadlineHours: 24, difficulty: "hard" },
-  { id: "contract_mira_004", shipperId: "shipper_mira_salt_guild", routeId: "route_mira_aldera", cargoId: "cargo_spices", quantity: 2, offeredReward: 0, deadlineHours: 24, difficulty: "easy" },
-  { id: "contract_mira_005", shipperId: "shipper_mira_salt_guild", routeId: "route_mira_aldera", cargoId: "cargo_spices", quantity: 5, offeredReward: 0, deadlineHours: 24, difficulty: "normal" },
-  { id: "contract_mira_006", shipperId: "shipper_mira_salt_guild", routeId: "route_mira_karaka", cargoId: "cargo_salt", quantity: 6, offeredReward: 0, deadlineHours: 24, difficulty: "normal" },
-
-  // アルデラ港 発
-  { id: "contract_aldera_001", shipperId: "shipper_aldera_merchants", routeId: "route_aldera_selene", cargoId: "cargo_tableware", quantity: 2, offeredReward: 0, deadlineHours: 24, difficulty: "easy" }, // 依頼文は仮
-  { id: "contract_aldera_002", shipperId: "shipper_aldera_merchants", routeId: "route_aldera_selene", cargoId: "cargo_tableware", quantity: 4, offeredReward: 0, deadlineHours: 24, difficulty: "normal" }, // 依頼文は仮
-  { id: "contract_aldera_003", shipperId: "shipper_aldera_merchants", routeId: "route_aldera_rigel", cargoId: "cargo_silk", quantity: 4, offeredReward: 0, deadlineHours: 24, difficulty: "normal" }, // 依頼文は仮
-  { id: "contract_aldera_004", shipperId: "shipper_aldera_merchants", routeId: "route_aldera_rigel", cargoId: "cargo_silk", quantity: 8, offeredReward: 0, deadlineHours: 24, difficulty: "hard" }, // 依頼文は仮
-  { id: "contract_aldera_005", shipperId: "shipper_aldera_merchants", routeId: "route_aldera_mira", cargoId: "cargo_tableware", quantity: 5, offeredReward: 0, deadlineHours: 24, difficulty: "normal" }, // 依頼文は仮
-
-  // カラカ港 発
-  { id: "contract_karaka_001", shipperId: "shipper_karaka_woodcutters", routeId: "route_karaka_rigel", cargoId: "cargo_charcoal", quantity: 3, offeredReward: 0, deadlineHours: 24, difficulty: "easy" },
-  { id: "contract_karaka_002", shipperId: "shipper_karaka_woodcutters", routeId: "route_karaka_rigel", cargoId: "cargo_charcoal", quantity: 6, offeredReward: 0, deadlineHours: 24, difficulty: "normal" },
-  { id: "contract_karaka_003", shipperId: "shipper_karaka_woodcutters", routeId: "route_karaka_mira", cargoId: "cargo_planks", quantity: 3, offeredReward: 0, deadlineHours: 24, difficulty: "easy" },
-  { id: "contract_karaka_004", shipperId: "shipper_karaka_woodcutters", routeId: "route_karaka_mira", cargoId: "cargo_planks", quantity: 6, offeredReward: 0, deadlineHours: 24, difficulty: "normal" },
-  { id: "contract_karaka_005", shipperId: "shipper_karaka_woodcutters", routeId: "route_karaka_selene", cargoId: "cargo_beams", quantity: 3, offeredReward: 0, deadlineHours: 24, difficulty: "normal" }, // 依頼文は仮
-  { id: "contract_karaka_006", shipperId: "shipper_karaka_woodcutters", routeId: "route_karaka_selene", cargoId: "cargo_beams", quantity: 4, offeredReward: 0, deadlineHours: 24, difficulty: "hard" }, // 依頼文は仮
-];
+/** 依頼の着荷主。consignee_id が無ければ届け先の港の着荷主。 */
+export function getContractConsignee(template: Pick<ContractTemplate, "routeId" | "consigneeId">): Party {
+  const party = template.consigneeId ? findPartyById(template.consigneeId) : undefined;
+  return party ?? getConsigneeByPortId(routesById[template.routeId].toPortId);
+}
 
 /** 依頼文を texts.csv から付ける（同じ依頼なら毎回同じ文）。 */
 function withPurpose(template: ContractTemplate): ContractTemplate {
   const route = routesById[template.routeId];
-  const purpose = pickText("purpose", { cargoId: template.cargoId, portId: route?.toPortId }, template.id)?.text;
+  const consignee = getContractConsignee(template);
+  const purpose = pickText("purpose", { cargoId: template.cargoId, portId: route?.toPortId, partyId: consignee.id, partyKind: consignee.kind }, template.id)?.text;
   return purpose ? { ...template, purpose } : template;
 }
 
-export const contractTemplates: ContractTemplate[] = [tutorialWheatContract, ...contractTemplateRows.map(withPurpose)];
+export const contractTemplates: ContractTemplate[] = parseContracts(contractsCsv);
+
+export const tutorialWheatContract: ContractTemplate = contractTemplates.find((item) => item.id === TUTORIAL_CONTRACT_ID)!;
 
 export function getContractTemplateById(id: string): ContractTemplate {
   const template = contractTemplates.find((item) => item.id === id);

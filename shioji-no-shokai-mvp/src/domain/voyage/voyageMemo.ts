@@ -89,6 +89,7 @@ export function createVoyageMemo(params: {
     shipName: ship.name,
     routeLabel,
     destinationPortId: getRouteById(contract.routeId).toPortId,
+    ...(contract.consigneeId ? { consigneeId: contract.consigneeId } : {}),
     cargoLabel: formatCargoLabel(cargoSnapshot),
     cargoLotSnapshot: { ...cargoSnapshot },
     acceptedAt: params.acceptedAt,

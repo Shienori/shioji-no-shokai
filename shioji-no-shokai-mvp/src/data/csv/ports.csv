@@ -1,0 +1,6 @@
+id,name,description,specialties
+port_aldera,アルデラ港,料理屋と市の並ぶ大きな港。絵付けの食器と絹の反物を出す。,cargo_tableware|cargo_silk
+port_selene,セレネ港,畑と漁場に囲まれた母港。袋詰め小麦・樽詰めワイン・干し魚を出す。,cargo_wheat|cargo_wine|cargo_dried_fish
+port_rigel,リゲル港,鍛冶場の煙が上がる港。農具・斧とのこぎり・船釘と金具を出す。,cargo_farm_tools|cargo_axes_saws|cargo_ship_nails
+port_mira,ミラ港,白い塩田と市場の港。粗塩と香辛料の小箱を出す。,cargo_salt|cargo_spices
+port_karaka,カラカ港,森を背にした木こりの港。板材・角材・木炭を出す。,cargo_planks|cargo_beams|cargo_charcoal

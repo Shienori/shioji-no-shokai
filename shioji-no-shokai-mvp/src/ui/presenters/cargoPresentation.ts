@@ -1,6 +1,7 @@
 import type { Ship } from "../../domain/types";
 import type { CargoRequest } from "../../domain/cargo/lotContract";
 import { getContractCargoLot, getLotShipCapacity } from "../../domain/cargo/lotContract";
+import { cargoLots } from "../../data/cargoLots";
 
 export function formatCargoMeasure(value: number, unit: "t" | "m³"): string {
   if (!Number.isFinite(value) || value < 0) return "—";
@@ -15,6 +16,8 @@ export interface CargoPresentation {
   requiredCargoVolume: number;
   label: string;
   packagingLabel: string;
+  /** 貨物の説明（cargos.csv の description）。無ければ空文字。 */
+  description: string;
   weightLabel: string;
   volumeLabel: string;
 }
@@ -32,6 +35,7 @@ export function getCargoPresentation(contract: CargoRequest): CargoPresentation 
       cargoName: lot.cargoName, requiredCargoWeight, requiredCargoVolume,
       label: `${lot.cargoName} ${quantity}ロット`,
       packagingLabel: lot.packagingLabel,
+      description: cargoLots.find(item => item.id === contract.cargoId)?.description ?? "",
       weightLabel: formatCargoMeasure(requiredCargoWeight, "t"),
       volumeLabel: formatCargoMeasure(requiredCargoVolume, "m³"),
     };

@@ -1,17 +1,42 @@
-import type { Port } from "../domain/types";
+// 港の一覧。中身は csv/ports.csv にあり、港名・説明・名産をそこで直せる。
+//   specialties … その港の名産（貨物の id を | で区切る）。依頼は名産の港からしか出せない（contracts.csv の読み込み時に確かめる）。
+// 港の位置は海図（map/bayMap.json）が持つ。港を増やすときは海図にも港を置く。
+import type { CargoId, Port } from "../domain/types";
+import portsCsv from "./csv/ports.csv?raw";
+import { parseCsv } from "./csv/parseCsv";
+import { cargoLots } from "./cargoLots";
 
-// 最初の海の5港。母港はセレネ。
+// 母港はセレネ。
 export const HOME_PORT_ID = "port_selene";
 
-export const ports: Port[] = [
-  { id: "port_aldera", name: "アルデラ港", description: "料理屋と市の並ぶ大きな港。絵付けの食器と絹の反物を出す。" },
-  { id: "port_selene", name: "セレネ港", description: "畑と漁場に囲まれた母港。袋詰め小麦・樽詰めワイン・干し魚を出す。" },
-  { id: "port_rigel", name: "リゲル港", description: "鍛冶場の煙が上がる港。農具・斧とのこぎり・船釘と金具を出す。" },
-  { id: "port_mira", name: "ミラ港", description: "白い塩田と市場の港。粗塩と香辛料の小箱を出す。" },
-  { id: "port_karaka", name: "カラカ港", description: "森を背にした木こりの港。板材・角材・木炭を出す。" },
-];
+export interface PortData extends Port {
+  /** 名産（貨物の id）。 */
+  specialties: CargoId[];
+}
 
-export function getPortById(id: string): Port {
+export function parsePorts(source: string): PortData[] {
+  const rows = parseCsv(source, "ports.csv").map((row, index): PortData => {
+    const line = `ports.csv ${index + 2}行目`;
+    if (!row.id) throw new Error(`${line}: id が空です`);
+    if (!row.name) throw new Error(`${line}: name が空です`);
+    const specialties = (row.specialties ?? "").split("|").map((item) => item.trim()).filter(Boolean);
+    for (const cargoId of specialties) {
+      if (!cargoLots.some((lot) => lot.id === cargoId)) throw new Error(`${line}: specialties に知らない貨物があります（${cargoId}）`);
+    }
+    return { id: row.id, name: row.name, description: row.description ?? "", specialties };
+  });
+  const ids = new Set<string>();
+  for (const port of rows) {
+    if (ids.has(port.id)) throw new Error(`ports.csv: id が重複しています（${port.id}）`);
+    ids.add(port.id);
+  }
+  if (!ids.has(HOME_PORT_ID)) throw new Error(`ports.csv: 母港（${HOME_PORT_ID}）がありません`);
+  return rows;
+}
+
+export const ports: PortData[] = parsePorts(portsCsv);
+
+export function getPortById(id: string): PortData {
   const port = ports.find((item) => item.id === id);
   if (!port) throw new Error(`Unknown port: ${id}`);
   return port;
