@@ -194,3 +194,8 @@ button[aria-pressed="false"]{opacity:.85}
 .save-notice-body{margin:0;font-size:var(--font-sm, 13px);line-height:1.5}
 .save-notice-actions{display:flex;gap:8px;flex-wrap:wrap}
 .save-notice-actions .btn{flex:1 1 140px;padding:10px}
+/* 別のタブで開いているときの覆い */
+.other-tab-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(5,12,20,.82)}
+.other-tab-card{width:100%;max-width:360px;padding:20px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.other-tab-title{margin:0 0 8px;font-size:17px;font-weight:700;color:var(--gold)}
+.other-tab-body{margin:0;font-size:14px;line-height:1.6}
