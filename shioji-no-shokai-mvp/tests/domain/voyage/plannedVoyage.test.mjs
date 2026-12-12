@@ -12,8 +12,8 @@ try {
   const fuel = structuredClone(initialShip.fuel);
   const settings = {selectedSpeedKnots: 6, loadSpeedFactor: 1, fuelCapacityTons: fuel.capacityTons,
     referenceSpeedKnots: fuel.referenceSpeedKnots, referenceConsumptionTonsPerVoyageHour: fuel.referenceConsumptionTonsPerVoyageHour};
-  const built = buildVoyagePlanRoute({departurePortId: 'port_selene', destinationPortId: 'port_rigel'}, {
-    stops: [{portId: 'port_aldera', refuelTargetPercent: 100}], legs: [{waypointHexIds: []}, {waypointHexIds: []}],
+  const built = buildVoyagePlanRoute({departurePortId: 'port_aldera', destinationPortId: 'port_rigel'}, {
+    stops: [{portId: 'port_selene', refuelTargetPercent: 100}], legs: [{waypointHexIds: []}, {waypointHexIds: []}],
   });
   assert.equal(built.ok, true);
   const route = built.route;
@@ -26,7 +26,7 @@ try {
   assert.equal(full.arrivalRealTime, start + 10000000);
   assert.equal(full.checkpoint.portCalls.length, 1);
   const call = full.checkpoint.portCalls[0];
-  assert.equal(call.portId, 'port_aldera');
+  assert.equal(call.portId, 'port_selene');
   assert.equal(call.arrivedAtRealTime, start + 4000000);
   assert.ok(Math.abs(call.addedFuelTons - 4/3) < 1e-10);
   assert.ok(Math.abs(full.fuel.remainingTons - 3) < 1e-10);

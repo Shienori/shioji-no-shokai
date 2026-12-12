@@ -35,7 +35,7 @@ try {
   }
   checks.push('repeated path and repeated waypoint rejected');
   result = success(build(rigel, { stops: [{ portId: 'port_mira', refuelTargetPercent: 80 }], legs: [{ waypointHexIds: [] }, { waypointHexIds: [] }] }));
-  assert.equal(result.totalDistanceNm, 160);
+  assert.equal(result.totalDistanceNm, 180);
   assert.equal(result.route.sections[0].refuelTargetPercent, 80);
   assert.equal(result.route.sections[1].refuelTargetPercent, undefined);
   const [a,b] = result.route.sections.map(s => buildRouteWindLegs(s.hexIds));

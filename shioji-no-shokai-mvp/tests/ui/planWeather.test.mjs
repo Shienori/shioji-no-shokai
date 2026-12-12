@@ -15,11 +15,11 @@ try {
  const {getPortHexId,hexMap}=await load('data/map/hexMap');
  const {computePlanWeatherView,PlanWeatherMarkers,PlanWeatherVerdict}=await server.ssrLoadModule('/src/ui/map/PlanWeather.tsx');
  const start=Date.UTC(2026,10,3),departure=start+60000;
- const built=buildVoyagePlanRoute({departurePortId:'port_selene',destinationPortId:'port_rigel'},
- {stops:[{portId:'port_aldera',refuelTargetPercent:100}],legs:[{waypointHexIds:[]},{waypointHexIds:[]}]});assert.equal(built.ok,true);
+ const built=buildVoyagePlanRoute({departurePortId:'port_aldera',destinationPortId:'port_rigel'},
+ {stops:[{portId:'port_selene',refuelTargetPercent:100}],legs:[{waypointHexIds:[]},{waypointHexIds:[]}]});assert.equal(built.ok,true);
  const route=built.route,timeline=buildPlanTimeline(route,start,departure,6);
  assert.equal(timeline.plannedEtaRealTime,departure+10000000);
- assert.equal(getPlanPosition(timeline,start).hexId,getPortHexId('port_selene'));
+ assert.equal(getPlanPosition(timeline,start).hexId,getPortHexId('port_aldera'));
  assert.equal(getPlanPosition(timeline,departure-1).status,'notDeparted');
  assert.equal(getPlanPosition(timeline,timeline.plannedEtaRealTime).hexId,getPortHexId('port_rigel'));
  assert.equal(getPlanPosition(timeline,timeline.plannedEtaRealTime+100000).progress,1);

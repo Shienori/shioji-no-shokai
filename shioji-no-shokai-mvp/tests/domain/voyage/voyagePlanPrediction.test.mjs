@@ -13,7 +13,7 @@ try {
     assert.equal(r.ok,true,JSON.stringify(r));return r.route;
   };
   const ship=structuredClone(initialShip);
-  const route=make('port_aldera','port_rigel');
+  const route=make('port_selene','port_rigel');
   const baseRealTime=Date.UTC(2026,10,3);
   const input={route,ship,selectedSpeedKnots:6,baseRealTime,loadingDurationOperationMs:3600000};
   const before=JSON.stringify(input);
@@ -36,7 +36,7 @@ try {
   for(const [fuel,expected] of [[R-delta,'insufficient'],[R,'lowReserve'],[R+delta,'lowReserve'],[1.2*R-delta,'lowReserve'],[1.2*R,'sufficient'],[1.2*R+delta,'sufficient']]) assert.equal(assessPlanFuel(fuel,R),expected);
   assert.equal(assessPlanFuel(.3,.1+.2),'lowReserve');
   for(const fuel of [-1,NaN,Infinity]) assert.throws(()=>assessPlanFuel(fuel,R),RangeError);
-  const via=make('port_aldera','port_rigel',[{portId:'port_mira',refuelTargetPercent:80}],[{waypointHexIds:[]},{waypointHexIds:[]}]);
+  const via=make('port_karaka','port_mira',[{portId:'port_rigel',refuelTargetPercent:80}],[{waypointHexIds:[]},{waypointHexIds:[]}]);
   const v=predictVoyagePlan({...input,route:via});
   assert.equal(v.totalDistanceNm,160);close(v.totalRequiredFuelTons,16/3);
   const [a,b]=v.sections;
@@ -51,7 +51,7 @@ try {
   assert.equal(failed.sections[1].startingFuelTons,null);assert.equal(failed.finalFuelTons,null);
   assert.equal(failed.plannedEtaRealTime,v.plannedEtaRealTime);
   const noRefuel=structuredClone(via);noRefuel.sections[0].refuelTargetPercent=0;
-  // ミラで補油しないと、残り1tでは次の40海里（約1.33t）に足りない
+  // リゲルで補油しないと、残り1tでは次の40海里（約1.33t）に足りない
   const n=predictVoyagePlan({...input,route:noRefuel});close(n.sections[0].refuelAddedTons,0);
   assert.equal(n.hasFuelShortage,true);assert.equal(n.finalFuelTons,null);
   assert.throws(()=>predictVoyagePlan({...input,selectedSpeedKnots:8}),RangeError);
@@ -59,7 +59,7 @@ try {
   assert.throws(()=>predictVoyagePlan({...input,ship:invalid}),RangeError);
   // 風の予報込みの石炭：無風より少なくはならず、向かい風の予報では必要量が増える（到着予定は変えない）
   const {PLAN_FORECAST_FUEL_NOTICE}=await load('domain/voyage/voyagePlanPrediction');
-  const longRoute=make('port_aldera','port_mira');
+  const longRoute=make('port_karaka','port_rigel');
   let headwind=null;
   for(let i=0;i<80&&!headwind;i++){
     const at=baseRealTime+i*3*3600000;

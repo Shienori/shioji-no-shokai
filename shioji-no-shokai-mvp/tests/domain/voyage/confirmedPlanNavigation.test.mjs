@@ -11,11 +11,11 @@ try {
   const {buildVoyagePlanRoute}=await load('domain/voyage/voyagePlanRoute');
   const {initialShip}=await load('data/ships');
   const {getPortHexId}=await load('data/map/hexMap');
-  const built=buildVoyagePlanRoute({departurePortId:'port_selene',destinationPortId:'port_rigel'},
-    {stops:[{portId:'port_aldera',refuelTargetPercent:100}],legs:[{waypointHexIds:[]},{waypointHexIds:[]}]});
+  const built=buildVoyagePlanRoute({departurePortId:'port_aldera',destinationPortId:'port_rigel'},
+    {stops:[{portId:'port_selene',refuelTargetPercent:100}],legs:[{waypointHexIds:[]},{waypointHexIds:[]}]});
   assert.equal(built.ok,true);
   const start=Date.UTC(2026,10,3);
-  const originalShip=structuredClone(initialShip);
+  const originalShip={...structuredClone(initialShip),currentPortId:'port_aldera',currentHexId:getPortHexId('port_aldera')};
   const seed={id:'adapter-voyage',shipId:originalShip.id,contractId:'adapter-contract',phase:'loading',departedRealTime:start};
   const plan=createPlannedVoyageState({voyage:seed,ship:originalShip,route:built.route,selectedSpeedKnots:6,loadSpeedFactor:1});
   const ship={...originalShip,status:'sailing',activeContractId:seed.contractId};
